@@ -16,7 +16,7 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | Platforms | PC (Windows), Web, Android |
 | Engine | Godot 4.7, GDScript, with the [godot-ai](https://github.com/hi-godot/godot-ai) MCP server for agent work |
 | Audience | Old-school PC players and casual mobile and web players, ages 13+ |
-| Length | 30 floors, about 1 hour each and 90 minutes for boss floors (about 32 hours in the simulation; target still open, Q-10) |
+| Length | 30 floors, about 1 hour each and 90 minutes for boss floors (about 33 hours in the simulation; target still open, Q-10) |
 | Party | 5 members: start with one and recruit the rest along the way |
 | Classes | Soldier, Doctor, Assassin, Occultist, Martial Artist |
 | Business model | Free, with small paid DLCs |
@@ -51,7 +51,8 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | **Release** | PC, Web, Android |
 
 **Next decisions** (see `requirements.md` §5):
-- **Q-83 to Q-87:** fix what the simulation found: early floors too hard and the floor-5 boss unbeatable, ultimates trivialising elites, late fights too short, careless play too punishing, and potions piling up.
+- **Q-90:** typical and careless play lose nearly every boss while careful play wins 75–85%. Pick how to close the gap (`balance.md`, finding 6).
+- **Q-86 and Q-91:** careless play still loses a member in 41–75% of regular fights, and late fights deal too little damage.
 - **Q-44:** design crafting (meant to cover the 5% food gap).
 - **Q-45:** design monster abilities, AI and loot (base stats are in `balance.md`).
 - **Q-54:** decide how personal and shared inventory fit together.
@@ -63,7 +64,7 @@ This is a Godot 4.7.2 project. On this machine Godot is installed and the `GODOT
 1. Open the editor: `& $env:GODOT --path . -e`. The Godot AI and GUT plugins are already enabled.
 2. One time only: in the **Godot AI** dock, click **Configure** next to Claude Code, then restart Claude Code (see `AGENTS.md`).
 3. Run the tests: `& $env:GODOT --headless --path . -s addons/gut/gut_cmdln.gd '-gdir=res://tests' -gexit`
-4. Run the balance simulation: `& $env:GODOT --headless --path . -s res://tools/run_balance_sim.gd '--' '--seeds=10'`. The report goes to `reports/balance_sim.md`. To spread it across cores or Linux machines, run seed ranges with `--seed-start=`, `--seeds=` and `--part=`, then merge them with `tools/merge_balance_sim.gd` (see `AGENTS.md`).
+4. Run the balance simulation: `& $env:GODOT --headless --path . -s res://tools/run_balance_sim.gd '--' '--seeds=10'`. The report goes to `reports/balance_sim.md`. To spread it across cores or Linux machines, run seed ranges with `--seed-start=`, `--seeds=` and `--part=`, then merge them with `tools/merge_balance_sim.gd` (see `AGENTS.md`). Bosses are tuned with `tools/boss_grid.gd`, which writes `reports/boss_grid.md`.
 
 ### Assets
 

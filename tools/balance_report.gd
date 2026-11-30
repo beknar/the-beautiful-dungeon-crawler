@@ -4,20 +4,20 @@ extends RefCounted
 ## reports/balance_sim.md and reports/balance_sim.json.
 
 const SEED_BASE := 1000
-const POLICIES: Array[String] = ["careful", "careless"]
+const POLICIES: Array[String] = ["careful", "typical", "careless"]   # keys of SIM_POLICIES
 const PART_FORMAT := "tbdc-balance-part/1"
 const REPORT_MD := "res://reports/balance_sim.md"
 const REPORT_JSON := "res://reports/balance_sim.json"
 
 
-## Plays seeds [seed_start, seed_start + seeds) under both policies.
-## Returns {"careful": [run, ...], "careless": [run, ...]}, runs in seed order.
+## Plays seeds [seed_start, seed_start + seeds) under every play style.
+## Returns {"careful": [run, ...], "typical": [...], "careless": [...]}, runs in seed order.
 static func run_seeds(data: BalanceData, seed_start: int, seeds: int) -> Dictionary:
 	var runs := {}
 	for policy in POLICIES:
 		var list: Array = []
 		for s in range(seed_start, seed_start + seeds):
-			var sim := CampaignSim.new(data, SEED_BASE + s, policy == "careful")
+			var sim := CampaignSim.new(data, SEED_BASE + s, policy)
 			list.append(sim.run())
 		runs[policy] = list
 	return runs
@@ -251,7 +251,14 @@ static func summary(results: Dictionary) -> String:
 		var hungry := 0.0
 		var starving := 0.0
 		var time := 0.0
+		var elite := 0.0
+		var boss_won := 0.0
+		var boss_floors := 0.0
 		for a in rows:
+			elite += a["elite"]["dur"]
+			if a["boss"]["n"] > 0.0:
+				boss_won += a["boss"]["won"]
+				boss_floors += 1.0
 			dur += a["regular"]["dur"]
 			gross += a["regular"]["gross"]
 			fallen += a["regular"]["fallen"]
@@ -261,9 +268,9 @@ static func summary(results: Dictionary) -> String:
 			hungry += a["hungry_s"]
 			starving += a["starving_s"]
 			time += a["time_s"]
-		out.append("%s: regular fight %.0f s, damage %s of party HP, a member falls in %s of regular fights, %.1f wipes per campaign, %.1f fights per rest, hungry %s / starving %s of the time" % [
-			policy, dur / rows.size(), _pct(gross / rows.size()), _pct(fallen / rows.size()), wipes,
-			fights / maxf(1.0, rests), _pct(hungry / time), _pct(starving / time)])
+		out.append("%s: regular fight %.0f s, damage %s of party HP, a member falls in %s of regular fights, elite fight %.0f s, bosses beaten at the first attempt %s, %.1f wipes per campaign, %.1f fights per rest, hungry %s / starving %s of the time" % [
+			policy, dur / rows.size(), _pct(gross / rows.size()), _pct(fallen / rows.size()), elite / rows.size(),
+			_pct(boss_won / maxf(1.0, boss_floors)), wipes, fights / maxf(1.0, rests), _pct(hungry / time), _pct(starving / time)])
 	return "\n".join(out)
 
 

@@ -8,7 +8,8 @@ extends RefCounted
 
 var data: BalanceData
 var rng := RandomNumberGenerator.new()
-var careful := true
+var policy := "careful"   # play style, a key of SIM_POLICIES
+var pol: Dictionary = {}
 var party: Array = []
 var satiety := 0.0
 var fatigue := 0.0
@@ -18,10 +19,11 @@ var res_potions := 0
 var bosses_beaten := 0
 
 
-func _init(p_data: BalanceData, seed_value: int, p_careful: bool) -> void:
+func _init(p_data: BalanceData, seed_value: int, p_policy: String) -> void:
 	data = p_data
 	rng.seed = seed_value
-	careful = p_careful
+	policy = p_policy
+	pol = c("SIM_POLICIES")[policy]
 
 
 func c(key: String) -> Variant:
@@ -154,8 +156,7 @@ func _walk(seconds: float, st: Dictionary) -> void:
 	for h in party:
 		if h.down:
 			continue
-		h.ult_cd -= seconds
-		h.stamina = h.stamina_max
+		h.stamina = h.stamina_max   # (ultimate cooldowns don't tick while walking, Q-84)
 		if h.uses_pool():
 			h.res = minf(h.pool_max, h.res + float(c("OUT_OF_COMBAT_REGEN")) * h.pool_max * seconds)
 		if satiety <= 0.0:
@@ -171,14 +172,10 @@ func _walk(seconds: float, st: Dictionary) -> void:
 func _rest_reason() -> String:   # "" when no rest is needed
 	if party.any(func(h): return h.down):
 		return "down"
-	var hp_below := 0.25
-	var res_below := -1.0
-	var tired := float(c("EXHAUSTED_AT"))
-	if careful:
-		var when: Dictionary = c("REST_WHEN")
-		hp_below = float(when["hp_below"])
-		res_below = float(when["resource_below"])
-		tired = float(c("TIRED_AT"))
+	var when: Dictionary = pol["rest"]
+	var hp_below := float(when["hp_below"])
+	var res_below := float(when["resource_below"])
+	var tired := float(c("TIRED_AT")) if str(when["fatigue"]) == "tired" else float(c("EXHAUSTED_AT"))
 	if fatigue >= tired:
 		return "fatigue"
 	if party.any(func(h): return h.alive() and h.hp < hp_below * h.max_hp):
@@ -233,9 +230,10 @@ func _rest(st: Dictionary) -> void:
 
 
 func _snack(st: Dictionary) -> void:
-	if not careful or satiety >= float(c("SNACK_BELOW")):
+	var style := str(pol["snack"])
+	if style == "none" or satiety >= float(c("SNACK_BELOW")):
 		return
-	var reserve := 2.0 * float(c("REST_MEAL_SATIETY")) * party.size()
+	var reserve := 2.0 * float(c("REST_MEAL_SATIETY")) * party.size() if style == "reserve" else 0.0
 	var snack := float(c("SNACK_SATIETY"))
 	var cost := snack * party.size()
 	if food - cost >= reserve:
@@ -263,15 +261,7 @@ func _modifiers(ctx: CombatSim.Context) -> void:
 # ---- fights -----------------------------------------------------------------
 
 func _monster(row: Dictionary, t: int) -> CombatSim.Monster:
-	var td := data.tier(t)
-	var m := CombatSim.Monster.new()
-	m.tier = t
-	m.max_hp = float(row["t3_hp"]) * float(td["hp"])
-	m.hp = m.max_hp
-	m.dmg = float(row["t3_dmg_raw"]) * float(td["dmg"])
-	m.atk = int(row["t3_atk"]) + int(td["atk"])
-	m.ac = int(row["t3_ac"]) + int(td["ac"])
-	return m
+	return CombatSim.make_monster(data, row, t)
 
 
 func _make_monsters(f: int, kind: String, alive_n: int) -> Array:
@@ -285,7 +275,8 @@ func _make_monsters(f: int, kind: String, alive_n: int) -> Array:
 		b.hp = b.max_hp
 		b.dps = float(row["boss_dps_raw"]) * alive_n / 5.0
 		b.party_n = alive_n
-		b.dmg = 0.5 * b.dps * 2.0 / 0.62   # half the boss budget from basic hits (about 62% land)
+		var basic_share := float(c("BOSS_DAMAGE_SPLIT")["basic"])
+		b.dmg = basic_share * b.dps * b.attack_cd / 0.62   # the basic-hit share of the budget (about 62% land)
 		b.atk = int(row["t3_atk"]) + 2
 		b.ac = int(row["t3_ac"]) + 2
 		list.append(b)
@@ -327,6 +318,23 @@ func _fight(f: int, kind: String, st: Dictionary) -> Dictionary:
 	return res
 
 
+## The fight context for floor f in the party's current state (hunger, fatigue, potions in hand).
+func make_context(f: int, kind: String) -> CombatSim.Context:
+	var ctx := CombatSim.Context.new()
+	ctx.data = data
+	ctx.row = data.row(f)
+	ctx.floor_num = f
+	ctx.level = f
+	ctx.bosses_beaten = bosses_beaten
+	ctx.pol = pol
+	ctx.rng = rng
+	ctx.kind = kind
+	ctx.heal_potions = heal_potions
+	ctx.res_potions = res_potions
+	_modifiers(ctx)
+	return ctx
+
+
 func _fight_once(f: int, kind: String, st: Dictionary, first: bool) -> Dictionary:
 	var alive := _alive()
 	if alive.is_empty():
@@ -334,18 +342,7 @@ func _fight_once(f: int, kind: String, st: Dictionary, first: bool) -> Dictionar
 	var max_total := 0.0
 	for h in alive:
 		max_total += h.max_hp
-	var ctx := CombatSim.Context.new()
-	ctx.data = data
-	ctx.row = data.row(f)
-	ctx.floor_num = f
-	ctx.level = f
-	ctx.bosses_beaten = bosses_beaten
-	ctx.careful = careful
-	ctx.rng = rng
-	ctx.kind = kind
-	ctx.heal_potions = heal_potions
-	ctx.res_potions = res_potions
-	_modifiers(ctx)
+	var ctx := make_context(f, kind)
 	var sim := CombatSim.new()
 	var res := sim.run(party, _make_monsters(f, kind, alive.size()), ctx)
 	heal_potions = ctx.heal_potions
@@ -416,7 +413,10 @@ func _play_floor(f: int) -> Dictionary:
 		expected_t3 += float(c("SIM_FIGHT_BUDGET_T3")[kind]) * members
 	var kill_rate := budget * float(sources["kills"]) / expected_t3
 	var walk_food := budget * (float(sources["placed"]) + float(sources["grass"])) / n
-	heal_potions += int(c("HEAL_POTIONS_PER_MEMBER")) * members
+	if f >= int(c("LATE_HEAL_POTIONS_FROM")) and not boss_floor:   # fewer healing potions late (Q-87)
+		heal_potions += ceili(float(c("LATE_HEAL_POTIONS_PER_MEMBER")) * members)
+	else:
+		heal_potions += int(c("HEAL_POTIONS_PER_MEMBER")) * members
 	res_potions += int(c("RESOURCE_POTIONS_PER_CASTER")) * party.filter(func(h): return h.uses_pool()).size()
 	var recruit_at := n / 2 if recruits else -1
 	for i in range(n):
@@ -441,7 +441,7 @@ func _play_floor(f: int) -> Dictionary:
 		_snack(st)
 	if boss_floor:
 		_walk(walk_s, st)
-		if careful and _needs_rest():
+		if bool(pol["rest_before_boss"]) and _needs_rest():
 			_rest(st)   # the boss arena has a safe room before it
 		var res := _fight(f, "boss", st)
 		if not res.is_empty() and bool(res["won"]):
@@ -456,7 +456,7 @@ func _play_floor(f: int) -> Dictionary:
 
 
 func _after_fight_revive() -> void:
-	if not careful or bosses_beaten < 2:
+	if not bool(pol["defib_out"]) or bosses_beaten < 2:
 		return
 	for doc in party:
 		if doc.cls == "Doctor" and doc.alive():

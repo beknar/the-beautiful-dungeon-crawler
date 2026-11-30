@@ -149,15 +149,59 @@ func test_boss_area_attack_is_half_the_budget_for_any_party_size() -> void:   # 
 	boss.party_n = 2
 	boss.aoe_cd = 0.05
 	boss.cd = 100.0   # no basic attack this tick
+	boss.slam_cd = 100.0
+	boss.summon_cd = 100.0
 	sim.monsters = [boss]
 	sim._monsters_act()
-	# Half of 50 dps over the 6 s cycle = 150 in total, split over 2 heroes, +-25% random spread.
-	assert_between(sim.gross, 150.0 * 0.75, 150.0 * 1.25)
+	# The area share of 50 dps over one area cycle, split over 2 heroes, +-25% random spread.
+	var expected := float(data.c("BOSS_DAMAGE_SPLIT")["area"]) * 50.0 * float(data.c("BOSS_AREA_EVERY_S"))
+	assert_between(sim.gross, expected * 0.75, expected * 1.25)
+
+
+func _slam_damage(policy: String) -> float:
+	var a := _hero("Soldier", "front")
+	a.armor = 0.0
+	a.max_hp = 10000.0
+	a.hp = 10000.0
+	var sim := _sim_with([a])
+	sim.ctx.pol = data.c("SIM_POLICIES")[policy]
+	var boss := _monster(5000.0, 5000.0)
+	boss.boss = true
+	boss.dps = 50.0
+	boss.party_n = 1
+	boss.aoe_cd = 1000.0
+	boss.cd = 1000.0
+	boss.summon_cd = 1000.0
+	boss.slam_cd = 0.05
+	sim.monsters = [boss]
+	for i in range(int(float(data.c("BOSS_SLAM")["windup_s"]) / CombatSim.TICK) + 3):
+		sim._tick_timers()
+		sim._monsters_act()
+	return sim.gross
+
+
+func test_defending_cuts_crushing_blow() -> void:   # Q-45 boss abilities
+	var cut := float(data.c("BOSS_SLAM")["defend_cut"])
+	var careful := _slam_damage("careful")     # Defends during the wind-up
+	var careless := _slam_damage("careless")   # doesn't
+	assert_gt(careless, 0.0)
+	# Same random spread band: careful takes (1 - cut) of what careless takes, give or take 25%.
+	assert_between(careful / careless, (1.0 - cut) * 0.6, (1.0 - cut) * 1.67)
+
+
+func test_play_styles_drink_potions_at_their_thresholds() -> void:   # SIM_POLICIES
+	for case in [["careful", 0.25, true], ["typical", 0.25, false], ["typical", 0.10, true], ["careless", 0.05, false]]:
+		var h := _hero("Soldier", "front")
+		h.hp = float(case[1]) * h.max_hp
+		var sim := _sim_with([h])
+		sim.ctx.pol = data.c("SIM_POLICIES")[case[0]]
+		sim.ctx.heal_potions = 1
+		assert_eq(sim._drink_if_needed(h), case[2], "%s at %d%% HP" % [case[0], int(float(case[1]) * 100)])
 
 
 func test_campaign_is_deterministic() -> void:   # NFR-DET-01
-	var a := CampaignSim.new(data, 42, true)
-	var b := CampaignSim.new(data, 42, true)
+	var a := CampaignSim.new(data, 42, "careful")
+	var b := CampaignSim.new(data, 42, "careful")
 	a.satiety = float(data.c("SATIETY_START"))
 	b.satiety = a.satiety
 	a.party = [a.make_hero("Soldier", 1)]

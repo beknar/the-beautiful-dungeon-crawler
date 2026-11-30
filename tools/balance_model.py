@@ -104,9 +104,36 @@ FIGHT_MIX = {"regular": 11, "elite": 4, "wanderer": 3}   # 18 fights per regular
 BOSS_FLOOR_FIGHT_SCALE = 1.5                      # boss floors: 1.5x the fights, plus the boss
 SAFE_ROOM_EVERY_FIGHTS = 2                        # about one safe room per 2 fights' worth of map
 FOOD_BUDGET_PER_MEMBER = 95     # satiety placed per member per floor-hour: 5% less than a member burns (crafting makes up the rest, Q-44)
-SNACK_BELOW = 50                # careful players eat a 10-satiety snack below this, if the next two rests' meals are covered
-REST_WHEN = {"hp_below": 0.40, "resource_below": 0.25}   # careful players rest at a safe room below these, or when Tired or someone is down
-SNACK_SATIETY = 10              # the careful players' snack, per member
+SNACK_BELOW = 50                # snacking players eat a snack below this satiety (see SIM_POLICIES "snack")
+SNACK_SATIETY = 10              # a snack between fights, per member
+# The simulation's three play styles (balance.md §4). Every style rests when someone is down.
+#   heal_scale: the Doctor's healing thresholds (1 = careful; 0 = never heals)
+#   potion_hp / potion_res: drink a healing / mana potion below this share of HP / pool (0 = never)
+#   reserves: keep a share of Mana, Faith and Ki in hand instead of spending it all
+#   ults: "save" = elite and boss fights, or when someone is in danger; "ready" = whenever ready;
+#         "big" = elite and boss fights only
+#   defend: Defend against a boss's telegraphed Crushing Blow
+#   face_adds: turn to face a boss's summoned helpers
+#   sanctuary: the Doctor casts Sanctuary ahead of elite and boss damage
+#   rest: rest at a safe room below these HP / caster-pool shares, or at this fatigue state
+#   snack: "reserve" = snack below SNACK_BELOW if two rests' meals stay in hand; "any" = snack
+#          below SNACK_BELOW while there's food; "none" = eat only when resting
+#   rest_before_boss: rest at the arena's safe room if the rest rules say so
+#   defib_out: the Doctor revives fallen members with Defibrillate after a fight
+SIM_POLICIES = {
+    "careful": {"heal_scale": 1.0, "potion_hp": 0.30, "potion_res": 0.15, "reserves": True, "ults": "save",
+                "defend": True, "face_adds": True, "sanctuary": True,
+                "rest": {"hp_below": 0.40, "resource_below": 0.25, "fatigue": "tired"},
+                "snack": "reserve", "rest_before_boss": True, "defib_out": True},
+    "typical": {"heal_scale": 0.6, "potion_hp": 0.15, "potion_res": 0.08, "reserves": False, "ults": "ready",
+                "defend": False, "face_adds": False, "sanctuary": False,
+                "rest": {"hp_below": 0.30, "resource_below": 0.10, "fatigue": "tired"},
+                "snack": "any", "rest_before_boss": True, "defib_out": True},
+    "careless": {"heal_scale": 0.0, "potion_hp": 0.0, "potion_res": 0.0, "reserves": False, "ults": "big",
+                 "defend": False, "face_adds": False, "sanctuary": False,
+                 "rest": {"hp_below": 0.25, "resource_below": -1.0, "fatigue": "exhausted"},
+                 "snack": "none", "rest_before_boss": False, "defib_out": False},
+}
 SHORT_REST_FATIGUE = 25         # a short rest (not enough food) only brings fatigue down to this
 DEFIB_OUT_OF_COMBAT_COST = 30   # Faith for Defibrillate out of combat (half the in-combat cost)
 SIM_EST_FIGHT_S = 35            # the simulation's walking time per floor = floor minutes minus this per fight
@@ -115,6 +142,8 @@ WIPE_RETRIES = 2                # after a wipe the party reloads and replays the
 FOOD_SOURCES = {"kills": 0.4, "placed": 0.4, "grass": 0.2}
 FOODS = [(1, 1), (2, 3), (3, 6), (4, 9), (5, 12), (6, 15), (7, 18), (8, 21), (9, 24), (10, 27)]  # (weight, first floor)
 HEAL_POTIONS_PER_MEMBER = 1     # per floor, of the best potion tier found 2 floors after it starts dropping
+LATE_HEAL_POTIONS_FROM = 16     # from this floor, regular floors drop 1 healing potion per 2 members, rounded up (Q-87)
+LATE_HEAL_POTIONS_PER_MEMBER = 0.5
 RESOURCE_POTIONS_PER_CASTER = 1 # per floor for each Mana, Faith or Ki user (mana potions restore any of them, Q-48)
 POTION_TIERS = [(1, 0.10), (5, 0.20), (9, 0.30), (13, 0.40), (17, 0.50), (20, 0.60), (24, 0.70), (28, 0.80)]
 EQUIPMENT_DROPS_PER_FLOOR = 6
@@ -132,6 +161,22 @@ MONSTER_HIT_TARGET = 0.60    # T3 monster vs average hero AC
 BOSS_FIGHT_S = 180
 BOSS_HP_ALLOWANCE = 1.25     # room for ultimates and burst
 BOSS_GROSS_ATTRITION = 2.0   # boss deals 2x party HP over the fight; healing must cover the gap
+
+# Per-floor monster HP multiplier (Q-83, Q-85), calibrated with the simulation so a careful party's
+# regular fights take about REGULAR_FIGHT_S on every floor. Applies to all monsters and to bosses.
+MONSTER_HP_SCALE = [0.51, 0.45, 0.64, 0.77, 0.85, 0.95, 0.96, 0.96, 1.04, 1.07, 1.11, 1.11, 1.11, 1.11, 1.11, 1.15, 1.17, 1.21, 1.27, 1.29, 1.39, 1.39, 1.37, 1.45, 1.4, 1.68, 1.71, 1.75, 1.74, 1.84]   # index 0 = floor 1
+
+# Per-boss tuning (balance.md §4 boss targets), calibrated with tools/boss_grid.gd.
+BOSS_HP_MULT = {5: 0.44, 10: 0.44, 15: 0.41, 20: 0.4, 25: 0.35, 30: 0.29}
+BOSS_DMG_MULT = {5: 1.15, 10: 1.29, 15: 2.02, 20: 3.23, 25: 3.8, 30: 5.2}
+# How a boss's damage budget is split (Q-45, boss abilities). The shares add up to 1.
+BOSS_DAMAGE_SPLIT = {"basic": 0.4, "area": 0.3, "slam": 0.3}
+BOSS_AREA_EVERY_S = 6        # area attack on the whole party
+# Crushing Blow: telegraphed for windup_s, then hits the whole party. Defending members take less.
+BOSS_SLAM = {"every_s": 30, "windup_s": 3.0, "defend_cut": 0.75}
+# Summoned helpers: arrive from a side or the rear, so a party that keeps facing the boss takes
+# their hits on whichever row they reach. Their damage comes on top of the boss's budget.
+BOSS_ADDS = {"every_s": 45, "first_s": 20, "count": 2, "tier": 1, "max_alive": 2}   # no new helpers while max_alive are up
 FIGHTS_PER_FLOOR = 18
 XP_FROM_FIGHTS = 0.8         # the rest comes from quests
 
@@ -175,7 +220,7 @@ def floor_row(f):
     per_action = (HIT_TARGET + CRIT_CHANCE * (CRIT_MULT - 1)) * avg_hit
     class_factor = (4 + DOCTOR_DAMAGE_SHARE) / 5
     member_dps = per_action * ABILITY_UPLIFT * class_factor / weapon_cd
-    t3_hp = member_dps * REGULAR_FIGHT_S * OVERKILL_EFF
+    t3_hp = member_dps * REGULAR_FIGHT_S * OVERKILL_EFF * MONSTER_HP_SCALE[f - 1]
 
     hp = {}
     dexmods = []
@@ -224,8 +269,9 @@ def floor_row(f):
         "t3_ac": t3_ac, "t3_atk": t3_atk, "t3_hp": round(t3_hp), "t3_dmg_net": round(t3_net, 1),
         "armor_reduction": round(reduction, 2), "t3_dmg_raw": round(t3_raw, 1), "xp_t3": round(xp_t3, 1),
         "k_factor": round(avg_hit / 25, 3), "doctor_cover": round(doctor_cover, 2),
-        "boss_hp": round(t3_hp * p * (BOSS_FIGHT_S / REGULAR_FIGHT_S) * BOSS_HP_ALLOWANCE) if f % 5 == 0 else None,
-        "boss_dps_raw": round(BOSS_GROSS_ATTRITION * party_hp / BOSS_FIGHT_S / (1 - reduction), 1) if f % 5 == 0 else None,
+        "hp_scale": MONSTER_HP_SCALE[f - 1],
+        "boss_hp": round(t3_hp * p * (BOSS_FIGHT_S / REGULAR_FIGHT_S) * BOSS_HP_ALLOWANCE * BOSS_HP_MULT[f]) if f % 5 == 0 else None,
+        "boss_dps_raw": round(BOSS_GROSS_ATTRITION * party_hp / BOSS_FIGHT_S / (1 - reduction) * BOSS_DMG_MULT[f], 1) if f % 5 == 0 else None,
     }
 
 def main():

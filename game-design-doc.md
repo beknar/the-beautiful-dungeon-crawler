@@ -22,7 +22,7 @@ This document describes **what the game is and how it plays**. Values marked *(p
 | Engine | Godot 4.7 (GDScript), driven by the godot-ai MCP server (§18) |
 | Audience | Old-school PC gamers and casual mobile and web gamers, ages 13+ |
 | Session length | About 1 hour per floor. Boss floors take about 90 minutes (Q-58) |
-| Total playtime | 24 hours stated. 24 regular floors × 1 h plus 6 boss floors × 1.5 h comes to about 33 h; the simulation measured about 32 h (Q-10) |
+| Total playtime | 24 hours stated. 24 regular floors × 1 h plus 6 boss floors × 1.5 h comes to about 33 h, which the simulation also measures (Q-10) |
 | Rating target | ESRB T / PEGI 12 *(proposed, Q-28)* |
 | Monetization | Free base game, small paid DLCs (DLC content TBD, Q-30) |
 
@@ -157,6 +157,18 @@ Combat happens in the same first-person view, without switching to a separate ba
 
 Attack, Cast, Use Item, Defend, Swap Row, Flee, Special Move, Ultimate Move.
 
+Ultimate cooldowns count down **only during combat** (Q-84), so a party can't walk around until every ultimate is ready.
+
+### 8.2a Floor bosses
+
+Every floor boss (floors 5, 10, 15, 20, 25, 30) uses the same three abilities (Q-88, CMB-17). Its look and theme come from `bestiary.md`.
+
+- **Basic hits** on whoever it faces: 40% of its damage. **Area attack** on the whole party every 6 s: 30%. Every boss attack applies **Wounded**.
+- **Crushing Blow:** every 30 s the boss winds up for 3 s, with a clear tell, then hits the whole party for the remaining 30%. Members who **Defend** during the wind-up take 75% less.
+- **Summoned helpers:** 20 s in, and every 45 s after, two weak (tier-1) helpers arrive from a side or the rear, at most 2 alive at once. A party that keeps facing the boss can't hit them, and they hit whichever row their side reaches. Turning to deal with them leaves the boss on the party's flank for a while.
+
+Each boss's HP and damage are tuned so a careful party wins about 75–80% of first attempts in about 3 minutes (`balance.md` §3–4).
+
 ### 8.3 Formulas
 
 | Rule | Formula |
@@ -246,7 +258,7 @@ The X values come from the source of the effect (spell, item or monster) and are
     - **Collapsing** at 100: +50%, and no special moves or ultimates.
 - **Food** heals over time (for example, Bread heals 1% per second for 10 s) and restores **10 satiety per point of weight**.
 - **Rest** happens at **safe rooms** (about one per 2 fights' worth of map). Each member eats a **20-satiety meal**, or the rest is short. Resting recovers 60% + 5% per CON mod of max HP, **refills Mana, Faith and Ki completely**, resets fatigue, cures Poisoned, and revives unconscious members at the room's shrine.
-- **Treasure budget per floor** (`balance.md` §5): 95 satiety of food per member per floor-hour, 1 healing potion per member, 1 mana potion per Mana, Faith or Ki user, and 6 equipment drops with rarity weighted by floor band.
+- **Treasure budget per floor** (`balance.md` §5): 95 satiety of food per member per floor-hour, 1 healing potion per member (from floor 16, 1 per 2 members except on boss floors, Q-87), 1 mana potion per Mana, Faith or Ki user, and 6 equipment drops with rarity weighted by floor band.
 - **Regeneration** (Q-77):
   - **In combat:** Mana, Faith and Ki regenerate at a flat **2 + 0.2 × key-stat modifier per second** (Q-82).
   - **Out of combat:** they only trickle back, at 0.2% of the pool per second (about 8 minutes from empty).
@@ -254,7 +266,7 @@ The X values come from the source of the effect (spell, item or monster) and are
   - **Stamina** regenerates at all times.
 
   So resting and food are what actually restore a party between fights.
-- **Simulated result** (careful play): a rest every 5–6 fights, mostly from fatigue. Satiety settles around 55–62, Hungry 13–19% of the time and never Starving. Careless play is Hungry 14% and Starving 3% of the time: its members fall more, so it rests (and eats) more often (`reports/balance_sim.md`).
+- **Simulated result** (careful play): a rest every 5–6 fights, mostly from fatigue. Satiety settles around 56–62, Hungry about 13% of the time and never Starving. Typical play is similar (Hungry 11%). Careless play rests about every 3 fights because its members keep falling, so it's rarely hungry (`reports/balance_sim.md`).
 
 ## 10. Dungeon and World
 

@@ -49,6 +49,7 @@ class Hero:
 	var hidden_ready := true
 	var down := false
 	var spent := 0.0
+	var defending := 0.0   # seconds left of Defend (against a boss's Crushing Blow)
 
 	func alive() -> bool:
 		return not down
@@ -76,6 +77,10 @@ class Monster:
 	var dps := 0.0
 	var aoe_cd := 6.0
 	var party_n := 5   # bosses: party members alive when the fight started (dps is already scaled to them)
+	var slam_cd := 0.0      # bosses: time to the next Crushing Blow telegraph
+	var slam_windup := 0.0  # bosses: time left before a telegraphed Crushing Blow lands
+	var summon_cd := 0.0    # bosses: time to the next summon
+	var summoned := false   # summoned by a boss: no kill food
 
 	func alive() -> bool:
 		return hp > 0.0
@@ -87,7 +92,7 @@ class Context:
 	var floor_num: int
 	var level: int
 	var bosses_beaten: int
-	var careful: bool
+	var pol: Dictionary     # the play style, one entry of SIM_POLICIES
 	var rng: RandomNumberGenerator
 	var kind := "regular"
 	var cd_mult := 1.0
@@ -114,6 +119,19 @@ var potions_used := 0
 var killed_t3 := 0.0
 
 
+## A monster of tier t on the floor described by `row` (balance.md §3).
+static func make_monster(data: BalanceData, row: Dictionary, t: int) -> Monster:
+	var td := data.tier(t)
+	var m := Monster.new()
+	m.tier = t
+	m.max_hp = float(row["t3_hp"]) * float(td["hp"])
+	m.hp = m.max_hp
+	m.dmg = float(row["t3_dmg_raw"]) * float(td["dmg"])
+	m.atk = int(row["t3_atk"]) + int(td["atk"])
+	m.ac = int(row["t3_ac"]) + int(td["ac"])
+	return m
+
+
 func run(p_heroes: Array, p_monsters: Array, p_ctx: Context) -> Dictionary:
 	heroes = p_heroes
 	monsters = p_monsters
@@ -124,6 +142,9 @@ func run(p_heroes: Array, p_monsters: Array, p_ctx: Context) -> Dictionary:
 		h.cd = ctx.rng.randf_range(0.0, 0.6)
 	for m in monsters:
 		m.cd = ctx.rng.randf_range(0.2, m.attack_cd)
+		if m.boss:
+			m.slam_cd = float(ctx.data.c("BOSS_SLAM")["every_s"])
+			m.summon_cd = float(ctx.data.c("BOSS_ADDS")["first_s"])
 	var t := 0.0
 	var won := false
 	while t < MAX_FIGHT_S:
@@ -137,6 +158,9 @@ func run(p_heroes: Array, p_monsters: Array, p_ctx: Context) -> Dictionary:
 			turning -= TICK
 		elif _faced().is_empty():
 			_turn_to_biggest_group()
+		elif bool(ctx.pol.get("face_adds", false)) and _unfaced_adds_dir() >= 0:
+			facing = _unfaced_adds_dir()   # turn to deal with a boss's summoned helpers first
+			turning = float(ctx.data.c("STEP_CD_S"))
 		else:
 			for h in heroes:
 				if h.alive() and h.cd <= 0.0:
@@ -170,6 +194,19 @@ func _rel(m: Monster) -> int:
 
 func _faced() -> Array:
 	return monsters.filter(func(m): return m.alive() and _rel(m) == 0)
+
+
+## The direction holding the most summoned helpers the party isn't facing, or -1.
+func _unfaced_adds_dir() -> int:
+	var counts := [0, 0, 0, 0]
+	for m in _alive_monsters():
+		if m.summoned and _rel(m) != 0:
+			counts[m.dir] += 1
+	var best := -1
+	for d in range(4):
+		if counts[d] > 0 and (best < 0 or counts[d] > counts[best]):
+			best = d
+	return best
 
 
 func _turn_to_biggest_group() -> void:
@@ -207,9 +244,14 @@ func _action_cd(h: Hero, base: float) -> float:
 func _ult_ready(h: Hero) -> bool:
 	if ctx.level < 9 or h.ult_cd > 0.0 or ctx.cd_mult >= 1.5:
 		return false
+	match str(ctx.pol.get("ults", "save")):
+		"ready":
+			return true
+		"big":
+			return ctx.kind == "elite" or ctx.kind == "boss"
 	if ctx.kind == "elite" or ctx.kind == "boss":
 		return true
-	return ctx.careful and _alive_heroes().any(func(x): return x.hp < 0.3 * x.max_hp)
+	return _alive_heroes().any(func(x): return x.hp < 0.3 * x.max_hp)
 
 
 func _heal(target: Hero, amount: float) -> void:
@@ -247,14 +289,19 @@ func _damage_monster(m: Monster, amount: float) -> void:
 		mult *= 1.0 + m.curse_amt
 	m.hp -= amount * mult
 	if m.hp <= 0.0:
-		killed_t3 += float(ctx.data.tier(m.tier)["hp"]) if not m.boss else 0.0
+		_count_kill(m)
 
 
 func _kill_monster(m: Monster) -> void:
 	if not m.alive():
 		return
 	m.hp = 0.0
-	killed_t3 += float(ctx.data.tier(m.tier)["hp"]) if not m.boss else 0.0
+	_count_kill(m)
+
+
+func _count_kill(m: Monster) -> void:   # kill food comes from regular monsters only
+	if not m.boss and not m.summoned:
+		killed_t3 += float(ctx.data.tier(m.tier)["hp"])
 
 
 func _weapon_hit(h: Hero, mult: float, use_mod: bool = true) -> float:
@@ -308,16 +355,20 @@ func _lowest_faced() -> Monster:
 	return faced[0]
 
 
+func _reserve(h: Hero, share: float) -> float:   # resource a careful player keeps in hand
+	return share * h.pool_max if bool(ctx.pol.get("reserves", true)) else 0.0
+
+
 func _drink_if_needed(h: Hero) -> bool:
-	if not ctx.careful:
-		return false
-	if h.hp < 0.3 * h.max_hp and ctx.heal_potions > 0:
+	var hp_at := float(ctx.pol.get("potion_hp", 0.3))
+	var res_at := float(ctx.pol.get("potion_res", 0.15))
+	if h.hp < hp_at * h.max_hp and ctx.heal_potions > 0:
 		ctx.heal_potions -= 1
 		potions_used += 1
 		_heal(h, float(ctx.row["potion_heal"]) * h.max_hp)
 		h.cd = _action_cd(h, 2.0)
 		return true
-	if h.uses_pool() and h.res < 0.15 * h.pool_max and ctx.res_potions > 0:
+	if h.uses_pool() and h.res < res_at * h.pool_max and ctx.res_potions > 0:
 		ctx.res_potions -= 1
 		potions_used += 1
 		h.res = minf(h.pool_max, h.res + float(ctx.row["potion_heal"]) * h.pool_max)
@@ -340,8 +391,9 @@ func _tick_timers() -> void:
 		if h.down:
 			continue
 		h.cd -= TICK
-		h.ult_cd -= TICK
+		h.ult_cd -= TICK   # ultimate cooldowns tick only in combat (Q-84)
 		h.wounded -= TICK
+		h.defending -= TICK
 		for k in h.abil.keys():
 			h.abil[k] -= TICK
 		if h.uses_pool():
@@ -455,7 +507,7 @@ func _act_martial_artist(h: Hero) -> void:
 		h.cd = _action_cd(h, 2.5)
 		return
 	var unlocked := mini(KI_ATTACKS.size(), 2 + 2 * mini(4, ctx.bosses_beaten))
-	var reserve := 0.2 * h.pool_max if ctx.careful else 0.0
+	var reserve := _reserve(h, 0.2)
 	for i in range(unlocked - 1, -1, -1):
 		var cost := float(KI_ATTACKS[i][0])
 		if h.res - cost >= reserve:
@@ -478,7 +530,7 @@ func _act_occultist(h: Hero) -> void:
 		h.ult_cd = ULT_CD["Occultist"]
 		h.cd = _action_cd(h, 2.0)
 		return
-	var reserve := 0.25 * h.pool_max if ctx.careful else 0.0
+	var reserve := _reserve(h, 0.25)
 	var faced_n := _faced().size()
 	var best := -1
 	var best_value := 0.0
@@ -525,20 +577,21 @@ func _act_doctor(h: Hero) -> void:
 		h.ult_cd = ULT_CD["Doctor"]
 		h.cd = _action_cd(h, 2.0)
 		return
-	if ctx.careful:
+	var s := float(ctx.pol.get("heal_scale", 1.0))   # 1 = careful thresholds; lower heals later; 0 never
+	if s > 0.0:
 		if not downed.is_empty() and ctx.bosses_beaten >= 2 and h.abil.get("defib", 0.0) <= 0.0 and h.res >= 60.0:
 			_spend(h, 60.0)
 			_revive(downed[0], 0.25)
 			h.abil["defib"] = 60.0
 			h.cd = _action_cd(h, 2.0)
 			return
-		if (ctx.kind == "boss" or ctx.kind == "elite") and ctx.floor_num >= 16 and h.abil.get("sanct", 0.0) <= 0.0 and h.res >= 60.0:
+		if bool(ctx.pol.get("sanctuary", true)) and (ctx.kind == "boss" or ctx.kind == "elite") and ctx.floor_num >= 16 and h.abil.get("sanct", 0.0) <= 0.0 and h.res >= 60.0:
 			_spend(h, 60.0)
 			sanct_left = 10.0
 			h.abil["sanct"] = 30.0
 			h.cd = _action_cd(h, 2.0)
 			return
-		var below50 := party.filter(func(x): return x.hp < 0.5 * x.max_hp)
+		var below50 := party.filter(func(x): return x.hp < 0.5 * s * x.max_hp)
 		if below50.size() >= 2 and h.abil.get("triage", 0.0) <= 0.0 and h.res >= 30.0:
 			_spend(h, 30.0)
 			for x in below50:
@@ -546,7 +599,7 @@ func _act_doctor(h: Hero) -> void:
 			h.abil["triage"] = 20.0
 			h.cd = _action_cd(h, 2.0)
 			return
-		var below70 := party.filter(func(x): return x.hp < 0.7 * x.max_hp)
+		var below70 := party.filter(func(x): return x.hp < 0.7 * s * x.max_hp)
 		if below70.size() >= 3 and ctx.bosses_beaten >= 3 and h.abil.get("mass", 0.0) <= 0.0 and h.res >= 45.0:
 			_spend(h, 45.0)
 			for x in party:
@@ -556,7 +609,7 @@ func _act_doctor(h: Hero) -> void:
 			return
 		party.sort_custom(func(a, b): return a.hp / a.max_hp < b.hp / b.max_hp)
 		var low: Hero = party[0]
-		if low.hp < 0.6 * low.max_hp and h.abil.get("cure", 0.0) <= 0.0 and h.res >= 10.0:
+		if low.hp < 0.6 * s * low.max_hp and h.abil.get("cure", 0.0) <= 0.0 and h.res >= 10.0:
 			_spend(h, 10.0)
 			var pct := minf(0.45, 0.15 + 0.01 * ctx.level)
 			var amount := pct * low.max_hp + wis
@@ -566,7 +619,7 @@ func _act_doctor(h: Hero) -> void:
 			h.abil["cure"] = 6.0
 			h.cd = _action_cd(h, 2.0)
 			return
-		if low.hp < 0.8 * low.max_hp and ctx.bosses_beaten >= 1 and low.regen_left <= 0.0 and h.abil.get("regen", 0.0) <= 0.0 and h.res >= 18.0:
+		if low.hp < 0.8 * s * low.max_hp and ctx.bosses_beaten >= 1 and low.regen_left <= 0.0 and h.abil.get("regen", 0.0) <= 0.0 and h.res >= 18.0:
 			_spend(h, 18.0)
 			low.regen_left = 10.0
 			low.regen_rate = 0.02 * low.max_hp
@@ -574,7 +627,7 @@ func _act_doctor(h: Hero) -> void:
 			h.cd = _action_cd(h, 2.0)
 			return
 	# Offense: Purifying Light, then Sedative Dart
-	if ctx.bosses_beaten >= 5 and h.abil.get("purify", 0.0) <= 0.0 and h.res >= 50.0 + (0.3 * h.pool_max if ctx.careful else 0.0):
+	if ctx.bosses_beaten >= 5 and h.abil.get("purify", 0.0) <= 0.0 and h.res >= 50.0 + _reserve(h, 0.3):
 		_spend(h, 50.0)
 		_spell(h, 90.0, 3, false)
 		for x in party:
@@ -582,7 +635,7 @@ func _act_doctor(h: Hero) -> void:
 		h.abil["purify"] = 12.0
 		h.cd = _action_cd(h, 2.0)
 		return
-	if h.abil.get("dart", 0.0) <= 0.0 and h.res >= 10.0 + (0.4 * h.pool_max if ctx.careful else 0.0):
+	if h.abil.get("dart", 0.0) <= 0.0 and h.res >= 10.0 + _reserve(h, 0.4):
 		_spend(h, 10.0)
 		var target := _spell(h, 15.0, 1, true)
 		if target != null and target.alive() and _rank() >= 4:   # the stun needs a hit on a living target
@@ -637,18 +690,56 @@ func _hit_hero(target: Hero, raw: float, crit: bool, wound: bool) -> void:
 		fallen[target] = true
 
 
+## A boss's abilities (balance.md §3, BOSS_DAMAGE_SPLIT): an area attack, a telegraphed Crushing
+## Blow that Defend reduces, and summoned helpers from a side or the rear. New helpers go in `summons`.
+func _boss_abilities(m: Monster, summons: Array) -> void:
+	var split: Dictionary = ctx.data.c("BOSS_DAMAGE_SPLIT")
+	var n := float(maxi(1, m.party_n))
+	var area_every := float(ctx.data.c("BOSS_AREA_EVERY_S"))
+	m.aoe_cd -= TICK
+	if m.aoe_cd <= 0.0:
+		m.aoe_cd = area_every
+		for x in _alive_heroes():
+			_hit_hero(x, float(split["area"]) * m.dps * area_every / n, false, true)
+	var slam: Dictionary = ctx.data.c("BOSS_SLAM")
+	if m.slam_windup > 0.0:
+		m.slam_windup -= TICK
+		if m.slam_windup <= 0.0:   # Crushing Blow lands on the whole party
+			var amount := float(split["slam"]) * m.dps * float(slam["every_s"]) / n
+			for x in _alive_heroes():
+				var cut := float(slam["defend_cut"]) if x.defending > 0.0 else 0.0
+				_hit_hero(x, amount * (1.0 - cut), false, true)
+	else:
+		m.slam_cd -= TICK
+		if m.slam_cd <= 0.0:   # the telegraph: a careful party spends the wind-up Defending
+			m.slam_cd = float(slam["every_s"])
+			m.slam_windup = float(slam["windup_s"])
+			if bool(ctx.pol.get("defend", false)):
+				for x in _alive_heroes():
+					x.defending = m.slam_windup + 0.5
+					x.cd = maxf(x.cd, m.slam_windup)
+	var adds: Dictionary = ctx.data.c("BOSS_ADDS")
+	m.summon_cd -= TICK
+	if m.summon_cd <= 0.0:
+		m.summon_cd = float(adds["every_s"])
+		var up := _alive_monsters().filter(func(x): return x.summoned).size()
+		var dir := (m.dir + ctx.rng.randi_range(1, 3)) % 4   # a side or the rear, as seen from the boss
+		for i in range(mini(int(adds["count"]), int(adds["max_alive"]) - up)):
+			var a := make_monster(ctx.data, ctx.row, int(adds["tier"]))
+			a.summoned = true
+			a.dir = dir
+			a.cd = ctx.rng.randf_range(0.2, a.attack_cd)
+			summons.append(a)
+
+
 func _monsters_act() -> void:
+	var summons: Array = []
 	for m in monsters:
 		if not m.alive() or m.stun > 0.0:
 			continue
 		m.cd -= TICK
 		if m.boss:
-			m.aoe_cd -= TICK
-			if m.aoe_cd <= 0.0:   # boss ability: half the boss damage budget, spread over the party
-				m.aoe_cd = 6.0
-				var alive := _alive_heroes()
-				for x in alive:
-					_hit_hero(x, 0.5 * m.dps * 6.0 / maxi(1, m.party_n), false, true)
+			_boss_abilities(m, summons)
 		if m.cd > 0.0:
 			continue
 		m.cd = m.attack_cd
@@ -659,3 +750,4 @@ func _monsters_act() -> void:
 		if d20 == 1 or (d20 < 20 and d20 + m.atk <= int(round(target.ac))):
 			continue
 		_hit_hero(target, m.dmg, d20 == 20, m.boss)
+	monsters.append_array(summons)
