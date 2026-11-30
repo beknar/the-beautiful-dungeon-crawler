@@ -12,5 +12,7 @@
   },
   "ROOM_PLACE_ATTEMPTS": 40,
   "DOOR_CHANCE": 0.7,
-  "LOOP_CHANCE": 0.2
+  "LOOP_CHANCE": 0.2,
+  "ENCOUNTERS": [{"monster": "gut_crawler", "count": 3}],
+  "ALERT_RADIUS": 6
 }

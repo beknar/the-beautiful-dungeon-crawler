@@ -53,7 +53,47 @@ func _build(floor_num: int) -> FloorMap:
 	_connect_rooms(m)
 	_place_doors(m)
 	_place_start_and_stairs(m, floor_num)
+	_place_encounters(m)
 	return m
+
+
+## Each encounter in ENCOUNTERS gets its own room, the free one whose walking distance from the start
+## is closest to half the distance to the stairs: on the way, not at the door. Its monsters stand on
+## distinct floor tiles of that room.
+func _place_encounters(m: FloorMap) -> void:
+	var dist := m.reachable_from(m.start)
+	var half := float(dist.get(m.stairs_down, 0)) / 2.0
+	var used := {0: true}
+	for i in m.rooms.size():
+		if m.rooms[i].has_point(m.stairs_down):
+			used[i] = true
+	for enc in data.c("ENCOUNTERS"):
+		var best := -1
+		var best_gap := INF
+		for i in m.rooms.size():
+			var c := _center(m.rooms[i])
+			if used.has(i) or not dist.has(c):
+				continue
+			var gap := absf(float(dist[c]) - half)
+			if gap < best_gap:
+				best_gap = gap
+				best = i
+		if best < 0:
+			push_error("FloorGenerator: no free room for an encounter")
+			return
+		used[best] = true
+		var spots: Array[Vector2i] = []
+		var r := m.rooms[best]
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				if m.get_tile(Vector2i(x, y)) == FloorMap.Tile.FLOOR:
+					spots.append(Vector2i(x, y))
+		for k in mini(int(enc["count"]), spots.size()):   # partial Fisher-Yates with our own RNG
+			var j := rng.randi_range(k, spots.size() - 1)
+			var tmp := spots[k]
+			spots[k] = spots[j]
+			spots[j] = tmp
+			m.spawns.append({"monster": String(enc["monster"]), "pos": spots[k]})
 
 
 func _place_rooms(m: FloorMap, cfg: Dictionary) -> void:

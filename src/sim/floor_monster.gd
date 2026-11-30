@@ -1,0 +1,33 @@
+class_name FloorMonster
+extends RefCounted
+## A monster standing on the floor grid. Its fighting numbers (hp, ac, atk, dmg) are a CombatSim.Monster
+## built from its tier and the floor's balance row (balance.md §3), so the game and the balance
+## simulation use the same monsters.
+
+var id: String
+var name: String
+var pos: Vector2i
+var from_pos: Vector2i   # where its last step started, for the view to animate
+var stats: CombatSim.Monster
+var alerted := false
+var move_cd_s: float
+var attack_cd_s: float
+var move_left := 0.0
+var attack_left := 0.0
+
+
+static func make(p_id: String, record: Dictionary, p_pos: Vector2i, balance: BalanceData, floor_num: int) -> FloorMonster:
+	var m := FloorMonster.new()
+	m.id = p_id
+	m.name = String(record["name"])
+	m.pos = p_pos
+	m.from_pos = p_pos
+	m.stats = CombatSim.make_monster(balance, balance.row(floor_num), int(record["tier"]))
+	m.move_cd_s = float(record["move_cd_s"])
+	m.attack_cd_s = float(record["attack_cd_s"])
+	m.stats.attack_cd = m.attack_cd_s
+	return m
+
+
+func alive() -> bool:
+	return stats.alive()

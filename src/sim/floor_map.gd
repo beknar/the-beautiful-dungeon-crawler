@@ -15,6 +15,7 @@ var start := Vector2i.ZERO
 var start_facing := 0
 var stairs_down := Vector2i(-1, -1)
 var rooms: Array[Rect2i] = []
+var spawns: Array[Dictionary] = []   # {monster: id in monsters.json, pos: Vector2i}
 
 
 func _init(w: int = 1, h: int = 1) -> void:

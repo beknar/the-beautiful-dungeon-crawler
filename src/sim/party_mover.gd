@@ -18,6 +18,7 @@ var from_pos: Vector2i   # where the current step started, for the view to anima
 var from_facing: int
 var buffered := NONE
 var events: Array[Dictionary] = []   # {type, text}; drained by WorldSim into the message log
+var occupied: Dictionary = {}        # tile -> name of a creature standing there; kept by GridCombat
 
 
 func _init(p_map: FloorMap, p_step_s: float) -> void:
@@ -77,6 +78,9 @@ func _start(m: int) -> bool:
 			return true
 	var dir := _move_dir(m)
 	var to := pos + FloorMap.DIRS[dir]
+	if occupied.has(to):
+		events.append({"type": "bump_creature", "pos": to, "text": "A %s blocks the way." % occupied[to]})
+		return false
 	match map.get_tile(to):
 		FloorMap.Tile.WALL:
 			events.append({"type": "bump", "text": "A wall blocks the way."})

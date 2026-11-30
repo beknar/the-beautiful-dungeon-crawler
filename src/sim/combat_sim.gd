@@ -223,7 +223,7 @@ func _turn_to_biggest_group() -> void:
 
 
 func _lvl_mult() -> float:
-	return 1.0 + float(ctx.data.c("DAMAGE_PER_LEVEL")) * (ctx.level - 1)
+	return Rules.level_mult(ctx.level, float(ctx.data.c("DAMAGE_PER_LEVEL")))
 
 
 func _k() -> float:
@@ -277,13 +277,16 @@ func _revive(target: Hero, pct: float) -> void:
 	target.hp = pct * target.max_hp
 
 
-func _roll_hit(atk: int, ac: int) -> int:   # 0 miss, 1 hit, 2 crit
-	var d20 := ctx.rng.randi_range(1, 20)
-	if d20 == 1:
-		return 0
-	if d20 == 20:
-		return 2
-	return 1 if d20 + atk + ctx.hit_pen > ac else 0
+func _roll_hit(atk: int, ac: int) -> int:   # Rules.Roll: 0 miss, 1 hit, 2 crit
+	return Rules.roll_hit(ctx.rng, atk + ctx.hit_pen, ac, _crit_chance())
+
+
+func _crit_chance() -> float:
+	return float(ctx.data.c("CRIT_CHANCE"))
+
+
+func _crit_mult() -> float:
+	return float(ctx.data.c("CRIT_MULT"))
 
 
 func _damage_monster(m: Monster, amount: float) -> void:
@@ -310,21 +313,15 @@ func _count_kill(m: Monster) -> void:   # kill food comes from regular monsters 
 
 
 func _weapon_hit(h: Hero, mult: float, use_mod: bool = true) -> float:
-	var roll := float(ctx.rng.randi_range(1, maxi(1, h.die)))
 	var mod := float(h.key_mod) if use_mod else 0.0
-	return (roll + mod + float(ctx.row["rarity"]) + h.flat) * _lvl_mult() * mult
+	return Rules.weapon_damage(ctx.rng, h.die, mod, float(ctx.row["rarity"]), h.flat, _lvl_mult()) * mult
 
 
 func _attack(h: Hero, target: Monster, mult: float = 1.0) -> void:
-	var r := _roll_hit(h.atk, target.ac)
-	if r == 0:
-		return
-	var dmg := _weapon_hit(h, mult) * (2.0 if r == 2 else 1.0)
-	if h.twin:
-		var r2 := _roll_hit(h.atk, target.ac)
-		if r2 > 0:
-			dmg += _weapon_hit(h, mult, bool(ctx.data.c("OFFHAND_ADDS_STAT_MOD"))) * (2.0 if r2 == 2 else 1.0)
-	_damage_monster(target, dmg)
+	var dmg := Rules.hero_weapon_attack(ctx.rng, h, h.atk + ctx.hit_pen, target.ac, float(ctx.row["rarity"]),
+			_lvl_mult(), mult, _crit_chance(), _crit_mult(), bool(ctx.data.c("OFFHAND_ADDS_STAT_MOD")))
+	if dmg != 0.0:
+		_damage_monster(target, dmg)
 
 
 ## Returns the primary target if the spell hit it, else null.
@@ -337,10 +334,10 @@ func _spell(h: Hero, source_dmg: float, targets: int, roll: bool) -> Monster:
 	var base := source_dmg * _k()
 	if roll:
 		var r := _roll_hit(h.atk, primary.ac)
-		if r == 0:
+		if r == Rules.Roll.MISS:
 			return null
-		if r == 2:
-			base *= 2.0
+		if r == Rules.Roll.CRIT:
+			base *= _crit_mult()
 	_damage_monster(primary, base)
 	var n := 1
 	for m in faced:
@@ -655,14 +652,7 @@ func _act_doctor(h: Hero) -> void:
 
 func _pick_target(rel: int) -> Hero:
 	var front := heroes.filter(func(x): return x.alive() and x.row == "front")
-	var back := heroes.filter(func(x): return x.alive() and x.row == "back")
-	var pool: Array
-	if rel == 0:
-		pool = front if not front.is_empty() else back
-	elif rel == 2:
-		pool = back if not back.is_empty() else front
-	else:
-		pool = front + back
+	var pool := Rules.target_pool(heroes, rel)
 	if pool.is_empty():
 		return null
 	var target: Hero = pool[ctx.rng.randi() % pool.size()]
@@ -674,9 +664,7 @@ func _pick_target(rel: int) -> Hero:
 
 
 func _hit_hero(target: Hero, raw: float, crit: bool, wound: bool) -> void:
-	var dmg := raw * ctx.rng.randf_range(0.75, 1.25) * (1.0 - target.armor)
-	if crit:
-		dmg *= 2.0
+	var dmg := Rules.monster_damage(ctx.rng, raw, target.armor, _crit_mult() if crit else 1.0)
 	if guard_left > 0.0 and target.cls == "Soldier":
 		dmg *= 0.5
 	if sanct_left > 0.0:
@@ -762,8 +750,8 @@ func _monsters_act() -> void:
 		var target := _pick_target(_rel(m))
 		if target == null:
 			continue
-		var d20 := ctx.rng.randi_range(1, 20)
-		if d20 == 1 or (d20 < 20 and d20 + m.atk <= int(round(target.ac))):
+		var r := Rules.roll_hit(ctx.rng, m.atk, int(round(target.ac)), _crit_chance())
+		if r == Rules.Roll.MISS:
 			continue
-		_hit_hero(target, m.dmg, d20 == 20, m.boss)
+		_hit_hero(target, m.dmg, r == Rules.Roll.CRIT, m.boss)
 	monsters.append_array(summons)
