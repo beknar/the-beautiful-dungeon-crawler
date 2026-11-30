@@ -58,7 +58,7 @@ tools/              balance_model.py (generates data/); run_balance_sim.gd, merg
 reports/            balance_sim.md, balance_sim.json and boss_grid.md (simulation output; regenerate, don't hand-edit). reports/parts/ and reports/grid_parts/ hold part files (git-ignored)
 tests/              GUT tests
 src/view/           rendering that reads sim state: DungeonView (first-person view, placeholder geometry) and dungeon.gdshader (light radius fade, Q-04)
-src/ui/             MainScreen (owns the WorldSim, lays out the 1440 x 900 screen)
+src/ui/             MainScreen (owns the WorldSim, lays out the 1440 x 900 screen) and the HUD: HudTheme (GDD §14.2 palette), MapCanvas (minimap and full map), PartyCard, MovePad
 scenes/main.tscn    the main scene (root Control with MainScreen); build UI in code or through godot-ai, don't hand-edit .tscn
 assets/             planned: imported assets plus assets/MANIFEST.md
 ```

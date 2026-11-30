@@ -35,6 +35,11 @@ func c(key: String) -> Variant:
 	return constants[key]
 
 
+func floor_name(floor_num: int) -> String:   # GDD §10.2
+	var names: Array = constants["FLOOR_NAMES"]
+	return String(names[clampi(floor_num, 1, names.size()) - 1])
+
+
 func is_boss_floor(floor_num: int) -> bool:   # DGN-02
 	for f in constants["BOSS_FLOORS"]:   # JSON numbers load as floats
 		if int(f) == floor_num:

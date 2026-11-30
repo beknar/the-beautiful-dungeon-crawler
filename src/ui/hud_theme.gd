@@ -1,0 +1,53 @@
+class_name HudTheme
+extends RefCounted
+## The Act I palette and panel styles from GDD §14.2. Fonts (Cinzel, Alegreya Sans) come with the
+## asset import; until then the engine's default font is used.
+
+const BACKGROUND := Color("#0b0908")
+const PANEL := Color("#1a1613")
+const PANEL_RAISED := Color("#231e19")
+const BORDER := Color("#3a3027")
+const BORDER_STRONG := Color("#4a3f34")
+const TEXT := Color("#e8dfcf")
+const TEXT_MUTED := Color("#a89a85")
+const TEXT_BRIGHT := Color("#f4ecdf")
+const ACCENT := Color("#c9a45c")
+const HP := Color("#c4483a")
+const HP_BACK := Color("#2a1715")
+const RESOURCE := Color("#5d8fe0")
+const RESOURCE_BACK := Color("#151d2b")
+const DAMAGE_FLASH := Color("#e0503f")
+
+const PANEL_RADIUS := 10
+const SLOT_RADIUS := 6
+const PILL_RADIUS := 999
+
+
+static func box(bg: Color, border: Color = BORDER, radius: int = PANEL_RADIUS, border_w: int = 1, margin: int = 8) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(border_w)
+	s.set_corner_radius_all(radius)
+	s.content_margin_left = margin
+	s.content_margin_right = margin
+	s.content_margin_top = mini(margin, 6)
+	s.content_margin_bottom = mini(margin, 6)
+	return s
+
+
+static func panel(node_name: String, rect: Rect2) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.name = node_name
+	p.position = rect.position
+	p.size = rect.size
+	p.add_theme_stylebox_override("panel", box(PANEL))
+	return p
+
+
+static func label(text: String, size: int = 14, color: Color = TEXT) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
