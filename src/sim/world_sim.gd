@@ -112,7 +112,7 @@ func move(m: int) -> bool:
 	if clock.paused or combat.game_over:
 		return false
 	var started := party.busy <= 0.0
-	var ok := party.command(m)
+	var ok := party.command(m, clock.alpha() * clock.tick_s)
 	if ok and started:
 		_after_move()
 	_drain_events()
@@ -132,7 +132,7 @@ func interact() -> bool:
 
 ## How far the party's current step or turn has played (0 to 1), including time since the last tick.
 func move_progress() -> float:
-	return party.progress(0.0 if clock.paused else clock.alpha() * clock.tick_s)
+	return party.progress(clock.alpha() * clock.tick_s)   # alpha holds still while paused
 
 
 func set_paused(p: bool) -> void:

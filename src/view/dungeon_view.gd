@@ -1,0 +1,217 @@
+class_name DungeonView
+extends Node3D
+## The first-person view of a WorldSim (CMB-01, MOV-06, UI-02). It only reads sim state: walls, floor
+## and ceiling are built once from the FloorMap; doors, monsters and the camera follow the sim every
+## frame. Placeholder geometry and colors until real art arrives (assets/MANIFEST.md).
+##
+## Lighting (Q-04): bright within the party's light radius (dimming a little toward its edge), then
+## fading to dark so the 10th tile is still faintly visible. Monsters are drawn only within the light
+## radius and in line of sight.
+
+const TILE := 2.0     # world units per 5 ft tile
+const HEIGHT := 2.2   # wall height
+const EYE := 1.15     # camera height
+const SHADER := preload("res://src/view/dungeon.gdshader")
+
+const WALL_COLOR := Color(0.42, 0.38, 0.32)
+const FLOOR_COLOR := Color(0.30, 0.28, 0.25)
+const CEILING_COLOR := Color(0.18, 0.17, 0.15)
+const DOOR_COLOR := Color(0.40, 0.26, 0.14)
+const STAIRS_DOWN_COLOR := Color(0.55, 0.45, 0.20)
+const STAIRS_UP_COLOR := Color(0.35, 0.45, 0.50)
+const MONSTER_COLOR := Color(0.55, 0.22, 0.18)
+
+var world: WorldSim
+var camera: Camera3D
+var _doors: Dictionary[Vector2i, MeshInstance3D] = {}
+var _monsters: Dictionary[FloorMonster, MeshInstance3D] = {}
+var _materials: Dictionary[String, ShaderMaterial] = {}
+var _light_applied := -1   # the light radius the materials were last given
+
+
+func setup(p_world: WorldSim) -> void:
+	world = p_world
+	for c in get_children():   # a new floor: drop the old nodes now, not at the end of the frame
+		remove_child(c)
+		c.queue_free()
+	_doors.clear()
+	_monsters.clear()
+	_materials.clear()
+	_light_applied = world.light_radius
+	_build_static()
+	_build_doors()
+	camera = Camera3D.new()
+	camera.fov = 70.0
+	camera.near = 0.05
+	camera.far = _draw_depth() + TILE
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.BLACK
+	camera.environment = env
+	add_child(camera)
+	camera.make_current()
+	sync()
+
+
+func _process(_delta: float) -> void:
+	if world != null:
+		sync()
+
+
+## Moves the camera, doors and monsters to match the sim.
+func sync() -> void:
+	var p := world.party
+	var t := world.move_progress()
+	camera.position = tile_center(p.from_pos).lerp(tile_center(p.pos), t) + Vector3(0, EYE, 0)
+	camera.rotation = Vector3(0, wrapf(lerp_angle(yaw(p.from_facing), yaw(p.facing), t), -PI, PI), 0)
+	if world.light_radius != _light_applied:   # a torch or spell changed it (MOV-07)
+		_light_applied = world.light_radius
+		for m: ShaderMaterial in _materials.values():
+			m.set_shader_parameter("light_radius", _light_radius())
+	for pos: Vector2i in _doors:
+		_doors[pos].visible = world.map.get_tile(pos) == FloorMap.Tile.DOOR_CLOSED
+	_sync_monsters()
+
+
+static func tile_center(p: Vector2i) -> Vector3:
+	return Vector3((p.x + 0.5) * TILE, 0.0, (p.y + 0.5) * TILE)
+
+
+## Camera yaw for a facing: north looks down -Z, east down +X.
+static func yaw(facing: int) -> float:
+	return -facing * PI / 2.0
+
+
+func _light_radius() -> float:
+	return (world.light_radius + 0.5) * TILE
+
+
+## Where the fade reaches black: a tile and a half past the draw depth, so the last drawn tile
+## (10 deep, Q-04) still shows faintly.
+func _draw_depth() -> float:
+	return (float(world.dungeon.c("DRAW_DEPTH")) + 1.5) * TILE
+
+
+func _material(key: String, color: Color, bricks: bool) -> ShaderMaterial:
+	if _materials.has(key):
+		return _materials[key]
+	var m := ShaderMaterial.new()
+	m.shader = SHADER
+	m.set_shader_parameter("base_color", color)
+	m.set_shader_parameter("line_color", color.darkened(0.45))
+	m.set_shader_parameter("light_radius", _light_radius())
+	m.set_shader_parameter("draw_depth", _draw_depth())
+	m.set_shader_parameter("tile", TILE)
+	m.set_shader_parameter("bricks", 1.0 if bricks else 0.0)
+	_materials[key] = m
+	return m
+
+
+# --- Static geometry --------------------------------------------------------------------------
+
+func _build_static() -> void:
+	var walls := SurfaceTool.new()
+	var floors := SurfaceTool.new()
+	var ceilings := SurfaceTool.new()
+	var down := SurfaceTool.new()
+	var up := SurfaceTool.new()
+	for st: SurfaceTool in [walls, floors, ceilings, down, up]:
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var map := world.map
+	for y in map.height:
+		for x in map.width:
+			var p := Vector2i(x, y)
+			var tile := map.get_tile(p)
+			if tile == FloorMap.Tile.WALL:
+				continue
+			var x0 := x * TILE
+			var z0 := y * TILE
+			var x1 := x0 + TILE
+			var z1 := z0 + TILE
+			var floor_st: SurfaceTool = floors
+			if tile == FloorMap.Tile.STAIRS_DOWN:
+				floor_st = down
+			elif tile == FloorMap.Tile.STAIRS_UP:
+				floor_st = up
+			_quad(floor_st, Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(x0, 0, z1), Vector3.UP)
+			_quad(ceilings, Vector3(x0, HEIGHT, z1), Vector3(x1, HEIGHT, z1), Vector3(x1, HEIGHT, z0), Vector3(x0, HEIGHT, z0), Vector3.DOWN)
+			# A wall face on each side that borders solid rock, facing into this tile.
+			if map.get_tile(p + Vector2i(0, -1)) == FloorMap.Tile.WALL:
+				_quad(walls, Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, HEIGHT, z0), Vector3(x0, HEIGHT, z0), Vector3.BACK)
+			if map.get_tile(p + Vector2i(0, 1)) == FloorMap.Tile.WALL:
+				_quad(walls, Vector3(x1, 0, z1), Vector3(x0, 0, z1), Vector3(x0, HEIGHT, z1), Vector3(x1, HEIGHT, z1), Vector3.FORWARD)
+			if map.get_tile(p + Vector2i(-1, 0)) == FloorMap.Tile.WALL:
+				_quad(walls, Vector3(x0, 0, z1), Vector3(x0, 0, z0), Vector3(x0, HEIGHT, z0), Vector3(x0, HEIGHT, z1), Vector3.RIGHT)
+			if map.get_tile(p + Vector2i(1, 0)) == FloorMap.Tile.WALL:
+				_quad(walls, Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(x1, HEIGHT, z1), Vector3(x1, HEIGHT, z0), Vector3.LEFT)
+	_add_mesh("Walls", walls, _material("wall", WALL_COLOR, true))
+	_add_mesh("Floor", floors, _material("floor", FLOOR_COLOR, false))
+	_add_mesh("Ceiling", ceilings, _material("ceiling", CEILING_COLOR, false))
+	_add_mesh("StairsDown", down, _material("stairs_down", STAIRS_DOWN_COLOR, false))
+	_add_mesh("StairsUp", up, _material("stairs_up", STAIRS_UP_COLOR, false))
+
+
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3) -> void:
+	for v: Vector3 in [a, b, c, a, c, d]:
+		st.set_normal(normal)
+		st.add_vertex(v)
+
+
+func _add_mesh(node_name: String, st: SurfaceTool, mat: Material) -> void:
+	var mesh := st.commit()
+	if mesh.get_surface_count() == 0:
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = mesh
+	mi.material_override = mat
+	add_child(mi)
+
+
+func _build_doors() -> void:
+	var map := world.map
+	for y in map.height:
+		for x in map.width:
+			var p := Vector2i(x, y)
+			var tile := map.get_tile(p)
+			if tile != FloorMap.Tile.DOOR_CLOSED and tile != FloorMap.Tile.DOOR_OPEN:
+				continue
+			var box := BoxMesh.new()
+			var ew_passage := map.get_tile(p + Vector2i(0, -1)) == FloorMap.Tile.WALL   # walls north and south
+			box.size = Vector3(TILE * 0.12, HEIGHT * 0.96, TILE) if ew_passage else Vector3(TILE, HEIGHT * 0.96, TILE * 0.12)
+			var mi := MeshInstance3D.new()
+			mi.name = "Door_%d_%d" % [x, y]
+			mi.mesh = box
+			mi.material_override = _material("door", DOOR_COLOR, false)
+			mi.position = tile_center(p) + Vector3(0, HEIGHT * 0.48, 0)
+			add_child(mi)
+			_doors[p] = mi
+
+
+# --- Monsters ---------------------------------------------------------------------------------
+
+## A monster slides from its last tile to its new one over STEP_ANIM_S after it steps.
+const STEP_ANIM_S := 0.25
+
+
+func _sync_monsters() -> void:
+	var lit := {}
+	for m in world.visible_monsters():
+		lit[m] = true
+	for m in world.combat.monsters:
+		var node: MeshInstance3D = _monsters.get(m)
+		if node == null:
+			if not m.alive():
+				continue
+			node = MeshInstance3D.new()
+			var capsule := CapsuleMesh.new()
+			capsule.radius = TILE * 0.22
+			capsule.height = HEIGHT * 0.7
+			node.mesh = capsule
+			node.material_override = _material("monster", MONSTER_COLOR, false)
+			node.position = tile_center(m.pos) + Vector3(0, HEIGHT * 0.35, 0)
+			add_child(node)
+			_monsters[m] = node
+		node.visible = lit.has(m)
+		var t := clampf((m.move_cd_s - m.move_left) / STEP_ANIM_S, 0.0, 1.0) if m.from_pos != m.pos else 1.0
+		node.position = tile_center(m.from_pos).lerp(tile_center(m.pos), t) + Vector3(0, HEIGHT * 0.35, 0)
