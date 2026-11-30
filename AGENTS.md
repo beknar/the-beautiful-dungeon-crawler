@@ -1,0 +1,137 @@
+# AGENTS.md
+
+Instructions for AI coding agents working in this repository. Read this file before making changes. Claude Code loads it through `CLAUDE.md`.
+
+## Project
+
+**The Beautiful Dungeon Crawler** is a first-person, grid-based, real-time-with-pause party RPG for PC, Web and Android. A party of five escapes a 30-floor modern-day dungeon (sewers, lab, datacenter, office, prison, cyberspace).
+
+**Status: pre-production.** The Godot 4.7 project exists, with the godot-ai and GUT addons enabled. The only code so far is the balance simulation in `src/sim/`, with its GUT tests in `tests/`.
+
+## Documents and source of truth
+
+| File | Role |
+|---|---|
+| `requirements.md` | Testable requirements (`MOV-01`, `CMB-06`, ...) and the **open-questions log (`Q-xx`)**. If a requirement and the GDD disagree, the requirement wins |
+| `game-design-doc.md` | How the game plays, including every rules table, item list, floor list and the UI layout |
+| `bestiary.md` | Monster roster, per-act assignments and bosses |
+| `class-abilities.md` | Class abilities, special moves, tome spells and boss rewards, mapped from claude-ue5 |
+| `balance.md` | Base numbers: time, hit and damage, hero and monster stats, fight targets. **Generated:** edit the constants in `tools/balance_model.py`, then run `python -I tools/balance_model.py --json`. It rewrites `data/balance.json` and prints the tables, which you paste over the "Tables" section of `balance.md`. Never edit the tables or the JSON by hand |
+| `TBDC-modern-SPEC.txt` | The user's original spec. Edit it only when the user asks |
+| `README.md` | Overview for people |
+
+Rules for the docs:
+- **Never resolve a `Q-xx` item yourself.** If a task depends on an open question, stop and ask, or put the value behind a clearly named data constant and say so. Values marked *(proposed)* are placeholders, not decisions.
+- When a decision is made, update all of these in the same change: the `Q-xx` row (status and resolution), the affected GDD section, and the affected requirements.
+- Requirement IDs are permanent. Don't renumber them. Mark dropped ones *Withdrawn*.
+- Reference requirement IDs in commit messages and code comments where they help, for example `# CMB-06 hit rule`.
+
+## Canonical names
+
+- Classes: **Soldier, Doctor, Assassin, Occultist, Martial Artist.** Use no other class names anywhere. The only exception is the source-map table in `class-abilities.md`, which names claude-ue5's heroes.
+- Resources: Stamina (Soldier, Assassin), Faith (Doctor), Mana (Occultist), Ki (Martial Artist).
+- Attributes: STR, DEX, CON, INT, WIS, CHA (range 1–30).
+- No enemy may be named just "Soldier", because that collides with the class name. Use names like "Soldier Zombie".
+
+## Tech stack
+
+| | |
+|---|---|
+| Engine | Godot **4.7.x**, standard (non-.NET) build. Latest stable is 4.7.2 |
+| Language | **GDScript only** (Q-55), with static typing (`var hp: int`, typed function signatures) |
+| Agent tooling | **godot-ai** MCP server ([hi-godot/godot-ai](https://github.com/hi-godot/godot-ai)), an editor addon in `addons/godot_ai/` |
+| Tests | GUT 9.7.1, in `addons/gut/`, with tests in `tests/` |
+| Targets | Windows Desktop, Web, Android export presets. The renderer per platform is still open (Q-57) |
+
+### Layout
+
+```
+project.godot
+addons/godot_ai/    godot-ai 4.4.2 MCP editor addon (third-party; don't edit)
+addons/gut/         GUT 9.7.1 unit-test framework (third-party; don't edit)
+data/balance.json   generated balance constants and per-floor tables (from tools/balance_model.py)
+src/sim/            pure-GDScript simulation: BalanceData, CombatSim, CampaignSim (RefCounted, no Nodes)
+tools/              balance_model.py (generates data/); run_balance_sim.gd, merge_balance_sim.gd and debug_sim.gd (headless runners); balance_report.gd (shared by the runners)
+reports/            balance_sim.md and balance_sim.json (simulation output; regenerate, don't hand-edit). reports/parts/ holds part files (git-ignored)
+tests/              GUT tests
+src/view/, src/ui/, scenes/, assets/   planned: rendering, HUD, scenes, imported assets plus assets/MANIFEST.md
+```
+
+## Commands
+
+Godot 4.7.2 is installed in `%LOCALAPPDATA%\Programs\Godot\4.7.2\`. The user environment variable `GODOT` points at its **console** build, and `GODOT_AI_DISABLE_TELEMETRY=true` is set. Godot isn't on PATH. A headless run that hits a script error doesn't exit by itself, so always run with a timeout. Confirm export preset names against `export_presets.cfg` once it exists.
+
+```powershell
+& $env:GODOT --path .                     # run the game
+& $env:GODOT --path . -e                  # open the editor (needed for godot-ai)
+& $env:GODOT --headless --path . --import # re-import after adding scripts with class_name
+& $env:GODOT --headless --path . -s addons/gut/gut_cmdln.gd '-gdir=res://tests' -gexit   # run all tests
+python -I tools/balance_model.py --json   # rewrite data/balance.json and print the balance.md tables
+& $env:GODOT --headless --path . -s res://tools/run_balance_sim.gd '--' '--seeds=10'      # balance simulation (~2 min)
+& $env:GODOT --headless --path . --export-release "Windows Desktop" build/windows/tbdc.exe
+& $env:GODOT --headless --path . --export-release "Web" build/web/index.html
+& $env:GODOT --headless --path . --export-release "Android" build/android/tbdc.apk
+```
+
+In PowerShell, quote `'--'` and any argument containing `:` or `=`, or PowerShell eats or splits them.
+
+**Splitting the balance simulation** across cores or machines (Windows or Linux, same Godot version): give each process its own seed range and a part file, then merge. The merged report is byte-identical to a single run of the same seeds. Seeds are numbered from 0; the merge refuses parts made from a different `data/balance.json` or `src/sim/` code, or with overlapping seeds. Relative paths are relative to the project folder. On Linux, with the `Godot_v4.7.2-stable_linux.x86_64` binary as `godot`:
+
+```bash
+for i in 0 1 2 3 4; do
+  timeout 600 godot --headless --path . -s res://tools/run_balance_sim.gd -- --seed-start=$((i*2)) --seeds=2 --part=reports/parts/p$i.part &
+done; wait
+godot --headless --path . -s res://tools/merge_balance_sim.gd -- --dir=reports/parts
+```
+
+Part files from other machines can be copied into one `reports/parts/` folder (or listed as arguments) and merged together. Run `--import` once on a fresh checkout first.
+
+### godot-ai MCP setup
+
+Done: the addon (v4.4.2) is in `addons/godot_ai/`, enabled in `project.godot`, and telemetry is off. **Still to do, once, by hand:** open the editor (`& $env:GODOT --path . -e`, or the non-console `Godot_v4.7.2-stable_win64.exe` in the same folder). In the **Godot AI** dock, click **Configure** next to Claude Code, then restart Claude Code and approve the server. The plugin builds a version-pinned launch command, so don't hand-write the MCP entry. The plugin adds an autoload (`_mcp_game_helper`) to `project.godot`. Keep it out of release exports. The editor must be open for the MCP tools to work.
+
+## Architecture principles
+
+1. **Content is data.** Classes, items, loot tables, monsters, floors, quests, status effects and balance constants live in `data/`, not in code. The item tables in GDD §11 and the roster in `bestiary.md` become data files.
+2. **Simulation is separate from presentation.** `src/sim/` holds the grid, party, combat, cooldowns, hunger and fatigue as plain GDScript classes advanced by a fixed-step clock. Pause stops that clock. Nodes in `src/view/` and `src/ui/` read sim state and send commands. They never own game rules.
+3. **Determinism.** All randomness goes through seeded `RandomNumberGenerator` instances owned by the sim. Never call the global `randi()`, `randf()` or `randomize()` from gameplay code. The same seed and inputs must give the same result (NFR-DET-01).
+4. **Floors are seed plus changes.** A floor is regenerated from its seed, and saves store only what changed on it.
+5. **No floor-specific code paths.** Floor goals and key mechanisms (GDD §10.2) are data-driven objective types such as collect, use-item-on, defeat or talk-to.
+6. **One formula, one place.** Hit, damage, crit, flee, attribute modifiers and XP each have one implementation with GUT tests (NFR-TST-01).
+
+## Rules quick reference
+
+These come up constantly. Details are in the GDD.
+
+- Grid: 1 tile = 5 ft. 90° turns, strafing allowed, 0.25 s per step. View/light distance 5 tiles.
+- Floors: 30 floors. **Boss floors (5, 10, 15, 20, 25, 30) are 100 × 100. All other floors are 60 × 60.**
+- Party: 5 members (start with 1), front and back rows, keys **1–5**, level cap 30, XP to the next level = 100 × L² (Q-31).
+- Hit: `d20 + attack bonus + status > AC`. Damage: `weapon die + STR mod` (melee) or `+ DEX mod` (ranged). Crit 5% plus modifiers.
+- Encounters: at most 10 enemies, at most party level + 1. Attacks come from the four cardinal sides only, never diagonals.
+- Inventory: 60 shared slots, weight limit 240, **25 carried items per character**, **8 equipment slots per character** (Q-54). Stacks of 30 for potions, food and ammo, 60 for crafting items.
+- UI: base resolution 1440 × 900, first-person view 1052 × 642, right column 340 px, 5 party cards of about 198 × 210 px.
+
+## Assets and external resources
+
+| Resource | Location | Notes |
+|---|---|---|
+| Class art direction | `I:\game assets\3d unity samples\the beautiful dungeon crawler` | Front, side and back turnarounds (`.webp`) per class |
+| Monster models | `I:\game assets\3d epicgames media packs\VaultCache\FabLibrary` | Fab packs in Unreal format, plus some Unity-only packs. They need conversion (Q-56) and a license check (Q-33). The catalog is in `bestiary.md` |
+| Monster catalog source | [beknar/claude-ue5](https://github.com/beknar/claude-ue5) `docs/monsters.md`, `docs/humanoid_enemies.md`, `docs/heroes.md`, `docs/assets.md` | The user's sibling UE5 project. It has pictures, pack sellers and extraction scripts under `pipeline/` |
+| Other 3D, 2D, sound and music | `I:\game assets for graphical assets`, plus drives `I:` and `F:` | Large libraries. Search them by name and don't read binaries |
+| Fallback image server | `http://192.168.1.35:9090` | LAN-only. Use it when the drives don't have what's needed |
+| 3D modeling | Blender MCP server | For models that don't exist yet (for example the mimic, Q-52) |
+| HUD mockup | Claude Design canvas "Dungeon Crawler Interface" (linked in the spec) | 5-card layout at 1440 × 900 |
+
+Asset rules:
+- Copy assets into the repo only when they're used, and record each one (source path, pack, license, author) in `assets/MANIFEST.md` (NFR-AST-01).
+- Never commit an asset whose license is unknown or doesn't allow use outside its original engine.
+- Binaries (`*.glb`, `*.png`, `*.webp`, `*.ogg`, `*.wav`) go through Git LFS, set up in `.gitattributes`. Add new binary types there before committing them. Text files are stored with LF line endings.
+
+## Working conventions
+
+- Work toward the current milestone (`requirements.md` §6). Don't build systems for later milestones unless asked.
+- Keep each change small and tied to requirement IDs. Add or update GUT tests along with sim logic.
+- Before you call a gameplay change done, run the tests and the game (through godot-ai or the run command), and check the behavior against the requirement.
+- Content must stay original. Genre conventions are fine. Recreating a specific existing game's named content, art, levels or music isn't.
+- The git remote is `https://github.com/beknar/the-beautiful-dungeon-crawler`. Don't push, force-push or rewrite history unless asked.

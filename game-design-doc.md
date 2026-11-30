@@ -1,0 +1,718 @@
+# Game Design Document
+
+**The Beautiful Dungeon Crawler: That Time We Escaped from Tyrant Island and Got Really Powerful**
+
+| | |
+|---|---|
+| Status | Pre-production, draft 1 |
+| Derived from | `TBDC-modern-SPEC.txt` (original spec) and the HUD mockup (Claude Design canvas "Dungeon Crawler Interface") |
+| Companion docs | [`requirements.md`](requirements.md) holds the testable requirements and the open-questions log (`Q-xx`) |
+
+This document describes **what the game is and how it plays**. Values marked *(proposed)* are not in the original spec. They were filled in so the design is complete, and they stay provisional until someone signs off on the matching `Q-xx` entry in `requirements.md`. Every balance number here is a starting value for tuning, not a final one.
+
+---
+
+## 1. Overview
+
+| Field | Value |
+|---|---|
+| Genre | First-person, grid-based party dungeon crawler (RPG) |
+| Pitch | A party of five wakes up with basic equipment in a dungeon and has to fight their way out. When they get out, they find a world that moved on without them. A modern-day take on the dark-fantasy dungeon crawler, with modern equipment, classes and capabilities. |
+| Platforms | PC (Windows), Web, Android |
+| Engine | Godot 4.7 (GDScript), driven by the godot-ai MCP server (§18) |
+| Audience | Old-school PC gamers and casual mobile and web gamers, ages 13+ |
+| Session length | About 1 hour per floor. Boss floors take about 90 minutes (Q-58) |
+| Total playtime | 24 hours stated. 24 regular floors × 1 h plus 6 boss floors × 1.5 h comes to about 33 h; the simulation measured about 32 h (Q-10) |
+| Rating target | ESRB T / PEGI 12 *(proposed, Q-28)* |
+| Monetization | Free base game, small paid DLCs (DLC content TBD, Q-30) |
+
+## 2. Design Pillars
+
+1. **Exploration.** Finding interesting rooms, items, quests and stories.
+2. **Manage the Party.** The player handles the party's advancement, items and treasure.
+3. **Start Weak, Become Powerful.** The party starts with basic gear and one member, and the power curve should be felt on every floor.
+
+When a design decision is in doubt, pick the option that serves these pillars best.
+
+## 3. Setting and Story
+
+- **Premise.** The first character wakes in the sewers beneath a modern city, which is part of "Tyrant Island" (the island is named only in the title so far). An **Old Man** at the start of the dungeon gives the main quests.
+- **Structure.** The game has 30 floors in six acts of five. Each act ends with a boss, and **the aesthetic changes after every boss fight**.
+- **The way out.** The final act takes place in **cyberspace**. The party hunts for an exit back to "meatspace" through a Mr Johnson and a Fixer, then fights the final boss on floor 30.
+- **Ending.** The choice in *The Drowned Bell* sets the ending branch. Escaping leads into "a world that moved on without them". Whether that is an epilogue, post-game content or DLC is open (Q-20).
+- **Tone.** Dark fantasy rendered through modern spaces such as sewers, labs, datacenters, offices and prisons, with some deadpan office humor (TPS reports, the FAX machine).
+
+| Act | Floors | Theme | Shop on floor |
+|---|---|---|---|
+| I | 1–5 | City sewers | (none, start of game) |
+| II | 6–10 | Hidden chemistry laboratory | 6 |
+| III | 11–15 | Sinister datacenter | 11 |
+| IV | 16–20 | Modern office floors (plus a cave with an elevator, Q-03) | 16 |
+| V | 21–25 | Modern prison | 21 |
+| VI | 26–30 | Cyberspace | 26 |
+
+> **Q-03 (resolved):** Act VI is cyberspace, as in the floor list. Forest or park may still suit the post-escape "world that moved on".
+
+## 4. Core Loop
+
+1. **Explore.** Find weapons, armor, crafting materials, usable items, XP and the exit.
+2. **Fight.** Encounters come often enough to punish careless resource management. Death can easily happen.
+3. **Loot.** Enough loot drops to give the party a small power bump beyond what level-ups provide.
+4. **Solve.** Puzzles unlock optional treasure, floor puzzles open the way on, or the party needs to find a key.
+5. **Rest.** The party camps in safe rooms, which uses up food or supplies.
+6. **Descend.** Most stairs only need to be found. Every 5th set of stairs is behind a boss.
+
+## 5. Exploration and Movement
+
+| Rule | Value |
+|---|---|
+| Movement | Grid-based, one tile per step |
+| Turning | 90° left or right |
+| Strafing | Yes |
+| Step duration | 0.25 s animation |
+| Tile size | 5 ft |
+| View distance | 5 tiles (lit and visible). The mockup's first-person view shows a corridor 10 tiles deep (Q-04). *Proposed:* draw geometry up to 10 tiles but light and reveal only up to the light radius (default 5) |
+| Light sources | Torches, spells, items. Light radius limits what can be seen |
+| Map | Auto-map fills in as tiles are explored. Backtracking is free |
+| Wandering monsters | A fixed number per floor (count TBD, Q-36), separate from monsters guarding rooms |
+
+**Facing matters.** The party faces one of four cardinal directions. Interactions such as doors, wall objects, searching and attacks target the tile ahead.
+
+## 6. Time Model
+
+- **Real-time with pause.** The simulation runs in real time, and the player can pause at any moment to issue orders.
+- **Cooldowns, not turns.** Every action has a cooldown. Each character acts as soon as their cooldown is ready.
+- **Action economy.** The spec says "1 action + 1 move (for entire party)". *Proposed reading:* each character has their own action cooldown, and the party moves as **one unit** with its own move cooldown (the step duration). One move doesn't block anyone's action (Q-11).
+- **"Turn" as a unit.** Status effects and damage over time are written "per turn". *Proposed:* 1 turn = **2.0 s of unpaused game time**, kept as a tunable constant (Q-11).
+- While paused, nothing advances: cooldowns, durations, hunger and fatigue all stop.
+
+## 7. Party and Characters
+
+### 7.1 Party
+
+| Rule | Value |
+|---|---|
+| Party size | 5, shown left to right in the party bar |
+| Rows | Front row can melee. Back row needs reach weapons, spells or ranged weapons. **Rows are relative to the party's facing:** turning the party turns its rows with it (§8.1). Row split TBD (Q-22) |
+| Character creation | Pre-generated |
+| Recruitment | Start with **one** character. The other four are found **one per floor on floors 1–4**, so the party is full from floor 4 (Q-27). When one is found, the player picks their **looks and class**, then their recruitment cinematic plays |
+| Swapping | Not allowed once all 5 members are found. The party is fixed |
+| Level cap | 30 |
+| XP curve | 100 × level² (Q-31). *Proposed:* XP needed to go from level L to L+1 = 100 × L² |
+| Death | A character at 0 HP falls **unconscious**. They can be revived at a **shrine** for X gold (X TBD) or with revive scrolls or spells. *Proposed:* game over when all five are unconscious at once (Q-19) |
+
+### 7.2 Classes
+
+| Class | Role | Resource | HP / level | Key stat | Signature ability |
+|---|---|---|---|---|---|
+| Soldier | Tank | Stamina | 10 | STR | Strike |
+| Doctor | Healer | Faith | 9 | WIS | Cure |
+| Assassin | DPS | Stamina | 8 | DEX | Backstab |
+| Occultist | Caster | Mana | 7 | INT | Mana Strike |
+| Martial Artist | DPS | Ki | 8 | WIS | Ki-Strike |
+
+Each class's attacks, special moves, spells and boss rewards are in [`class-abilities.md`](class-abilities.md). Four kits are mapped from claude-ue5, and the Doctor is an original design (heals, revives, cleansing, and banishing undead). The ultimates are Soldier **Hold the Line**, Assassin **Execution**, Occultist **Cataclysm**, Martial Artist **Eye of the Storm** and Doctor **Miracle**. They unlock at level 8, cost no resource, and recharge on a cooldown cut by CHA (Q-65).
+
+### 7.3 Attributes
+
+All attributes range from 1 to 30. *Proposed* modifier: `mod = floor((score − 10) / 2)` (Q-25).
+
+| Attribute | Affects |
+|---|---|
+| Strength | Melee damage, carry weight, number of special moves, ultimate move |
+| Dexterity | Hit chance, trap detection, trap dodge, area-effect dodge |
+| Constitution | HP, poison resistance, HP regained during a rest, Stamina recovery |
+| Intelligence | Mana recovery, Occultist spell power, how fast spells, special moves and ultimate moves are learned |
+| Wisdom | Doctor spell power, perception, Faith recovery, Ki recovery, spell resistance |
+| Charisma | Store prices, encounter reaction (fight, flight, bargain, parley), ultimate-move cooldown speed |
+
+### 7.4 Leveling
+
+Each level adds HP (class HP per level + CON mod), +1 to the key stat every 2 levels plus one free stat point, and new ability ranks and unlocks. HP = (class HP + CON mod) × (level + 1). Mana, Faith and Ki pools are 100 + 15 per level ([`balance.md`](balance.md) §3, Q-42). **There are no skill trees.**
+
+## 8. Combat
+
+Combat happens in the same first-person view, without switching to a separate battle screen.
+
+### 8.1 Engagement and facing
+
+- **Triggers:** a monster sees the party, a scripted boss encounter, a negotiation or parley going wrong, or the party bumping into or attacking a monster.
+- Monsters usually face the party from the tile ahead, but they can also attack from the **sides and back**. The party may be attacked from **all four sides**, but **never from the diagonals**.
+- **Who gets hit depends on where the attack comes from** (Q-78). The direction is relative to the party's facing:
+
+  | Attack from | Can hit |
+  |---|---|
+  | Ahead | The **front row** |
+  | Left or right side | **Anyone in either row** |
+  | Behind | The **back row** |
+
+  - If the targeted row is empty, or everyone in it is unconscious, the hit goes to the other row.
+  - **Guarding** takes hits aimed at the back row, from any direction.
+  - A monster's AI picks among the members it can hit. The default is random, but data can make a monster prefer, for example, the lowest HP or casters.
+  - Turning the party to face a flanker puts it in front of the front row again. The Assassin's **Shadowstep** hits a side or rear monster without turning.
+- The party turns or strafes to face a threat. Only the faced direction can be targeted by melee *(proposed: ranged attacks and spells also target only the faced direction)*.
+- An encounter has at most **10 enemies**, and none can be more than **1 level above** the party's level.
+
+### 8.2 Actions
+
+Attack, Cast, Use Item, Defend, Swap Row, Flee, Special Move, Ultimate Move.
+
+### 8.3 Formulas
+
+| Rule | Formula |
+|---|---|
+| Hit | `d20 + attack bonus + status modifiers > target armor class`. Attack bonus = proficiency (+2, +1 every 3 levels) + the attack's stat mod. Hero AC = 10 + DEX mod + proficiency. Monster AC is set per floor so on-level attacks hit about 65% of the time. Armor stays % damage reduction ([`balance.md`](balance.md) §2, Q-43) |
+| Damage, melee | `(weapon die + STR mod + rarity bonus) × level bonus` |
+| Damage, ranged | `(weapon die + DEX mod + rarity bonus) × level bonus` |
+| Level bonus | +2% to all hero damage per level above 1 (×1.58 at level 30). It applies to weapons, spells, Ki attacks and abilities, but not heals ([`balance.md`](balance.md) §2, Q-75) |
+| Weapon die | The listed damage N is a die (roll 1dN), plus a rarity bonus of +0 to +5. The Martial Artist's unarmed die is 1d(6 + ⌊0.6 × level⌋) ([`balance.md`](balance.md) §2, Q-12) |
+| Armor | Reduces damage taken by the listed percentage |
+| Shield | While the character is **Defending**, blocks the listed percentage of damage |
+| Critical chance | 5% + status modifiers. *Proposed:* crits deal ×2 damage |
+| Dual wielding | The **off-hand hit adds no stat modifier**. It still gets the weapon die, rarity bonus and level bonus (Q-80) |
+| Flee chance | 5% + opposing CHA modifier + status effects. "Opposing" is ambiguous (Q-24) |
+| Cooldown modifiers | Weapons, armor and speed potions carry signed cooldown modifiers with no stated unit (Q-13). The base action cooldown is 2.0 s. 1 point = 2.5% of the base, and the summed points are clamped to ±50%. Hasted and Slowed apply after the clamp, with a 0.5 s minimum ([`balance.md`](balance.md) §1, Q-13) |
+
+### 8.4 Status effects
+
+| Effect | What it does | Duration | Cure |
+|---|---|---|---|
+| Poisoned | Lose X HP per turn | X turns | Antidote, rest |
+| Blessed | +X to hit | X turns | n/a |
+| Hidden | +X to hit, critical damage | 1 turn | n/a |
+| Guarding | Takes hits aimed at the back row | 1 turn | n/a |
+| Focused | Regains mana faster | 1 turn | n/a |
+| Shielded | −X damage | X turns | n/a |
+| Slowed | 2× cooldown | X turns | Wait |
+| Hasted | 0.5× cooldown | X turns | n/a |
+| Grappled | Cannot move | X turns | Win a grapple check |
+| Prone | Takes 2× as long to move | 1 turn | Wait |
+| Stun | No actions, can still move | X turns | Wait |
+| Blinded | Each attack it makes has an X% chance (40–100%) to miss before the hit roll. A Blinded monster can't see Hidden members and won't start combat. A Blinded party member can only target the tile directly ahead | X s | Wait, Antidote (rank 5), Cleanse |
+| Burning | Loses X HP every 0.5 s. Re-applying refreshes the duration and keeps the stronger X (no stacking). A burning creature lights its surroundings (light radius 1). Standing on lava keeps refreshing it | X s | Stepping onto water (puts it out at once), frost damage, Antidote (rank 3), Cleanse, wait |
+| Bleeding | Loses X HP every 0.5 s per stack. Up to 3 stacks, each with its own timer. Damage doubles on any tile the bleeder moves or is moved onto | X s per stack | Any heal removes one stack. Antidote (rank 2) and Cleanse remove all. Rest |
+| Cursed | Takes +X% damage (15–40%) and deals −15% damage. Doesn't stack: the strongest Curse applies. **Cursed and Blessed cancel:** applying one removes the other | X s | Cleanse, Antidote (rank 5), a consecrated shrine, wait |
+| Knocked Back | Forced movement N tiles straight away from the source (cardinal directions only), at 1 tile per 0.1 s. **Stunned while moving.** Hitting a wall, closed door or creature stops it, and it takes 5% of max HP per tile it didn't travel, plus Stun 0.5 s | Until it stops | n/a |
+| Pulled | Forced movement straight toward the source until it's on the adjacent tile, with the same speed and stun as Knocked Back. If a blocker is in the way, it stops on the tile before it | Until it stops | n/a |
+| Warded | **Absorbs the next N hits completely**, one layer per hit, however big the hit. An area attack takes one layer. Damage over time (Poisoned, Burning, Bleeding) and the HP cost of the user's own spells go around the ward. Re-applying keeps the higher layer count instead of adding. The tag shows the layers left, for example "Warded 3" | X s, or until the layers run out | n/a (beneficial). Some monster abilities strip it (Q-45) |
+| Barrier | **A pool that absorbs up to X damage** before HP is touched. Any damage left over carries through. Damage over time *is* absorbed. Re-applying keeps the larger pool. The tag shows the points left | X s, or until the pool is used up | n/a (beneficial) |
+| Reflecting | Each incoming hit of the covered kind has an X% chance to be **turned back**: the holder takes nothing, and the attacker takes the hit as it was rolled. The source sets what's covered: *melee*, *ranged and spells*, or *all*. A reflected hit can't be reflected again, and for area attacks only the part aimed at the holder is reflected | X s | n/a (beneficial) |
+| Invulnerable | **Takes no damage** and can't receive new negative statuses or forced movement. Statuses already on keep running but deal no damage. Healing still works. When it ends, the holder can't become Invulnerable again for 10 s | X s (abilities: 4 s or less) | n/a (beneficial) |
+| Wounded | **Healing received −X%** (50% from boss attacks). It covers all healing: rites, potions, food and Regenerate. Each new hit from its source refreshes it. Doesn't stack: the strongest applies. Floor bosses apply it with their attacks, and data can give it to other monsters (Q-81) | 6 s, refreshed | **Can't be cleansed** (Cleanse and Antidote don't remove it). Wait |
+
+The X values come from the source of the effect (spell, item or monster) and are stored in data. Damage over time is listed per turn (Poisoned: 1 turn = 2 s, Q-11) or per 0.5 s (Burning, Bleeding).
+
+**Forced movement rules (Knocked Back, Pulled):**
+- **Crossing tiles counts.** Lava, water, traps and teleport tiles all trigger when a creature is moved across them, so pushing a monster into lava or onto a teleport pad is a real tactic.
+- **Ends Grappled.**
+- **The party moves together.** When a monster pushes or pulls the party, the whole party moves as one unit, and collision damage hits every member.
+- **Size.** Creatures 250 cm or taller, or longer than one tile, can't be moved. Bosses and minibosses move half the distance, rounded down.
+
+**Damage resolution order.** Each incoming hit goes through these steps in order:
+1. **Guarding** decides who is hit.
+2. **Invulnerable:** the hit stops here.
+3. **Reflecting:** roll for a reflect. On a reflect, the hit goes back to the attacker and stops here.
+4. **Warded:** spend one layer and the hit stops here.
+5. **Cursed** adds +X% damage.
+6. Armor reduces by its %, and a Defending shield blocks its %.
+7. **Shielded** subtracts its amount. Shielded's X is a flat amount or a percentage, depending on its source.
+8. **Barrier** absorbs what's left, up to its pool.
+9. The rest comes off HP.
+
+**Which approved abilities use these effects** (`class-abilities.md`):
+
+| Effect | Abilities |
+|---|---|
+| Warded | Ash Ward (3 layers), Bone Armor (5), Ablation Shield (1–6, and each absorbed hit is also dealt back at full damage), Crystal Slash (1 layer, renewed every 6 s) |
+| Barrier | Bulwark of Faith (30% of the party's total max HP) |
+| Reflecting | Pulse Slash (melee, 25%), Mirror of Retribution (ranged and spells, 100%) |
+| Invulnerable | Sanctum (4 s). Bosses can also use it between phases |
+
+**Immunities** are data tags on each monster (MON-02). *Proposed:*
+- Constructs (robots, golems) and undead don't bleed.
+- Fire creatures (for example Lava Devil, Magma Alien) don't burn.
+- Eyeless creatures can't be Blinded.
+
+## 9. Survival: Hunger, Fatigue, Rest
+
+- **Hunger and fatigue are both on.** The floors supply just enough food to keep the party **slightly above starvation**: **95% of what the party burns**. Crafting can make more (Q-44: crafting is not designed yet). Full rules and numbers are in `balance.md` §5 (Q-26, approved 2026-11-30). In summary:
+  - **Satiety** (0–100, start 60) drains **100 per hour** of unpaused time.
+    - **Hungry** below 50: regeneration −25%.
+    - **Starving** below 25: also −15% damage, and rests restore half the HP.
+    - **Famished** at 0: lose 1% max HP every 10 s, and no resting.
+  - **Fatigue** rises **3 per minute**, plus 1–15 per fight depending on the fight type.
+    - **Tired** at 50: cooldowns +10%.
+    - **Exhausted** at 75: +25% and −2 to hit.
+    - **Collapsing** at 100: +50%, and no special moves or ultimates.
+- **Food** heals over time (for example, Bread heals 1% per second for 10 s) and restores **10 satiety per point of weight**.
+- **Rest** happens at **safe rooms** (about one per 2 fights' worth of map). Each member eats a **20-satiety meal**, or the rest is short. Resting recovers 60% + 5% per CON mod of max HP, **refills Mana, Faith and Ki completely**, resets fatigue, cures Poisoned, and revives unconscious members at the room's shrine.
+- **Treasure budget per floor** (`balance.md` §5): 95 satiety of food per member per floor-hour, 1 healing potion per member, 1 mana potion per Mana, Faith or Ki user, and 6 equipment drops with rarity weighted by floor band.
+- **Regeneration** (Q-77):
+  - **In combat:** Mana, Faith and Ki regenerate at a flat **2 + 0.2 × key-stat modifier per second** (Q-82).
+  - **Out of combat:** they only trickle back, at 0.2% of the pool per second (about 8 minutes from empty).
+  - **HP** never regenerates on its own.
+  - **Stamina** regenerates at all times.
+
+  So resting and food are what actually restore a party between fights.
+- **Simulated result** (careful play): a rest every 5–6 fights, mostly from fatigue. Satiety settles around 55–62, Hungry 13–19% of the time and never Starving. Careless play is Hungry 14% and Starving 3% of the time: its members fall more, so it rests (and eats) more often (`reports/balance_sim.md`).
+
+## 10. Dungeon and World
+
+### 10.1 Floor rules
+
+| Rule | Value |
+|---|---|
+| Number of floors | 30 |
+| Grid size, regular floor | 60 × 60 tiles (every floor except 5, 10, 15, 20, 25, 30) |
+| Grid size, boss floor | 100 × 100 tiles (floors 5, 10, 15, 20, 25, 30 only) |
+| Layout | Procedurally generated *(proposed: from a seed stored in the save, so a floor regenerates the same way)* |
+| Hub | Shops appear on the floor after each boss and buy and sell equipment and supplies (Q-20) |
+| Backtracking | Free, including to earlier floors |
+| Map reveal | Auto-map as explored |
+
+Procedural generation has to place the hand-authored pieces each floor needs: quest objects, key mechanisms, safe rooms, shrines, shops and boss arenas.
+
+### 10.2 Floor list
+
+| # | Name | Theme | Goal | Key mechanism |
+|---|---|---|---|---|
+| 1 | Sewer Level 1 | City sewers | Find stairs down | Guarded by monsters |
+| 2 | Sewer Level 2 | City sewers | Find stairs down | Guarded by monsters |
+| 3 | Sewer Level 3 | City sewers | Find stairs down | Guarded by monsters |
+| 4 | Sewer Level 4 | City sewers | Find stairs down | Guarded by monsters |
+| 5 | Sewer Boss Level | City sewers | Fight the boss | Guarded by boss |
+| 6 | Lab Level 1 | Chemistry lab | Find stairs down | Find pieces of a chemical formula |
+| 7 | Lab Level 2 | Chemistry lab | Find stairs down | Find a key |
+| 8 | Lab Level 3 | Chemistry lab | Find stairs down | Guarded by monsters |
+| 9 | Lab Level 4 | Chemistry lab | Find stairs down | Guarded by monsters |
+| 10 | Lab Boss Level | Chemistry lab | Fight the boss | Guarded by boss |
+| 11 | Datacenter 1 | Datacenter | Find stairs down | Find the data floppies |
+| 12 | Datacenter 2 | Datacenter | Find stairs down | Find the data floppies |
+| 13 | Datacenter 3 | Datacenter | Find stairs down | Guarded by monsters |
+| 14 | Datacenter 4 | Datacenter | Find stairs down | Find the encryption key and decrypt the floppies |
+| 15 | Datacenter Boss Level | Datacenter | Fight the boss | Guarded by boss |
+| 16 | Office 1 | Modern office | Find stairs down | Find the TPS reports |
+| 17 | Office 2 | Modern office | Find stairs down | Find the TPS report cover |
+| 18 | Office 3 | Modern office | Find stairs down | Find the FAX machine |
+| 19 | Office 4 | Modern office | Find stairs down | Guarded by monsters, FAX the reports |
+| 20 | Office Boss Level | Modern office | Fight the boss | Guarded by boss |
+| 21 | Prison 1 | Modern prison | Find stairs down | Find the keycard |
+| 22 | Prison 2 | Modern prison | Find stairs down | Find the prison menu |
+| 23 | Prison 3 | Modern prison | Find stairs down | Find the hidden escape tunnel |
+| 24 | Prison 4 | Modern prison | Find stairs down | Guarded by monsters, collapse the escape tunnel |
+| 25 | Prison Boss Level | Modern prison | Fight the boss | Guarded by boss |
+| 26 | Cyberspace 1 | Cyberspace | Find exit to meatspace | Find the Black ICE virus, defeat the encryption on the door |
+| 27 | Cyberspace 2 | Cyberspace | Find exit to meatspace | Find the virtual cyberdeck, which directs you to Mr Johnson |
+| 28 | Cyberspace 3 | Cyberspace | Find exit to meatspace | Find Mr Johnson, who tells you where the Fixer is |
+| 29 | Cyberspace 4 | Cyberspace | Find exit to meatspace | Talk to the Fixer, who is a prisoner |
+| 30 | Cyberspace Boss Level | Cyberspace | Fight the boss | Guarded by boss |
+
+The monster roster, per-act assignments and boss picks are in [`bestiary.md`](bestiary.md): Rock (F5), Titan (F10), Nasty (F15), Devil (F20), Troll the Warden (F25) and the Fantasy Dragon (F30). Monster stats, abilities and AI are not designed yet (Q-45).
+
+### 10.3 Tile types
+
+| Tile | Blocks movement | Blocks sight | Interaction |
+|---|---|---|---|
+| Floor | No | No | (none) |
+| Wall | Yes | Yes | Secret doors, proximity traps |
+| Door | Until opened | Until opened | Open, lock, bar, bash, set off trap |
+| Stairs | No | No | Change floor |
+| Elevator | No | No | Change floor |
+| Trap | No | No | Detect with skill, disarm, set off |
+| Water | No | No | Slows movement, hides items |
+| Lava | No | No | −X HP per turn |
+| Teleport | No | No | Moves the party elsewhere |
+| Fog | No | Partially | Obscures sight and can hide monsters. The tile must be searched to find objects on it |
+| Grass | No | No | Walking through can turn up crafting items and food |
+
+## 11. Items, Inventory and Economy
+
+### 11.1 Rules
+
+| Rule | Value |
+|---|---|
+| Shared inventory | 60 slots, weight limit 240 |
+| Over-encumbered | "No running" (no run action exists yet, Q-46). *Proposed:* step duration ×2 and Flee is disabled |
+| Stack size | 30 for potions, food and ammunition. 60 for crafting items of the same type |
+| Equipment per character | 8 slots: Head, Body, Main Hand, Off Hand, Ring ×2, Amulet, Cloak |
+| Class gear limits | Soldier: all armor, all weapons. Assassin: light and medium armor, all weapons. Occultist: no armor, daggers only. Martial Artist: light armor, unarmed (with hand-wraps or knuckles, §11.2a) or short blades. Doctor: all armor, daggers and short swords. **Shields:** Soldier and Doctor any shield, Assassin wood shields only, Occultist and Martial Artist none |
+| Personal carry | Each character can carry up to 25 items of their own. How this relates to the 60 shared slots and the 240 weight limit is open (Q-54) |
+| Rarity tiers | Common, Uncommon, Rare, Very Rare, Legendary. Each adds a damage bonus per hit: +0, +1, +2, +3, +5 (Q-06) |
+| Currency | Gold, found in the dungeon and earned by selling items |
+| Shops | On the floor after each boss (6, 11, 16, 21, 26). CHA changes prices |
+
+"Level found" is the range of floors where the item can drop (inclusive). Floor 30 isn't in any range. *Proposed:* the floor-30 boss has fixed loot.
+
+### 11.2 Weapons
+
+*Speed* is the signed cooldown modifier (§8.3). A negative value means faster.
+
+| Item | Type | Wt | Value | Speed | Damage | Floors |
+|---|---|---|---|---|---|---|
+| Dagger | Short Blade | 1 | 1 | −8 | 1 | 1–29 |
+| Leaf-blade Knife | Short Blade | 2 | 2 | −7 | 2 | 6–29 |
+| Obsidian Knife | Short Blade | 3 | 3 | −6 | 3 | 11–29 |
+| Bone Blade | Short Blade | 4 | 4 | −5 | 4 | 16–29 |
+| Survival Knife | Short Blade | 5 | 5 | −4 | 5 | 21–29 |
+| Kukri | Short Blade | 6 | 6 | −3 | 6 | 26–29 |
+| Sniper's Knife | Short Blade | 7 | 7 | −2 | 7 | 27–29 |
+| Wrist Blade | Short Blade | 8 | 8 | −1 | 8 | 28–29 |
+| Viking Short Sword | Short Sword | 9 | 9 | 0 | 9 | 1–29 |
+| Sherwood Sword | Short Sword | 10 | 10 | 0 | 10 | 8–29 |
+| Orc Cleaver | Short Sword | 11 | 11 | 0 | 11 | 16–29 |
+| Toothed Bone Sword | Short Sword | 12 | 12 | 0 | 12 | 24–29 |
+| Arming Sword | 1h Sword | 13 | 13 | 0 | 13 | 6–29 |
+| Longsword | 1h Sword | 14 | 14 | 0 | 14 | 11–29 |
+| Viking Sword | 1h Sword | 15 | 15 | 0 | 15 | 16–29 |
+| Veteran's Sword | 1h Sword | 16 | 16 | 0 | 16 | 21–29 |
+| Templar Sword | 1h Sword | 17 | 17 | 0 | 17 | 26–29 |
+| Eastern Sabre | Eastern Sword | 18 | 18 | +1 | 18 | 16–29 |
+| Katana | Eastern Sword | 19 | 19 | +1 | 19 | 21–29 |
+| Wakizashi | Eastern Sword | 20 | 20 | +1 | 20 | 26–29 |
+| Plate Knight's Sword | 2h Sword | 21 | 21 | +2 | 21 | 14–29 (moved from 11) |
+| Paladin's Sword | 2h Sword | 22 | 22 | +3 | 22 | 16–29 |
+| Dark Knight's Sword | 2h Sword | 23 | 23 | +3 (was +4) | 23 | 21–29 |
+| Ursag's Horn Blade | 2h Sword | 24 | 24 | +3 (was +5) | 24 | 26–29 |
+| Shortbow | Ranged | 9 | 9 | 0 | 9 | 1–29 |
+| Longbow | Ranged | 10 | 10 | 0 | 10 | 11–29 |
+| Viking Bow | Ranged | 11 | 11 | 0 | 11 | 16–29 |
+| Crossbow | Ranged | 12 | 12 | 0 | 12 | 21–29 |
+| Dwarf Crossbow | Ranged | 13 | 13 | 0 | 13 | 26–29 |
+
+> The pitch promises **modern equipment**, but every weapon here is medieval. Modern weapons such as firearms, tasers or tools may be needed to deliver on it (Q-47). Ranged weapons will also need ammunition items (stack size 30), which the spec doesn't list.
+
+### 11.2a Unarmed gear: hand-wraps and knuckles (Martial Artist only, Q-79)
+
+Unarmed gear goes in the **Main Hand** slot. It's not a weapon: the Martial Artist keeps her unarmed die, 1d(6 + ⌊0.6 × level⌋). Each item adds its **flat bonus to every unarmed hit**, can roll a **rarity** like any other item (+0 to +5 per hit), and has **one enchantment slot**. Its cooldown points count like a weapon's.
+
+- **Wraps** are faster, with smaller bonuses.
+- **Knuckles** are slower, with bigger bonuses.
+- Both come out about even on damage per second. The choice is speed (more hits, so more on-hit enchantment effects) against weight of each blow.
+
+| Item | Type | Wt | Value | Speed | Bonus per hit | Floors |
+|---|---|---|---|---|---|---|
+| Cotton Wraps | Hand-wraps | 1 | 1 | −1 | +0 | 1–29 |
+| Leather Wraps | Hand-wraps | 1 | 6 | −1 | +1 | 6–29 |
+| Silk Wraps | Hand-wraps | 1 | 11 | −2 | +1 | 11–29 |
+| Kevlar Wraps | Hand-wraps | 1 | 16 | −2 | +1 | 16–29 |
+| Carbon-Fiber Wraps | Hand-wraps | 1 | 21 | −2 | +2 | 21–29 |
+| Monofilament Wraps | Hand-wraps | 1 | 26 | −2 | +2 | 26–29 |
+| Brass Knuckles | Knuckles | 2 | 2 | +1 | +1 | 1–29 |
+| Iron Knuckles | Knuckles | 2 | 7 | +1 | +2 | 6–29 |
+| Spiked Knuckles | Knuckles | 2 | 12 | +1 | +2 | 11–29 |
+| Steel Cestus | Knuckles | 3 | 17 | +2 | +3 | 16–29 |
+| Titanium Knuckles | Knuckles | 2 | 22 | +2 | +3 | 21–29 |
+| Shock Knuckles | Knuckles | 3 | 27 | +2 | +4, and a crit also **Stuns** for 0.5 s | 26–29 |
+
+**Ki Seals (enchantments).** A Ki Seal goes into a wrap's or knuckle's enchantment slot.
+- **Effects:** each seal carries one effect from the matching tier of the Soldier's slash table (`class-abilities.md`), for example Ember, Frost, Venom or Gale at tier 1. The effect applies on every unarmed hit.
+- **Where they drop:** elites and minibosses. The tier follows the act: tier 1 in Act I, up to tier 5 in Acts V–VI.
+- **Swapping:** a new seal replaces the old one, which is destroyed.
+
+With wraps or knuckles, the Martial Artist deals about **103–122% of the Soldier's damage per second** from floor 5 (`balance.md`).
+
+### 11.3 Armor
+
+| Item | Class | Wt | Value | Speed | Damage taken | Floors |
+|---|---|---|---|---|---|---|
+| Orc Warrior's Armor | Light | 10 | 10 | −11 | −10% | 1–29 |
+| Orc Veteran's Armor | Light | 11 | 11 | −10 | −13% | 3–29 |
+| Orc Skirmisher's Armor | Light | 12 | 12 | −9 | −16% | 4–29 |
+| Orc Bruiser's Armor | Light | 13 | 13 | −8 | −19% | 6–29 |
+| Orc Raider's Armor | Light | 14 | 14 | −7 | −22% | 11–29 |
+| Gnu'rs Armor | Light | 15 | 15 | −6 | −24% | 16–29 |
+| Dardan's Armor | Light | 16 | 16 | −5 | −27% | 21–29 |
+| Costalmne's Armor | Light | 17 | 17 | −4 | −30% | 26–29 |
+| Orme's Armor | Light | 10 | 12 | −11 | −33% | 4–29 |
+| Tiefling's Armor | Light | 11 | 13 | −10 | −36% | 6–29 |
+| Desert Hero's Armor | Light | 12 | 14 | −9 | −39% | 8–29 |
+| Templar's Armor | Medium | 18 | 18 | −3 | −42% | 1–29 |
+| Eastern Knight's Armor | Medium | 19 | 19 | −2 | −45% | 4–29 |
+| Demonic Armor | Medium | 20 | 20 | −1 | −48% | 6–29 |
+| Bedvar's Armor | Medium | 21 | 21 | 0 | −51% | 11–29 |
+| Split Armor | Medium | 22 | 22 | 0 | −54% | 16–29 |
+| Executioner's Armor | Medium | 23 | 23 | 0 | −57% | 21–29 |
+| Crocodile Warrior's Armor | Medium | 24 | 24 | 0 | −60% | 26–29 |
+| Bear Warrior's Armor | Heavy | 25 | 25 | +1 | −63% | 16–29 |
+| Elephant Warrior's Armor | Heavy | 26 | 26 | +2 | −66% | 18–29 |
+| Plate Armor | Heavy | 27 | 27 | +3 | −69% | 21–29 |
+| Paladin's Armor | Heavy | 28 | 28 | +4 | −72% | 23–29 |
+| Dark Knight's Armor | Heavy | 29 | 29 | +5 | −75% | 26–29 |
+| Broddi's Dwarf Armor | Heavy | 30 | 30 | +6 | −78% | 27–29 |
+| Epic Plate | Heavy | 31 | 31 | +7 | −81% | 28–29 |
+
+> **Balance flags (Q-14).** Orme's, Tiefling's and Desert Hero's armor are lighter and drop earlier than Costalmne's, yet reduce more damage. Templar's Armor (−42%) drops from floor 1. Damage reduction stacks up to −81% before shields. These numbers need a balance pass.
+
+### 11.4 Shields
+
+All shields have speed modifier 0. The listed percentage applies only while the character is Defending.
+
+| Item | Material | Wt | Value | Blocks | Floor |
+|---|---|---|---|---|---|
+| Viking Round Shield | Wood | 1 | 1 | 4% | 1 |
+| Heraldic Shield | Wood | 2 | 2 | 6% | 3 |
+| Dock Shield | Wood | 3 | 3 | 8% | 5 |
+| Iron-Bound Viking Shield | Wood | 4 | 4 | 10% | 7 |
+| Beast Shield | Metal | 5 | 5 | 12% | 9 |
+| Eastern Shield | Metal | 6 | 6 | 14% | 11 |
+| Heater Shield | Metal | 7 | 7 | 16% | 13 |
+| Desert Shield | Metal | 8 | 8 | 18% | 15 |
+| Kite Shield | Metal | 9 | 9 | 20% | 17 |
+| Lady Knight's Shield | Metal | 10 | 10 | 22% | 19 |
+| Plate Knight's Shield | Metal | 11 | 11 | 24% | 21 |
+| Crusader Shield | Wood | 12 | 12 | 26% | 23 |
+| War Tower Shield | Metal | 13 | 13 | 28% | 25 |
+| Scutum | Wood | 14 | 14 | 30% | 27 |
+| Broddi's Shield | Metal | 15 | 15 | 32% | 29 |
+
+The spec gives each shield a single floor rather than a range. *Proposed:* treat it as the earliest floor, so the shield can drop from that floor through 29.
+
+### 11.5 Potions
+
+All potions weigh 1. Healing and mana potions restore a percentage of the maximum.
+
+| Tier | Healing | Mana | Speed (cooldown) | Value | Floors |
+|---|---|---|---|---|---|
+| Small | 10% | 10% | −1 | 1 | 1–29 |
+| Medium | 20% | 20% | −2 | 2 | 5–29 |
+| Large | 30% | 30% | −3 | 4 | 9–29 |
+| Uncommon | 40% | 40% | −4 | 8 | 13–29 |
+| Wondrous | 50% | 50% | −5 | 16 | 17–29 |
+| Rare | 60% | 60% | −6 | 32 | 20–29 |
+| Very Rare | 70% | 70% | −7 | 48 | 24–29 |
+| Legendary | 80% | 80% | −8 | 75 | 28–29 (Legendary Speed Potion is listed as 24–29) |
+
+A **mana potion restores whichever of Mana, Faith or Ki the drinker uses** (Q-48). Stamina isn't covered, since it regenerates at all times. Speed potions need a duration (TBD).
+
+### 11.6 Food
+
+Each food heals a percentage of max HP over 10 s.
+
+| Found food | Wt | Value | Heal | Floors |
+|---|---|---|---|---|
+| Bread | 1 | 1 | 10% (1%/s) | 1–29 |
+| Cheese | 2 | 2 | 10% (1%/s) | 3–29 |
+| Fish | 3 | 3 | 20% (2%/s) | 6–29 |
+| Fruit | 4 | 4 | 30% (3%/s) | 9–29 |
+| Nuts and Seeds | 5 | 5 | 40% (4%/s) | 12–29 |
+| Jerky | 6 | 6 | 50% (5%/s) | 15–29 |
+| Hardtack | 7 | 7 | 60% (6%/s) | 18–29 |
+| Travel Cake | 8 | 8 | 70% (7%/s) | 21–29 |
+| Sweet Roll | 9 | 9 | 80% (8%/s) | 24–29 |
+| Well Done Steak | 10 | 10 | 90% (9%/s) | 27–29 |
+
+| Found in grass | Wt | Value | Heal | Floors |
+|---|---|---|---|---|
+| Wild Apples | 1 | 3 | 15% | 1–29 |
+| Wild Plums | 2 | 4 | 15% | 3–29 |
+| Wild Berries | 3 | 5 | 15% | 6–29 |
+| Grapes | 4 | 6 | 15% | 9–29 |
+| Field Mushrooms | 5 | 7 | 15% | 12–29 |
+| Eggs | 6 | 8 | 15% | 15–29 |
+| Bird's Eggs | 7 | 9 | 20% | 18–29 |
+| Morels | 8 | 10 | 20% | 21–29 |
+| Pumpkin | 9 | 11 | 25% | 24–29 |
+| Wild Honey | 10 | 12 | 30% | 27–29 |
+
+### 11.7 Quest items
+
+Quest items weigh 0, have no value and can't be sold.
+
+| Item | Floor | Purpose |
+|---|---|---|
+| Chemical Formula (pieces) | 6 | Opens the next level |
+| Key | 7 | Opens the next level |
+| Data Floppies | 11 (and 12) | Opens the next level |
+| Encryption Key | 14 | Decrypts the floppies, opens the next level |
+| TPS Reports | 16 | Opens the next level |
+| TPS Report Cover | 17 | Opens the next level |
+| FAX Machine | 18 | Used on floor 19 |
+| Keycard | 21 | Opens the next level |
+| Prison Menu | 22 | Opens the next level |
+| Black ICE Virus | 26 | Defeats the door encryption |
+| Virtual Cyberdeck | 27 | Points the party to Mr Johnson |
+
+### 11.8 Magic rings
+
+Rings weigh 0. Each grants a percentage bonus.
+
+| Tier | HP Potency | Magic Potency | Dexterity | Value | Floor |
+|---|---|---|---|---|---|
+| 1 | +10% HP | +10% Mana | +10% DEX | 1 | 1 |
+| 2 | +20% | +20% | +20% | 2 | 4 |
+| 3 | +30% | +30% | +30% | 3 | 7 |
+| 4 | +40% | +40% | +40% | 4 | 10 |
+| 5 | +50% | +50% | +50% | 5 | 13 |
+| 6 | +60% | +60% | +60% | 6 | 16 |
+| 7 | +70% | +70% | +70% | 7 | 19 |
+| 8 | +80% | +80% | +80% | 8 | 22 |
+| 9 | +90% | +90% | +90% | 9 | 25 |
+| 10 | +100% | +100% | +100% | 10 | 28 |
+
+Corrections from the spec: Dexterity Ring 9 "+90% De" was read as +90% DEX, and Dexterity Ring 10 "+10%0" as +100% DEX. With two ring slots, one character could get +200% HP (Q-16).
+
+## 12. Quests
+
+| Quest | Type | Giver | Objectives | Reward |
+|---|---|---|---|---|
+| Find a Way Out | Main | Old Man (dungeon start) | Leave the dungeon | You get to live |
+| The Drowned Bell | Main (choice) | Old Man | Find the key, then light 3 braziers (each needs fire, a torch kept dry through water, or an Occultist spell). Then choose: **ring the bell** to silence the curse and drown the trapped ghosts, or **free the ghosts** and let the curse spread | Ending branch |
+| Drain the Flooded Chapel | Main | Woman in distress | Turn valves on 3 floors. Each lowers the water and opens new tiles | New areas |
+| The Echo Door | Main | A book you discover | Find N mural fragments, then ring bells in the order they show | Weapon-enhancing item |
+| Two Keys, One Door | Main (choice) | Two factions | Use one faction's key. The other faction turns hostile on the next floor | Better prices at some stores, armor-enhancing item |
+| Chart the Floor | Side | Cartographer | Map 100% of a floor's tiles | Gold, plus a map item that reveals secret walls |
+| The Missing Patrol | Side | Note found on the floor | Follow clues (helmet, scratch marks, blood trail) to a hidden door and find the squad | Gold |
+| The Shifting Corridor | Side | Sign on a wall | Work out how the corridor rearranges after each rest and reach the sealed vault | Vault loot |
+| Escort the Survivor | Side | Troop commander | Bring a wounded NPC to safety. The NPC eats rations, slows movement and draws wandering monsters | Gold, rations |
+| The Dying Torch | Side | (none) | Cross a pitch-black level before your N torches run out | New tiles |
+| The Poisoned Well | Side | A sick person | Find the antidote ingredient before the poison wears down or kills an NPC group | Gold, rations |
+| A Letter for Odran | Side | A grieving widow | Deliver the letter | Gold |
+| The Commander's Sword | Class (Soldier) | Soldier class quest | Defeat the miniboss wielding it and take the sword | Magic sword with higher to-hit and damage |
+| Consecrate the Shrines | Class (Doctor) | Doctor class quest | Consecrate 3 defiled shrines. Only the Doctor can banish their undead guards | New Doctor spells or ability boosts |
+| The Rival Thief | Class (Assassin) | Assassin class quest | Catch the rival before they reach the treasure room, or team up with them | New Assassin abilities or boosts |
+| The Scattered Spellbook | Class (Occultist) | Occultist class quest | Collect 4–6 spellbook pages from wall bookshelves | One new spell per page |
+| The Manual of Techniques | Class (Martial Artist) | Martial Artist class quest | Find the martial-arts manual by fighting through a series of tournaments | New techniques |
+| Rats Below the Granary | Bounty | Shopkeeper | Clear 6 nests and defeat the Rat King | Gold, magic item |
+| The Mimic Hunt | Bounty | Shopkeeper | Use the map to track a mimic chest that moves between rooms, then defeat it | Gold, magic item |
+| The Champion's Challenge | Bounty | Shopkeeper | Win 3 fights under special rules (for example, no healing or back row only) | Unique item |
+
+The spec lists *The Drowned Bell* twice. The two entries are merged above.
+
+Most quests don't have a floor assigned yet. Many use fantasy framing (chapel, ghosts, curse, shrines, granary) that may need modern versions (Q-18).
+
+## 13. Progression and Difficulty
+
+- **Leveling** adds HP, stat points and new abilities (amounts in Q-42). There are no skill trees.
+- **Difficulty curve.** The spec's "floor N = level 1N" is unfinished. *Proposed:* the expected party level on arrival at floor N is about N, so floor 30 is reached near the level cap of 30 (Q-17).
+- **Power sources** outside leveling: loot (§4, step 3), rings, quest rewards, class quests and enhancement items.
+- **Enemy scaling.** Enemies on a floor are at most 1 level above the party.
+
+## 14. UI and HUD
+
+### 14.1 Main screen layout (base 1440 × 900)
+
+This layout comes from the HUD mockup (Claude Design canvas "Dungeon Crawler Interface", revised for 5 cards).
+
+```
+┌──────────────────────────────────────────────┬──────────────────┐
+│ [compass · floor name]                       │ MAP      Facing N│
+│                                              │  minimap 308×242 │
+│        FIRST-PERSON VIEW 1052 × 642          ├──────────────────┤
+│                                              │ QUESTS  3 active │
+│ ┌message log 480w─┐            ┌move pad───┐ │  tracked: expand │
+│ │ last events     │            │ ↰  ↑  ↱   │ │  others: 1 line  │
+│ └─────────────────┘            │ ←  ↓  →   │ ├──────────────────┤
+│                                └───────────┘ │ INVENTORY wt/max │
+├──────────────────────────────────────────────┤  5×3 slots 56px  │
+│ PARTY BAR: 5 cards, 210 px tall               │  Gold            │
+└──────────────────────────────────────────────┴──────────────────┘
+   16 px outer padding · 16 px gaps · right column 340 px wide
+```
+
+| Element | Position and size | Shows | Interactions |
+|---|---|---|---|
+| First-person view | Top left, 1052 × 642 | Corridor up to 10 tiles deep, monsters, items on the floor | Click wall objects. Drag items onto it (to drop) and from it (to pick up) |
+| Compass and location | Pill at the top center of the view | Facing direction, floor name | None |
+| Message log | Bottom left of the view, 480 px wide | Last 10 events | Scroll for history |
+| Movement pad | Bottom right of the view, 3 × 2 grid of 52 px buttons | Turn left, forward, turn right / strafe left, back, strafe right | Click or keys |
+| Party bar | Bottom, 5 cards, 210 px tall | Portrait (96 × 118), name, class, level, HP bar, resource bar, status tags | Click to select, drag to reorder |
+| Minimap | Top of the right column | Explored tiles, doors, stairs, quest star, party arrow | Click to open the full map, click a spot to walk there |
+| Quest list | Middle of the right column | Tracked quest expanded with checkboxes, others collapsed with progress counts | Click to track or see details |
+| Inventory | Bottom of the right column | 5 × 3 slots, stack counts, weight, gold | Drag to equip, use or drop |
+
+**Party card (5-card layout).** Five cards across 1052 px with 16 px gaps makes each card about **198 × 210 px**. From top to bottom, each card has:
+- A header line with the name (Cinzel 15 px) and the level.
+- The 96 × 118 portrait on the left, with a **FRONT** or **BACK** row badge in its top corner. Next to it is a narrow column with the class, then the HP bar and the resource bar, each with its numbers above it.
+- Status tags along the bottom.
+
+The selected card has a gold outline. A card that has just taken damage flashes a red border (UI-07).
+
+**Inventory paging.** The inventory panel shows 15 of the 60 shared slots per page. Page arrows show "1 / 4". The header shows weight against the 240 limit (Q-21).
+
+**Party selection** uses keys **1–5**, left to right.
+
+**Portrait feedback.** Portraits are animated 2D busts that react to the action. When a character takes damage, the portrait grimaces and the card border flashes red.
+
+### 14.2 Visual style (mockup baseline, Act I)
+
+The palette and fonts change with each floor and area theme. The sewer and dungeon baseline from the mockup:
+
+| Token | Value |
+|---|---|
+| Background | `#0b0908` |
+| Panel | `#1a1613`, raised `#231e19` |
+| Border | `#3a3027`, strong `#4a3f34` |
+| Text | `#e8dfcf`, muted `#a89a85`, bright `#f4ecdf` |
+| Accent | `#c9a45c` (gold) |
+| HP bar | `#c4483a` on `#2a1715` |
+| Resource bar | `#5d8fe0` on `#151d2b` |
+| Fonts | Cinzel (headings, names, compass), Alegreya Sans (body) |
+| Radii | Panels 10 px, slots 6 px, pills 999 px |
+
+For colorblind safety, bars must also show numbers and differ in lightness, not just in hue.
+
+### 14.3 Other screens
+
+Title, character sheet, full map, shop, rest/camp, game over. Also needed *(proposed)*: pause/options (key rebinding, text size, colorblind settings), save/load, the recruitment screen (choose looks and class) and the cinematic player.
+
+## 15. Controls
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Move forward / back | W / S | LS forward / back |
+| Turn left / right | Q / E | LS left / right |
+| Strafe left / right | A / D | D-pad left / right |
+| Interact | Space | A |
+| Select party member | 1–5 | D-pad up / down |
+| Open full map | M | Back |
+| Menu | Esc | Start |
+| **Pause** *(proposed)* | P | Y |
+| Combat actions *(proposed)* | F1–F8, or a radial menu on the selected character | RB plus face buttons |
+
+All keys must be rebindable. **Touch controls** for Android and mobile web are not designed yet. The on-screen movement pad covers movement, and the rest is open (Q-29).
+
+## 16. Art Direction
+
+- **Style.** Stylized 3D, with fully modeled, textured and animated monsters and 3D environments for walls, ceilings and floors.
+- **Wall sets.** 1–2 main wall sets per floor, split by area, each with 3–4 variants and 15+ decorations. This applies to both 60 × 60 and 100 × 100 boss floors.
+- **Portraits.** Animated 2D busts at 96 × 118 that react to the action (grimacing and a red-flashing card when hit).
+- **Class art reference.** `I:\game assets\3d unity samples\the beautiful dungeon crawler` holds front, side and back turnarounds for all five classes: `soldier`, `doctor`, `assassin`, `occultist`, `martialartist` (`*-front.webp`, `*-side.webp`, `*-back.webp`).
+- **Asset sources** are listed in `AGENTS.md`. Licenses must be confirmed before anything ships.
+
+## 17. Audio
+
+- **Music.** 2–3 tracks per floor, general combat music, and boss combat music for each boss.
+- **Sound effects.** Footsteps, doors, drips, spells, hits.
+
+## 18. Technical Design Notes
+
+| Area | Value |
+|---|---|
+| Engine | **Godot 4.7** (latest stable 4.7.2, released 18 Aug 2026). The standard (non-.NET) build is used |
+| Language | **GDScript**. Using C# would put Web export at risk, so C# is not used (Q-55) |
+| AI tooling | **godot-ai** MCP server ([hi-godot/godot-ai](https://github.com/hi-godot/godot-ai)): MIT license, Godot 4.7+, an editor addon. It edits scenes, nodes, scripts and signals, runs the game with input and screenshots, and runs tests. Setup is in `AGENTS.md` |
+| Tests | GUT (Godot Unit Test), run headless *(proposed)* |
+| Save system | Save anywhere |
+| Performance | 60 fps at 1080p, 30 fps at 4K |
+| Resolution | Base 1440 × 900 with defined scaling rules. Fullscreen and windowed modes |
+| Accessibility | Rebindable keys, adjustable text size, colorblind-safe bars |
+
+*Proposed architecture principles* (details in `AGENTS.md`):
+- **Simulation separate from presentation.** Grid, party, combat and timers run in a fixed-step simulation that pause can freeze. Rendering and animation read from it.
+- **Content as data.** Classes, items, floors, quests, status effects and loot tables live in data files, not in code.
+- **Deterministic procedural generation.** Each floor is generated from a seed, so saves stay small and bugs can be reproduced.
+
+## 19. Scope and Milestones
+
+| Milestone | Contents |
+|---|---|
+| Prototype | 1 floor, movement, minimap, 1 fight |
+| Vertical slice | 1 full floor, 4 classes (spec; this doc proposes 5, Q-09), quests, inventory |
+| Alpha | All floors playable |
+| Beta | Content complete, balancing |
+| Release | TBD |
+
+## 20. Not Yet Designed
+
+These systems are referenced but have no spec yet. Each is tracked in `requirements.md`:
+crafting (Q-44), monster abilities, AI and loot (Q-45; base stats are in `balance.md`, the roster in `bestiary.md`), modern equipment (Q-47), touch controls (Q-29), and post-escape content and DLC (Q-20, Q-30).
