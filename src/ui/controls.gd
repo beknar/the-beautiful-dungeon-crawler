@@ -6,7 +6,9 @@ extends RefCounted
 
 const DEADZONE := 0.5
 
-## action -> {keys, buttons, axis: [axis, direction]}
+## action -> {keys, labels, buttons, axis: [axis, direction]}. `keys` are positions on the keyboard (so
+## WASD and the number row work on any layout); `labels` are the letter printed on the key, for
+## keys named in hints ("M for the map", "P to pause").
 const BINDINGS := {
 	"move_forward": {"keys": [KEY_W], "axis": [JOY_AXIS_LEFT_Y, -1.0]},
 	"move_back": {"keys": [KEY_S], "axis": [JOY_AXIS_LEFT_Y, 1.0]},
@@ -22,9 +24,9 @@ const BINDINGS := {
 	"select_5": {"keys": [KEY_5]},
 	"select_prev": {"buttons": [JOY_BUTTON_DPAD_UP]},
 	"select_next": {"buttons": [JOY_BUTTON_DPAD_DOWN]},
-	"full_map": {"keys": [KEY_M], "buttons": [JOY_BUTTON_BACK]},
+	"full_map": {"labels": [KEY_M], "buttons": [JOY_BUTTON_BACK]},
 	"menu": {"keys": [KEY_ESCAPE], "buttons": [JOY_BUTTON_START]},
-	"pause": {"keys": [KEY_P], "buttons": [JOY_BUTTON_Y]},   # Q-29
+	"pause": {"labels": [KEY_P], "buttons": [JOY_BUTTON_Y]},   # Q-29
 }
 
 ## Movement actions and the party move each one sends.
@@ -50,6 +52,10 @@ static func install() -> void:
 			var k := InputEventKey.new()
 			k.physical_keycode = key
 			InputMap.action_add_event(action, k)
+		for key in spec.get("labels", []):
+			var l := InputEventKey.new()
+			l.keycode = key
+			InputMap.action_add_event(action, l)
 		for button in spec.get("buttons", []):
 			var b := InputEventJoypadButton.new()
 			b.button_index = button

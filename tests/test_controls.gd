@@ -43,7 +43,7 @@ func _keys_of(action: String) -> Array:
 	var out := []
 	for e in InputMap.action_get_events(action):
 		if e is InputEventKey:
-			out.append(e.physical_keycode)
+			out.append(e.physical_keycode if e.physical_keycode != KEY_NONE else e.keycode)
 	return out
 
 
@@ -65,21 +65,28 @@ func test_gamepad_bindings_follow_the_gdd() -> void:   # CTL-01, CTL-03
 			if e is InputEventJoypadButton and e.button_index == buttons[action]:
 				found = true
 		assert_true(found, action)
-	var stick := false
-	for e in InputMap.action_get_events("move_forward"):
-		if e is InputEventJoypadMotion and e.axis == JOY_AXIS_LEFT_Y and e.axis_value < 0.0:
-			stick = true
-	assert_true(stick, "left stick forward walks forward")
+	var axes := {"move_forward": [JOY_AXIS_LEFT_Y, -1.0], "move_back": [JOY_AXIS_LEFT_Y, 1.0],
+		"turn_left": [JOY_AXIS_LEFT_X, -1.0], "turn_right": [JOY_AXIS_LEFT_X, 1.0]}
+	for action in axes:
+		var stick := false
+		for e in InputMap.action_get_events(action):
+			if e is InputEventJoypadMotion and e.axis == axes[action][0] and signf(e.axis_value) == axes[action][1]:
+				stick = true
+		assert_true(stick, "left stick drives %s" % action)
 
 
 func test_movement_keys_move_the_party() -> void:   # CTL-01, MOV-01..03
-	var w := screen.world
-	var facing := w.party.facing
-	_press(_key(KEY_E))
-	assert_eq(w.party.facing, (facing + 1) % 4, "E turns right")
-	_settle()
-	_press(_key(KEY_Q))
-	assert_eq(w.party.facing, facing, "Q turns left")
+	var w := WorldSim.on_map(FloorMap.from_rows(["#####", "#...#", "#.@.#", "#...#", "#####"]),
+		screen.world.dungeon, screen.world.balance)
+	screen.world = w
+	var expect := [[KEY_W, Vector2i(2, 1), 0], [KEY_S, Vector2i(2, 2), 0], [KEY_A, Vector2i(1, 2), 0],
+		[KEY_D, Vector2i(2, 2), 0], [KEY_E, Vector2i(2, 2), 1], [KEY_Q, Vector2i(2, 2), 0]]
+	for step in expect:
+		_press(_key(step[0]))
+		_press(_key(step[0], false))
+		_settle()
+		assert_eq(w.party.pos, step[1], OS.get_keycode_string(step[0]))
+		assert_eq(w.party.facing, step[2], OS.get_keycode_string(step[0]))
 
 
 func test_number_keys_select_members() -> void:   # CTL-02
@@ -126,17 +133,77 @@ func test_holding_a_key_keeps_turning() -> void:
 
 
 func test_a_held_move_into_a_wall_is_reported_once() -> void:
-	var w := screen.world
-	var p := w.party
-	while not w.map.blocks_move(p.pos + FloorMap.DIRS[(p.facing + 3) % 4]):   # walk left to a wall
-		w.move(PartyMover.Move.STRAFE_LEFT)
-		_settle()
-	var before := w.messages.size()
+	var w := WorldSim.on_map(FloorMap.from_rows(["#####", "#...#", "#@..#", "#####"]), screen.world.dungeon, screen.world.balance)
+	screen.world = w   # the party starts with a wall on its left
 	Input.action_press("strafe_left")
 	for i in 10:
 		screen._process(0.05)
 	Input.action_release("strafe_left")
-	assert_eq(w.messages.size(), before + 1, "one bump message, not one per frame")
+	assert_eq(w.messages.count("A wall blocks the way."), 1, "one bump message, not one per frame")
+
+
+func test_a_held_move_goes_on_once_the_way_is_clear() -> void:
+	var w := WorldSim.on_map(FloorMap.from_rows(["#####", "#...#", "#@..#", "#####"]), screen.world.dungeon, screen.world.balance)
+	screen.world = w   # face west, into the wall
+	w.move(PartyMover.Move.TURN_LEFT)
+	_settle()
+	Input.action_press("move_forward")
+	for i in 6:
+		screen._process(0.05)
+	assert_eq(w.party.pos, Vector2i(1, 2), "blocked by the wall")
+	_press(_key(KEY_E))   # turn to face north while W is still held
+	for i in 12:
+		screen._process(0.05)
+	Input.action_release("move_forward")
+	assert_eq(w.party.pos, Vector2i(1, 1), "walks on without letting go of W")
+
+
+func test_the_stick_is_read_as_held_not_as_presses() -> void:   # CTL-01, MOV-04
+	var w := screen.world
+	var facing := w.party.facing
+	for v in [0.55, 0.8, 1.0, 0.6, 0.2, 0.0]:   # one quick flick to the right
+		var e := InputEventJoypadMotion.new()
+		e.axis = JOY_AXIS_LEFT_X
+		e.axis_value = v
+		_press(e)
+	assert_eq(w.party.facing, facing, "motion events alone don't queue turns")
+	Input.action_press("turn_right", 0.8)
+	screen._process(0.0)
+	Input.action_release("turn_right")
+	assert_eq(w.party.facing, (facing + 1) % 4, "one turn while the stick is pushed")
+
+
+func test_the_strongest_stick_direction_wins() -> void:
+	var w := WorldSim.on_map(FloorMap.from_rows(["#####", "#...#", "#.@.#", "#...#", "#####"]), screen.world.dungeon, screen.world.balance)
+	screen.world = w
+	Input.action_press("move_forward", 0.9)
+	Input.action_press("turn_right", 0.6)   # pushed forward and a bit to the right
+	screen._process(0.0)
+	assert_eq(w.party.pos, Vector2i(2, 1), "walks forward")
+	assert_eq(w.party.facing, 0, "doesn't turn")
+
+
+func test_the_key_pressed_last_wins() -> void:
+	var w := WorldSim.on_map(FloorMap.from_rows(["#######", "#.....#", "#..@..#", "#.....#", "#######"]), screen.world.dungeon, screen.world.balance)
+	screen.world = w
+	Input.action_press("strafe_right")
+	_press(_key(KEY_D))   # D held
+	Input.action_press("move_forward")
+	_press(_key(KEY_W))   # then W, still holding D
+	for i in 12:
+		screen._process(0.05)
+	assert_eq(w.party.pos.y, 1, "W, pressed last, keeps winning")
+
+
+func test_the_full_map_stops_movement() -> void:
+	var w := screen.world
+	var p := w.party.pos
+	var f := w.party.facing
+	_press(_key(KEY_M))
+	_press(_key(KEY_E))
+	_press(_key(KEY_W))
+	assert_eq(w.party.pos, p)
+	assert_eq(w.party.facing, f)
 
 
 func test_space_opens_a_door() -> void:   # CTL-01 interact

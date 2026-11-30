@@ -227,5 +227,4 @@ func _place_start_and_stairs(m: FloorMap, floor_num: int) -> void:
 
 
 static func _center(r: Rect2i) -> Vector2i:
-	@warning_ignore("integer_division")   # tile centers round down
-	return r.position + r.size / 2
+	return r.position + r.size / 2   # Vector2i division rounds down: tile centers

@@ -37,7 +37,9 @@ var cards: Array[PartyCard] = []
 var selected := 0
 var _shown_messages := 0
 var pause_banner: PanelContainer
-var _held_blocked := ""   # a held move that just bumped; not repeated until the key is let go
+var _held_blocked := ""   # a held move that just bumped; not repeated until the way clears or the key is let go
+var _press_order: Dictionary[String, int] = {}   # movement keys held down, by when they were pressed
+var _press_counter := 0
 
 
 func _ready() -> void:
@@ -83,17 +85,26 @@ func _process(delta: float) -> void:
 	_refresh(delta)
 
 
-## One press, one step or turn (buffered during a step, MOV-04). Everything else on the controls
-## list (GDD §15) is a single press too.
+## One key press, one step or turn (buffered during a step, MOV-04). Everything else on the controls
+## list (GDD §15) is a single press too. The stick sends a stream of motion events, so it isn't
+## handled here: _repeat_held_move reads it as a held direction instead.
 func _unhandled_input(event: InputEvent) -> void:
+	var movement_allowed := not full_map.visible   # the full map is in front; only M and Esc act on it
 	for action in Controls.MOVES:
 		if event.is_action_pressed(action):
-			if not world.move(Controls.MOVES[action]):
-				_held_blocked = action
+			if event is InputEventJoypadMotion:
+				return
+			if movement_allowed:
+				_press_order[action] = _press_counter
+				_press_counter += 1
+				_try_move(action)
 			get_viewport().set_input_as_handled()
 			return
+		if event.is_action_released(action):
+			_press_order.erase(action)
 	if event.is_action_pressed("interact"):
-		world.interact()
+		if movement_allowed:
+			world.interact()
 	elif event.is_action_pressed("pause"):   # CTL-03
 		world.set_paused(not world.clock.paused)
 	elif event.is_action_pressed("full_map"):
@@ -115,18 +126,48 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## Holding a movement key keeps walking or turning: the next move starts as soon as the last one
-## ends. A held move into a wall is tried once, so the log isn't flooded.
+## Holding a key or the stick keeps walking or turning: the next move starts as soon as the last one
+## ends. With several held, the key pressed last wins; on the stick, the strongest direction wins, so
+## pushing mostly forward walks instead of turning. A held move into a wall is tried once, so the log
+## isn't flooded, and tried again once the way is clear.
 func _repeat_held_move() -> void:
-	if _held_blocked != "" and not Input.is_action_pressed(_held_blocked):
+	if _held_blocked != "" and (not Input.is_action_pressed(_held_blocked) or not _still_blocked(_held_blocked)):
 		_held_blocked = ""
-	if world.clock.paused or world.party.busy > 0.0:
+	if world.clock.paused or world.party.busy > 0.0 or full_map.visible or world.combat.game_over:
 		return
+	var best := ""
+	var best_order := -1
+	var best_strength := 0.0
 	for action in Controls.MOVES:
-		if Input.is_action_pressed(action) and action != _held_blocked:
-			if not world.move(Controls.MOVES[action]):
-				_held_blocked = action
-			return
+		if action == _held_blocked or not Input.is_action_pressed(action):
+			continue
+		var order: int = _press_order.get(action, -1)
+		var strength := Input.get_action_strength(action)
+		if order > best_order or (order == best_order and strength > best_strength):
+			best = action
+			best_order = order
+			best_strength = strength
+	if best != "":
+		_try_move(best)
+
+
+func _try_move(action: String) -> void:
+	if world.move(Controls.MOVES[action]):
+		return
+	if not world.clock.paused and not world.combat.game_over:   # only a real obstacle counts
+		_held_blocked = action
+
+
+## True while the tile a blocked move would enter still blocks it (a wall, a closed door, a monster).
+func _still_blocked(action: String) -> bool:
+	var m: int = Controls.MOVES[action]
+	if m == PartyMover.Move.TURN_LEFT or m == PartyMover.Move.TURN_RIGHT:
+		return false
+	var p := world.party
+	var dir: int = {PartyMover.Move.FORWARD: p.facing, PartyMover.Move.BACK: (p.facing + 2) % 4,
+		PartyMover.Move.STRAFE_LEFT: (p.facing + 3) % 4, PartyMover.Move.STRAFE_RIGHT: (p.facing + 1) % 4}[m]
+	var to := p.pos + FloorMap.DIRS[dir]
+	return world.map.blocks_move(to) or p.occupied.has(to)
 
 
 ## Selects a party member's card (CTL-02 uses this for keys 1-5).
@@ -268,7 +309,7 @@ func _build_pause_banner() -> void:
 	pause_banner = PanelContainer.new()
 	pause_banner.name = "PauseBanner"
 	pause_banner.add_theme_stylebox_override("panel", HudTheme.box(Color(HudTheme.PANEL, 0.9), HudTheme.ACCENT, HudTheme.PILL_RADIUS))
-	var l := HudTheme.label("PAUSED  ·  P to resume", 18, HudTheme.ACCENT)
+	var l := HudTheme.label("PAUSED  ·  P or Y to resume", 18, HudTheme.ACCENT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pause_banner.add_child(l)
 	pause_banner.custom_minimum_size = Vector2(300, 0)
