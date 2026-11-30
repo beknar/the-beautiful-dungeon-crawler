@@ -1,0 +1,16 @@
+{
+  "_about": "Hand-authored exploration constants (GDD §5, §10). Time constants such as STEP_CD_S and TURN_S live in balance.json.",
+  "TICK_S": 0.05,
+  "MAX_TICKS_PER_UPDATE": 10,
+  "LIGHT_RADIUS_DEFAULT": 5,
+  "DRAW_DEPTH": 10,
+  "FLOOR_SIZE": {"regular": 60, "boss": 100},
+  "BOSS_FLOORS": [5, 10, 15, 20, 25, 30],
+  "ROOMS": {
+    "regular": {"count": [14, 20], "size": [4, 9]},
+    "boss": {"count": [26, 34], "size": [4, 11]}
+  },
+  "ROOM_PLACE_ATTEMPTS": 40,
+  "DOOR_CHANCE": 0.7,
+  "LOOP_CHANCE": 0.2
+}

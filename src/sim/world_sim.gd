@@ -1,0 +1,105 @@
+class_name WorldSim
+extends RefCounted
+## One floor being explored: the map, the party's place on it, the auto-map, the game clock and the
+## message log. Views and UI read this state and send commands; they never own game rules.
+
+var dungeon: DungeonData
+var balance: BalanceData
+var floor_num: int
+var map: FloorMap
+var automap: AutoMap
+var party: PartyMover
+var clock: GameClock
+var light_radius: int
+var messages: Array[String] = []   # every message, oldest first; the HUD shows the last 10 (UI-04)
+
+
+static func create(p_floor: int, campaign_seed: int, p_dungeon: DungeonData, p_balance: BalanceData) -> WorldSim:
+	var w := WorldSim.new()
+	w.dungeon = p_dungeon
+	w.balance = p_balance
+	w.floor_num = p_floor
+	w.map = FloorGenerator.generate(p_floor, FloorGenerator.floor_seed(campaign_seed, p_floor), p_dungeon)
+	w._setup()
+	return w
+
+
+## A world on a given map, for tests and tools.
+static func on_map(p_map: FloorMap, p_dungeon: DungeonData, p_balance: BalanceData) -> WorldSim:
+	var w := WorldSim.new()
+	w.dungeon = p_dungeon
+	w.balance = p_balance
+	w.floor_num = 1
+	w.map = p_map
+	w._setup()
+	return w
+
+
+func _setup() -> void:
+	automap = AutoMap.new(map.width, map.height)
+	party = PartyMover.new(map, float(balance.c("STEP_CD_S")))
+	clock = GameClock.new(float(dungeon.c("TICK_S")), float(balance.c("TURN_S")), int(dungeon.c("MAX_TICKS_PER_UPDATE")))
+	light_radius = int(dungeon.c("LIGHT_RADIUS_DEFAULT"))
+	automap.reveal(map, party.pos, light_radius)
+
+
+## Advances the world by real_delta seconds of real time. Does nothing while paused.
+func update(real_delta: float) -> void:
+	for i in clock.advance(real_delta):
+		_tick()
+
+
+func _tick() -> void:
+	if party.tick(clock.tick_s):
+		_after_move()
+	_drain_events()
+
+
+## A movement command (PartyMover.Move). Ignored while paused: the party doesn't move during a
+## pause, though orders and menus still work (TIM-02). Returns true if it was taken.
+func move(m: int) -> bool:
+	if clock.paused:
+		return false
+	var started := party.busy <= 0.0
+	var ok := party.command(m)
+	if ok and started:
+		_after_move()
+	_drain_events()
+	return ok
+
+
+## Uses whatever is on the tile ahead (opens or closes a door). Ignored while paused, like moving.
+func interact() -> bool:
+	if clock.paused:
+		return false
+	var ok := party.interact()
+	if ok:
+		automap.reveal(map, party.pos, light_radius)
+	_drain_events()
+	return ok
+
+
+func set_paused(p: bool) -> void:
+	if p == clock.paused:
+		return
+	clock.set_paused(p)
+	add_message("Paused." if p else "Resumed.")
+
+
+func add_message(text: String) -> void:
+	messages.append(text)
+
+
+## The last n messages, oldest first.
+func recent_messages(n: int = 10) -> Array:
+	return messages.slice(maxi(0, messages.size() - n))
+
+
+func _after_move() -> void:
+	automap.reveal(map, party.pos, light_radius)
+
+
+func _drain_events() -> void:
+	for e in party.events:
+		add_message(String(e["text"]))
+	party.events.clear()
