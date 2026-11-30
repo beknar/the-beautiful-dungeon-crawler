@@ -66,14 +66,16 @@ func test_relative_paths_are_project_paths() -> void:
 func test_part_file_round_trip_gives_identical_aggregate() -> void:
 	# Saving and loading a part must not change any number, or merged reports would drift.
 	var data := BalanceData.load_from()
-	var sim := CampaignSim.new(data, 42, true)
+	var sim := CampaignSim.new(data, 42, "careful")
 	sim.satiety = float(data.c("SATIETY_START"))
 	sim.party = [sim.make_hero("Soldier", 1)]
 	var floor_stats: Dictionary = sim._play_floor(1)
 	var run: Array = []
 	for f in range(30):
 		run.append(floor_stats)
-	var runs := {"careful": [run], "careless": [run]}
+	var runs := {}
+	for policy in Report.POLICIES:
+		runs[policy] = [run]
 	assert_eq(Report.save_part(Report.make_part(runs, 0, 1, 0.0), TMP), OK)
 	var loaded := Report.load_part(TMP)
 	assert_false(loaded.has("error"))

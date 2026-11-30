@@ -51,8 +51,8 @@ addons/godot_ai/    godot-ai 4.4.2 MCP editor addon (third-party; don't edit)
 addons/gut/         GUT 9.7.1 unit-test framework (third-party; don't edit)
 data/balance.json   generated balance constants and per-floor tables (from tools/balance_model.py)
 src/sim/            pure-GDScript simulation: BalanceData, CombatSim, CampaignSim (RefCounted, no Nodes)
-tools/              balance_model.py (generates data/); run_balance_sim.gd, merge_balance_sim.gd and debug_sim.gd (headless runners); balance_report.gd (shared by the runners)
-reports/            balance_sim.md and balance_sim.json (simulation output; regenerate, don't hand-edit). reports/parts/ holds part files (git-ignored)
+tools/              balance_model.py (generates data/); run_balance_sim.gd, merge_balance_sim.gd, boss_grid.gd and debug_sim.gd (headless runners); balance_report.gd (shared by the runners)
+reports/            balance_sim.md, balance_sim.json and boss_grid.md (simulation output; regenerate, don't hand-edit). reports/parts/ and reports/grid_parts/ hold part files (git-ignored)
 tests/              GUT tests
 src/view/, src/ui/, scenes/, assets/   planned: rendering, HUD, scenes, imported assets plus assets/MANIFEST.md
 ```
@@ -85,6 +85,12 @@ godot --headless --path . -s res://tools/merge_balance_sim.gd -- --dir=reports/p
 ```
 
 Part files from other machines can be copied into one `reports/parts/` folder (or listed as arguments) and merged together. Run `--import` once on a fresh checkout first.
+
+**Tuning bosses:** `tools/boss_grid.gd` plays the campaigns and, at each boss, also fights trial copies of it over a grid of HP and damage multipliers (on top of `BOSS_HP_MULT` and `BOSS_DMG_MULT`). It reports first-attempt win rates for each play style in `reports/boss_grid.md`. It splits the same way: `--seed-start=`, `--seeds=`, `--part=reports/grid_parts/gN.json`, then `--merge=reports/grid_parts`. A 3 × 3 grid over 10 seeds takes about 2 minutes on 10 cores.
+
+```powershell
+& $env:GODOT --headless --path . -s res://tools/boss_grid.gd '--' '--seeds=10' '--hp=0.9,1,1.1' '--dmg=0.9,1,1.1' '--reps=4'
+```
 
 ### godot-ai MCP setup
 

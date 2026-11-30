@@ -1,15 +1,18 @@
 extends SceneTree
 ## Debug helper: plays a few floors of one campaign and prints timing per floor and per fight.
-##   godot --headless --path . -s res://tools/debug_sim.gd -- --floors=3
+##   godot --headless --path . -s res://tools/debug_sim.gd -- --floors=3 --policy=typical
 
 
 func _init() -> void:
 	var floors := 3
+	var policy := "careful"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--floors="):
 			floors = int(arg.trim_prefix("--floors="))
+		elif arg.begins_with("--policy="):
+			policy = arg.trim_prefix("--policy=")
 	var data := BalanceData.load_from()
-	var sim := CampaignSim.new(data, 1000, true)
+	var sim := CampaignSim.new(data, 1000, policy)
 	sim.satiety = float(data.c("SATIETY_START"))
 	sim.party = [sim.make_hero("Soldier", 1)]
 	for f in range(1, floors + 1):

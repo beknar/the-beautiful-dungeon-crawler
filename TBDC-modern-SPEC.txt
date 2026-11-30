@@ -55,7 +55,7 @@ Hunger states		Hungry below 50: -25% regen; Starving below 25: also -15% damage 
 Fatigue			+3 per minute of unpaused time, plus per fight: regular 2, wandering monster 1, elite 5, boss 15; resting resets it to 0
 Fatigue states		Tired at 50: +10% cooldowns; Exhausted at 75: +25% cooldowns, -2 to hit; Collapsing at 100: +50% cooldowns, -2 to hit, no special or ultimate moves
 Resting			safe rooms only, about one per 2 fights' worth of map; each character eats a 20-satiety meal, and without enough food the rest is short (half the HP, fatigue only down to 25)
-Loot per floor		food worth 95 satiety per character per hour (40% monster drops, 40% placed, 20% grass); 1 healing potion per character; 1 mana potion per Mana, Faith or Ki user; 6 equipment pieces, rarer on later floors
+Loot per floor		food worth 95 satiety per character per hour (40% monster drops, 40% placed, 20% grass); 1 healing potion per character (from floor 16, 1 per 2 characters except on boss floors); 1 mana potion per Mana, Faith or Ki user; 6 equipment pieces, rarer on later floors
 
 Party and Characters
 The Party has 5 members shown left to right in the party bar.  The party bar has two rows, the front row can melee, the back row need to reach the target, use spells or ranged weapons.  The rows are relative to the party's facing: when the party turns, its rows turn with it.

@@ -50,6 +50,6 @@ func _init() -> void:
 	if Report.write_reports(results, source) != OK:
 		quit(1)
 		return
-	print("Merged %d parts: %d seeds x 2 policies" % [merged["parts"], seed_list.size()])
+	print("Merged %d parts: %d seeds x %d play styles" % [merged["parts"], seed_list.size(), Report.POLICIES.size()])
 	print(Report.summary(results))
 	quit(0)

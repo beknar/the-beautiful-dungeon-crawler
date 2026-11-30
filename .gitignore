@@ -5,6 +5,7 @@
 
 # Balance simulation part files (merged into reports/balance_sim.*)
 /reports/parts/
+/reports/grid_parts/
 
 # Python
 __pycache__/
