@@ -5,7 +5,7 @@ extends RefCounted
 
 const SEED_BASE := 1000
 const POLICIES: Array[String] = ["careful", "typical", "careless"]   # keys of SIM_POLICIES
-const PART_FORMAT := "tbdc-balance-part/1"
+const PART_FORMAT := "tbdc-balance-part/2"   # /2: three play styles
 const REPORT_MD := "res://reports/balance_sim.md"
 const REPORT_JSON := "res://reports/balance_sim.json"
 

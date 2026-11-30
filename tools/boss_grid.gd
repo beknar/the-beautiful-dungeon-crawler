@@ -118,7 +118,12 @@ func _init() -> void:
 		"reps": reps, "seed_start": seed_start, "seeds": seeds, "cells": cells,
 		"elapsed_s": (Time.get_ticks_msec() - started) / 1000.0}
 	if part_path != "":
-		var file := FileAccess.open(Report.resolve_path(part_path), FileAccess.WRITE)
+		var target := Report.resolve_path(part_path)
+		var dir := target.get_base_dir()
+		if dir.begins_with("res://") or dir.begins_with("user://"):
+			dir = ProjectSettings.globalize_path(dir)
+		DirAccess.make_dir_recursive_absolute(dir)
+		var file := FileAccess.open(target, FileAccess.WRITE)
 		if file == null:
 			printerr("Could not write %s" % part_path)
 			quit(1)

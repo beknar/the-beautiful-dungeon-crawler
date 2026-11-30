@@ -51,7 +51,7 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | **Release** | PC, Web, Android |
 
 **Next decisions** (see `requirements.md` §5):
-- **Q-90:** typical and careless play lose nearly every boss while careful play wins 75–85%. Pick how to close the gap (`balance.md`, finding 6).
+- **Q-90:** typical and careless play lose nearly every boss while careful play wins 66–86%. Pick how to close the gap (`balance.md`, finding 6).
 - **Q-86 and Q-91:** careless play still loses a member in 41–75% of regular fights, and late fights deal too little damage.
 - **Q-44:** design crafting (meant to cover the 5% food gap).
 - **Q-45:** design monster abilities, AI and loot (base stats are in `balance.md`).

@@ -133,7 +133,7 @@ func test_execution_kills_even_when_starving() -> void:   # Assassin ultimate; S
 	assert_false(target.alive())
 
 
-func test_boss_area_attack_is_half_the_budget_for_any_party_size() -> void:   # balance.md §4
+func test_boss_area_attack_is_its_budget_share_for_any_party_size() -> void:   # CMB-17, Q-88
 	var a := _hero("Soldier", "front")
 	var b := _hero("Doctor", "back")
 	a.armor = 0.0
@@ -158,7 +158,7 @@ func test_boss_area_attack_is_half_the_budget_for_any_party_size() -> void:   # 
 	assert_between(sim.gross, expected * 0.75, expected * 1.25)
 
 
-func _slam_damage(policy: String) -> float:
+func _slam_damage(policy: String, stun_during_windup: float = 0.0) -> float:
 	var a := _hero("Soldier", "front")
 	a.armor = 0.0
 	a.max_hp = 10000.0
@@ -177,15 +177,25 @@ func _slam_damage(policy: String) -> float:
 	for i in range(int(float(data.c("BOSS_SLAM")["windup_s"]) / CombatSim.TICK) + 3):
 		sim._tick_timers()
 		sim._monsters_act()
+		if i == 1:
+			boss.stun = stun_during_windup   # e.g. a Shield Bash lands during the wind-up
 	return sim.gross
 
 
-func test_defending_cuts_crushing_blow() -> void:   # Q-45 boss abilities
+func test_defending_cuts_crushing_blow() -> void:   # CMB-17, Q-88
 	var cut := float(data.c("BOSS_SLAM")["defend_cut"])
 	var careful := _slam_damage("careful")     # Defends during the wind-up
 	var careless := _slam_damage("careless")   # doesn't
 	assert_gt(careless, 0.0)
 	# Same random spread band: careful takes (1 - cut) of what careless takes, give or take 25%.
+	assert_between(careful / careless, (1.0 - cut) * 0.6, (1.0 - cut) * 1.67)
+
+
+func test_crushing_blow_lands_on_time_and_defend_holds_when_boss_is_stunned() -> void:   # CMB-17
+	var cut := float(data.c("BOSS_SLAM")["defend_cut"])
+	var careful := _slam_damage("careful", 2.0)
+	var careless := _slam_damage("careless", 2.0)
+	assert_gt(careless, 0.0, "the blow still lands")
 	assert_between(careful / careless, (1.0 - cut) * 0.6, (1.0 - cut) * 1.67)
 
 

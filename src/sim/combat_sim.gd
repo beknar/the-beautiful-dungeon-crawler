@@ -143,6 +143,7 @@ func run(p_heroes: Array, p_monsters: Array, p_ctx: Context) -> Dictionary:
 	for m in monsters:
 		m.cd = ctx.rng.randf_range(0.2, m.attack_cd)
 		if m.boss:
+			m.aoe_cd = float(ctx.data.c("BOSS_AREA_EVERY_S"))
 			m.slam_cd = float(ctx.data.c("BOSS_SLAM")["every_s"])
 			m.summon_cd = float(ctx.data.c("BOSS_ADDS")["first_s"])
 	var t := 0.0
@@ -158,8 +159,9 @@ func run(p_heroes: Array, p_monsters: Array, p_ctx: Context) -> Dictionary:
 			turning -= TICK
 		elif _faced().is_empty():
 			_turn_to_biggest_group()
-		elif bool(ctx.pol.get("face_adds", false)) and _unfaced_adds_dir() >= 0:
-			facing = _unfaced_adds_dir()   # turn to deal with a boss's summoned helpers first
+		elif bool(ctx.pol.get("face_adds", false)) and _faced().all(func(m): return not m.summoned) \
+				and _unfaced_adds_dir() >= 0:
+			facing = _unfaced_adds_dir()   # deal with a boss's summoned helpers first, one side at a time
 			turning = float(ctx.data.c("STEP_CD_S"))
 		else:
 			for h in heroes:
@@ -703,12 +705,7 @@ func _boss_abilities(m: Monster, summons: Array) -> void:
 			_hit_hero(x, float(split["area"]) * m.dps * area_every / n, false, true)
 	var slam: Dictionary = ctx.data.c("BOSS_SLAM")
 	if m.slam_windup > 0.0:
-		m.slam_windup -= TICK
-		if m.slam_windup <= 0.0:   # Crushing Blow lands on the whole party
-			var amount := float(split["slam"]) * m.dps * float(slam["every_s"]) / n
-			for x in _alive_heroes():
-				var cut := float(slam["defend_cut"]) if x.defending > 0.0 else 0.0
-				_hit_hero(x, amount * (1.0 - cut), false, true)
+		_slam_windup_tick(m)
 	else:
 		m.slam_cd -= TICK
 		if m.slam_cd <= 0.0:   # the telegraph: a careful party spends the wind-up Defending
@@ -732,10 +729,26 @@ func _boss_abilities(m: Monster, summons: Array) -> void:
 			summons.append(a)
 
 
+## A Crushing Blow that has started winding up lands on schedule, even if the boss is stunned.
+func _slam_windup_tick(m: Monster) -> void:
+	m.slam_windup -= TICK
+	if m.slam_windup > 0.0:
+		return
+	var slam: Dictionary = ctx.data.c("BOSS_SLAM")
+	var amount := float(ctx.data.c("BOSS_DAMAGE_SPLIT")["slam"]) * m.dps * float(slam["every_s"]) / float(maxi(1, m.party_n))
+	for x in _alive_heroes():
+		var cut := float(slam["defend_cut"]) if x.defending > 0.0 else 0.0
+		_hit_hero(x, amount * (1.0 - cut), false, true)
+
+
 func _monsters_act() -> void:
 	var summons: Array = []
 	for m in monsters:
-		if not m.alive() or m.stun > 0.0:
+		if not m.alive():
+			continue
+		if m.stun > 0.0:
+			if m.boss and m.slam_windup > 0.0:
+				_slam_windup_tick(m)
 			continue
 		m.cd -= TICK
 		if m.boss:

@@ -686,12 +686,12 @@
    "30": 0.29
   },
   "BOSS_DMG_MULT": {
-   "5": 1.15,
-   "10": 1.29,
-   "15": 2.02,
-   "20": 3.23,
-   "25": 3.8,
-   "30": 5.2
+   "5": 1.19,
+   "10": 1.55,
+   "15": 2.1,
+   "20": 3.39,
+   "25": 4.09,
+   "30": 5.29
   },
   "BOSS_DAMAGE_SPLIT": {
    "basic": 0.4,
@@ -965,7 +965,7 @@
    "doctor_cover": 0.6,
    "hp_scale": 0.85,
    "boss_hp": 1700,
-   "boss_dps_raw": 5.3
+   "boss_dps_raw": 5.5
   },
   {
    "floor": 6,
@@ -1185,7 +1185,7 @@
    "doctor_cover": 0.66,
    "hp_scale": 1.07,
    "boss_hp": 3378,
-   "boss_dps_raw": 12.9
+   "boss_dps_raw": 15.5
   },
   {
    "floor": 11,
@@ -1405,7 +1405,7 @@
    "doctor_cover": 0.75,
    "hp_scale": 1.11,
    "boss_hp": 4224,
-   "boss_dps_raw": 30.3
+   "boss_dps_raw": 31.5
   },
   {
    "floor": 16,
@@ -1625,7 +1625,7 @@
    "doctor_cover": 0.85,
    "hp_scale": 1.29,
    "boss_hp": 6352,
-   "boss_dps_raw": 71.5
+   "boss_dps_raw": 75.0
   },
   {
    "floor": 21,
@@ -1845,7 +1845,7 @@
    "doctor_cover": 0.97,
    "hp_scale": 1.4,
    "boss_hp": 7574,
-   "boss_dps_raw": 110.7
+   "boss_dps_raw": 119.1
   },
   {
    "floor": 26,
@@ -2065,7 +2065,7 @@
    "doctor_cover": 1.0,
    "hp_scale": 1.84,
    "boss_hp": 9722,
-   "boss_dps_raw": 197.6
+   "boss_dps_raw": 201.0
   }
  ]
 }

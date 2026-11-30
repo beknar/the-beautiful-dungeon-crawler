@@ -266,7 +266,7 @@ The X values come from the source of the effect (spell, item or monster) and are
   - **Stamina** regenerates at all times.
 
   So resting and food are what actually restore a party between fights.
-- **Simulated result** (careful play): a rest every 5–6 fights, mostly from fatigue. Satiety settles around 56–62, Hungry about 13% of the time and never Starving. Typical play is similar (Hungry 11%). Careless play rests about every 3 fights because its members keep falling, so it's rarely hungry (`reports/balance_sim.md`).
+- **Simulated result** (careful play): a rest every 5–6 fights, mostly from fatigue. Satiety settles around 57–64, Hungry about 12% of the time and never Starving. Typical play is similar (Hungry 11%). Careless play rests about every 3 fights because its members keep falling, so it's rarely hungry (`reports/balance_sim.md`).
 
 ## 10. Dungeon and World
 

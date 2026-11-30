@@ -168,7 +168,7 @@ MONSTER_HP_SCALE = [0.51, 0.45, 0.64, 0.77, 0.85, 0.95, 0.96, 0.96, 1.04, 1.07, 
 
 # Per-boss tuning (balance.md §4 boss targets), calibrated with tools/boss_grid.gd.
 BOSS_HP_MULT = {5: 0.44, 10: 0.44, 15: 0.41, 20: 0.4, 25: 0.35, 30: 0.29}
-BOSS_DMG_MULT = {5: 1.15, 10: 1.29, 15: 2.02, 20: 3.23, 25: 3.8, 30: 5.2}
+BOSS_DMG_MULT = {5: 1.19, 10: 1.55, 15: 2.1, 20: 3.39, 25: 4.09, 30: 5.29}
 # How a boss's damage budget is split (Q-45, boss abilities). The shares add up to 1.
 BOSS_DAMAGE_SPLIT = {"basic": 0.4, "area": 0.3, "slam": 0.3}
 BOSS_AREA_EVERY_S = 6        # area attack on the whole party
