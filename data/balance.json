@@ -397,6 +397,14 @@
    3,
    4
   ],
+  "SIM_CLASS_ORDER": [
+   "Soldier",
+   "Doctor",
+   "Assassin",
+   "Occultist",
+   "Martial Artist"
+  ],
+  "DOCTOR_JOINS_FLOOR": 1,
   "SATIETY_MAX": 100,
   "SATIETY_START": 60,
   "SATIETY_DRAIN_PER_MIN": 1.6666666666666667,
@@ -443,6 +451,16 @@
    "hp_below": 0.4,
    "resource_below": 0.25
   },
+  "SNACK_SATIETY": 10,
+  "SHORT_REST_FATIGUE": 25,
+  "DEFIB_OUT_OF_COMBAT_COST": 30,
+  "SIM_EST_FIGHT_S": 35,
+  "SIM_FIGHT_BUDGET_T3": {
+   "regular": 1.0,
+   "elite": 1.5,
+   "wanderer": 0.6
+  },
+  "WIPE_RETRIES": 2,
   "FOOD_SOURCES": {
    "kills": 0.4,
    "placed": 0.4,
@@ -648,7 +666,7 @@
    "t3_dmg_raw": 2.7,
    "xp_t3": 4.4,
    "k_factor": 0.32,
-   "doctor_cover": 0.0,
+   "doctor_cover": 1.0,
    "boss_hp": null,
    "boss_dps_raw": null
   },
@@ -691,7 +709,7 @@
    "t3_dmg_raw": 4.1,
    "xp_t3": 17.8,
    "k_factor": 0.326,
-   "doctor_cover": 0.0,
+   "doctor_cover": 1.0,
    "boss_hp": null,
    "boss_dps_raw": null
   },
@@ -734,7 +752,7 @@
    "t3_dmg_raw": 5.4,
    "xp_t3": 40.0,
    "k_factor": 0.333,
-   "doctor_cover": 0.0,
+   "doctor_cover": 0.72,
    "boss_hp": null,
    "boss_dps_raw": null
   },
@@ -777,7 +795,7 @@
    "t3_dmg_raw": 6.8,
    "xp_t3": 71.1,
    "k_factor": 0.339,
-   "doctor_cover": 0.0,
+   "doctor_cover": 0.56,
    "boss_hp": null,
    "boss_dps_raw": null
   },
@@ -820,7 +838,7 @@
    "t3_dmg_raw": 8.3,
    "xp_t3": 111.1,
    "k_factor": 0.389,
-   "doctor_cover": 0.0,
+   "doctor_cover": 0.6,
    "boss_hp": 4547,
    "boss_dps_raw": 4.6
   },
@@ -863,7 +881,7 @@
    "t3_dmg_raw": 10.8,
    "xp_t3": 160.0,
    "k_factor": 0.44,
-   "doctor_cover": 0.0,
+   "doctor_cover": 0.6,
    "boss_hp": null,
    "boss_dps_raw": null
   },
@@ -906,7 +924,7 @@
    "t3_dmg_raw": 12.3,
    "xp_t3": 217.8,
    "k_factor": 0.448,
-   "doctor_cover": 0.0,
+   "doctor_cover": 0.6,
    "boss_hp": null,
    "boss_dps_raw": null
   },
@@ -949,7 +967,7 @@
    "t3_dmg_raw": 14.5,
    "xp_t3": 284.4,
    "k_factor": 0.547,
-   "doctor_cover": 0.0,
+   "doctor_cover": 0.61,
    "boss_hp": null,
    "boss_dps_raw": null
   },

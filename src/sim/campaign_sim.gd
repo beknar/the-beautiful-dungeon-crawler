@@ -4,10 +4,7 @@ extends RefCounted
 ## Survival rules: GDD §9 and balance.md §5. Party level is assumed equal to the floor (balance.md §3).
 
 ## The spec lets the player choose each recruit's class. The simulation assumes one of each,
-## recruited on floors 1-4 (RECRUIT_FLOORS) in this order.
-const RECRUIT_ORDER := ["Soldier", "Doctor", "Assassin", "Occultist", "Martial Artist"]
-const EST_FIGHT_S := 35.0
-const BUDGET := {"regular": 1.0, "elite": 1.5, "wanderer": 0.6}
+## recruited on floors RECRUIT_FLOORS in the order SIM_CLASS_ORDER (both in data/balance.json).
 
 var data: BalanceData
 var rng := RandomNumberGenerator.new()
@@ -33,7 +30,7 @@ func c(key: String) -> Variant:
 
 func run() -> Array:
 	satiety = float(c("SATIETY_START"))
-	party = [make_hero("Soldier", 1)]
+	party = [make_hero(str(c("SIM_CLASS_ORDER")[0]), 1)]
 	var out: Array = []
 	for f in range(1, 31):
 		out.append(_play_floor(f))
@@ -230,7 +227,7 @@ func _rest(st: Dictionary) -> void:
 		h.res = h.pool_max
 		h.stamina = h.stamina_max
 	st["fatigue_at_rest"] += fatigue
-	fatigue = 0.0 if full_meal else 25.0
+	fatigue = 0.0 if full_meal else float(c("SHORT_REST_FATIGUE"))
 	st["rests"] += 1
 	st["time_s"] += float(c("REST_DURATION_S"))
 
@@ -239,11 +236,12 @@ func _snack(st: Dictionary) -> void:
 	if not careful or satiety >= float(c("SNACK_BELOW")):
 		return
 	var reserve := 2.0 * float(c("REST_MEAL_SATIETY")) * party.size()
-	var cost := 10.0 * party.size()
+	var snack := float(c("SNACK_SATIETY"))
+	var cost := snack * party.size()
 	if food - cost >= reserve:
 		food -= cost
 		st["food_eaten"] += cost
-		satiety += 10.0
+		satiety = minf(float(c("SATIETY_MAX")), satiety + snack)
 
 
 func _modifiers(ctx: CombatSim.Context) -> void:
@@ -286,12 +284,13 @@ func _make_monsters(f: int, kind: String, alive_n: int) -> Array:
 		b.max_hp = float(row["boss_hp"])
 		b.hp = b.max_hp
 		b.dps = float(row["boss_dps_raw"]) * alive_n / 5.0
+		b.party_n = alive_n
 		b.dmg = 0.5 * b.dps * 2.0 / 0.62   # half the boss budget from basic hits (about 62% land)
 		b.atk = int(row["t3_atk"]) + 2
 		b.ac = int(row["t3_ac"]) + 2
 		list.append(b)
 		return list
-	var budget: float = BUDGET[kind] * alive_n
+	var budget: float = float(c("SIM_FIGHT_BUDGET_T3")[kind]) * alive_n
 	var total := 0.0
 	if kind == "elite":
 		list.append(_monster(row, 4))
@@ -315,7 +314,20 @@ func _make_monsters(f: int, kind: String, alive_n: int) -> Array:
 	return list
 
 
+## Plays one fight. After a wipe the party reloads at full strength and replays the fight against
+## new monsters, up to WIPE_RETRIES times. The per-fight stats (count, length, damage, falls, wins)
+## describe the first attempt; every attempt adds its time and counts its wipe. Returns the last
+## attempt's result: if that is still a wipe, its kills don't count (the reload undid them).
 func _fight(f: int, kind: String, st: Dictionary) -> Dictionary:
+	var res := _fight_once(f, kind, st, true)
+	var retries := int(c("WIPE_RETRIES"))
+	while not res.is_empty() and bool(res["wipe"]) and retries > 0:
+		retries -= 1
+		res = _fight_once(f, kind, st, false)
+	return res
+
+
+func _fight_once(f: int, kind: String, st: Dictionary, first: bool) -> Dictionary:
 	var alive := _alive()
 	if alive.is_empty():
 		return {}
@@ -340,23 +352,24 @@ func _fight(f: int, kind: String, st: Dictionary) -> Dictionary:
 	res_potions = ctx.res_potions
 	st["potions_used"] += int(res["potions"])
 	st["time_s"] += float(res["duration"])
-	var k: Dictionary = st["fights"][kind]
-	k["n"] += 1
-	k["dur"] += float(res["duration"])
-	k["gross_pct"] += float(res["gross"]) / max_total
-	k["net_pct"] += (float(res["gross"]) - float(res["healed"])) / max_total
-	if int(res["fallen"]) > 0:
-		k["fallen_fights"] += 1
-	if bool(res["won"]):
-		k["won"] += 1
-	for cls in res["spent"].keys():
-		var sp: Dictionary = st["spent"]
-		sp[cls] = sp.get(cls, 0.0) + float(res["spent"][cls])
-		var sn: Dictionary = st["spent_n"]
-		sn[cls] = sn.get(cls, 0) + 1
+	if first:
+		var k: Dictionary = st["fights"][kind]
+		k["n"] += 1
+		k["dur"] += float(res["duration"])
+		k["gross_pct"] += float(res["gross"]) / max_total
+		k["net_pct"] += (float(res["gross"]) - float(res["healed"])) / max_total
+		if int(res["fallen"]) > 0:
+			k["fallen_fights"] += 1
+		if bool(res["won"]):
+			k["won"] += 1
+		for cls in res["spent"].keys():
+			var sp: Dictionary = st["spent"]
+			sp[cls] = sp.get(cls, 0.0) + float(res["spent"][cls])
+			var sn: Dictionary = st["spent_n"]
+			sn[cls] = sn.get(cls, 0) + 1
 	if bool(res["wipe"]):
 		st["wipes"] += 1
-		for h in party:   # reload: the party restarts the fight's floor section at full strength
+		for h in party:   # reload: the party is back before the fight, at full strength
 			h.down = false
 			h.hp = h.max_hp
 			h.res = h.pool_max
@@ -390,7 +403,7 @@ func _play_floor(f: int) -> Dictionary:
 		kinds[j] = tmp
 	var n := kinds.size()
 	var minutes := float(c("FLOOR_MINUTES")["boss" if boss_floor else "regular"])
-	var walk_s := maxf(30.0, (minutes * 60.0 - n * EST_FIGHT_S - (180.0 if boss_floor else 0.0)) / n)
+	var walk_s := maxf(30.0, (minutes * 60.0 - n * float(c("SIM_EST_FIGHT_S")) - (180.0 if boss_floor else 0.0)) / n)
 	var recruit_floors: Array[int] = []
 	for r in c("RECRUIT_FLOORS"):
 		recruit_floors.append(int(r))
@@ -400,7 +413,7 @@ func _play_floor(f: int) -> Dictionary:
 	var sources: Dictionary = c("FOOD_SOURCES")
 	var expected_t3 := 0.0
 	for kind in kinds:
-		expected_t3 += float(BUDGET[kind]) * members
+		expected_t3 += float(c("SIM_FIGHT_BUDGET_T3")[kind]) * members
 	var kill_rate := budget * float(sources["kills"]) / expected_t3
 	var walk_food := budget * (float(sources["placed"]) + float(sources["grass"])) / n
 	heal_potions += int(c("HEAL_POTIONS_PER_MEMBER")) * members
@@ -408,7 +421,7 @@ func _play_floor(f: int) -> Dictionary:
 	var recruit_at := n / 2 if recruits else -1
 	for i in range(n):
 		if i == recruit_at:
-			var h := make_hero(RECRUIT_ORDER[party.size()], f)
+			var h := make_hero(str(c("SIM_CLASS_ORDER")[party.size()]), f)
 			party.append(h)
 			if h.uses_pool():
 				res_potions += int(c("RESOURCE_POTIONS_PER_CASTER"))
@@ -417,7 +430,7 @@ func _play_floor(f: int) -> Dictionary:
 		st["food_found"] += walk_food
 		var kind: String = kinds[i]
 		var res := _fight(f, kind, st)
-		if not res.is_empty():
+		if not res.is_empty() and not bool(res["wipe"]):
 			var found := float(res["killed_t3"]) * kill_rate
 			food += found
 			st["food_found"] += found
@@ -434,7 +447,7 @@ func _play_floor(f: int) -> Dictionary:
 		if not res.is_empty() and bool(res["won"]):
 			bosses_beaten += 1
 		elif not res.is_empty():
-			bosses_beaten += 1   # retried after a wipe; counted as beaten so the campaign continues
+			bosses_beaten += 1   # still lost after every retry; counted as beaten so the campaign continues
 		fatigue += float(c("FATIGUE_PER_FIGHT")["boss"])
 		_after_fight_revive()
 	st["satiety_end"] = satiety
@@ -448,7 +461,8 @@ func _after_fight_revive() -> void:
 	for doc in party:
 		if doc.cls == "Doctor" and doc.alive():
 			for h in party:
-				if h.down and doc.res >= 30.0:   # Defibrillate out of combat costs half (30 Faith)
-					doc.res -= 30.0
+				var cost := float(c("DEFIB_OUT_OF_COMBAT_COST"))
+				if h.down and doc.res >= cost:
+					doc.res -= cost
 					h.down = false
 					h.hp = 0.25 * h.max_hp

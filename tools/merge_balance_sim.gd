@@ -47,7 +47,9 @@ func _init() -> void:
 	var source := "Merged by `tools/merge_balance_sim.gd` from %d parts of `tools/run_balance_sim.gd` (%s, Godot %s), using `data/balance.json`: %d seeds per policy (seeds %s), 30 floors each, %.1f s of simulation in total." % [
 		merged["parts"], ", ".join(merged["platforms"]), ", ".join(merged["godot"]), seed_list.size(),
 		Report.describe_seeds(seed_list), merged["elapsed"]]
-	Report.write_reports(results, source)
+	if Report.write_reports(results, source) != OK:
+		quit(1)
+		return
 	print("Merged %d parts: %d seeds x 2 policies" % [merged["parts"], seed_list.size()])
 	print(Report.summary(results))
 	quit(0)

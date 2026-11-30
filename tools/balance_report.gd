@@ -268,7 +268,8 @@ static func summary(results: Dictionary) -> String:
 
 
 ## `source` is the first line of the report, saying how the runs were made.
-static func write_reports(results: Dictionary, source: String) -> void:
+## Returns an error (and prints it) if a report file can't be written, for example when it's locked.
+static func write_reports(results: Dictionary, source: String) -> Error:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://reports"))
 	var md: Array[String] = []
 	md.append("# Balance simulation report")
@@ -284,7 +285,12 @@ static func write_reports(results: Dictionary, source: String) -> void:
 		md.append("## %s play" % policy.capitalize())
 		md.append("")
 		md.append(table(results[policy]))
-	var file := FileAccess.open(REPORT_MD, FileAccess.WRITE)
-	file.store_string("\n".join(md) + "\n")
-	var jf := FileAccess.open(REPORT_JSON, FileAccess.WRITE)
-	jf.store_string(JSON.stringify(results, " "))
+	var outputs := {REPORT_MD: "\n".join(md) + "\n", REPORT_JSON: JSON.stringify(results, " ")}
+	for path: String in outputs.keys():
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		if file == null:
+			var err := FileAccess.get_open_error()
+			printerr("Could not write %s: %s" % [path, error_string(err)])
+			return err
+		file.store_string(outputs[path])
+	return OK

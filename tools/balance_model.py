@@ -73,6 +73,9 @@ UNARMED_GEAR = [  # (name, first floor, cooldown points, flat bonus per hit); Ma
     ("Steel Cestus", 16, 2, 3), ("Titanium Knuckles", 21, 2, 3), ("Shock Knuckles", 26, 2, 4)]
 
 RECRUIT_FLOORS = [1, 2, 3, 4]  # one recruit found on each of floors 1-4 (decided 2026-11-29, Q-27)
+# The player picks each recruit's class. The simulation assumes one of each, starting with the Soldier.
+SIM_CLASS_ORDER = ["Soldier", "Doctor", "Assassin", "Occultist", "Martial Artist"]
+DOCTOR_JOINS_FLOOR = ([1] + RECRUIT_FLOORS)[SIM_CLASS_ORDER.index("Doctor")]
 
 def party_size(f):           # party size after that floor's recruit has joined
     return min(5, 1 + sum(1 for r in RECRUIT_FLOORS if r <= f))
@@ -103,6 +106,12 @@ SAFE_ROOM_EVERY_FIGHTS = 2                        # about one safe room per 2 fi
 FOOD_BUDGET_PER_MEMBER = 95     # satiety placed per member per floor-hour: 5% less than a member burns (crafting makes up the rest, Q-44)
 SNACK_BELOW = 50                # careful players eat a 10-satiety snack below this, if the next two rests' meals are covered
 REST_WHEN = {"hp_below": 0.40, "resource_below": 0.25}   # careful players rest at a safe room below these, or when Tired or someone is down
+SNACK_SATIETY = 10              # the careful players' snack, per member
+SHORT_REST_FATIGUE = 25         # a short rest (not enough food) only brings fatigue down to this
+DEFIB_OUT_OF_COMBAT_COST = 30   # Faith for Defibrillate out of combat (half the in-combat cost)
+SIM_EST_FIGHT_S = 35            # the simulation's walking time per floor = floor minutes minus this per fight
+SIM_FIGHT_BUDGET_T3 = {"regular": 1.0, "elite": 1.5, "wanderer": 0.6}   # tier-3 equivalents per alive member
+WIPE_RETRIES = 2                # after a wipe the party reloads and replays the fight up to this many times
 FOOD_SOURCES = {"kills": 0.4, "placed": 0.4, "grass": 0.2}
 FOODS = [(1, 1), (2, 3), (3, 6), (4, 9), (5, 12), (6, 15), (7, 18), (8, 21), (9, 24), (10, 27)]  # (weight, first floor)
 HEAL_POTIONS_PER_MEMBER = 1     # per floor, of the best potion tier found 2 floors after it starts dropping
@@ -202,7 +211,7 @@ def floor_row(f):
     faith_for_fight = pool + regen_per_s * REGULAR_FIGHT_S
     casts = min(REGULAR_FIGHT_S / CURE_CD_S, faith_for_fight / 10)  # Cure: 10 Faith
     incoming = REGULAR_ATTRITION * avg_member_hp * p
-    doctor_cover = min(1.0, casts * cure_hp / incoming) if f >= 9 else 0.0   # Doctor assumed recruited by floor 9
+    doctor_cover = min(1.0, casts * cure_hp / incoming) if f >= DOCTOR_JOINS_FLOOR else 0.0
     party_hp = avg_member_hp * p
     return {
         "floor": f, "level": L, "party": p, "prof": prof(L), "key_mod": km, "weapon_die": die,
@@ -236,7 +245,7 @@ def main():
     out.append("| Floor | T3 AC | T3 atk | T3 HP | Armor cut | T3 dmg (net) | T3 dmg (raw) | T3 XP (split) | Doctor covers |")
     out.append("|---|---|---|---|---|---|---|---|---|")
     for r in rows:
-        cover = f"{int(r['doctor_cover']*100)}%" if r['floor'] >= 9 else "n/a"
+        cover = f"{int(r['doctor_cover']*100)}%" if r['floor'] >= DOCTOR_JOINS_FLOOR else "n/a"
         out.append(f"| {r['floor']} | {r['t3_ac']} | +{r['t3_atk']} | {r['t3_hp']} | {int(r['armor_reduction']*100)}% | {r['t3_dmg_net']} | {r['t3_dmg_raw']} | {round(r['xp_t3'])} | {cover} |")
     out.append("")
     out.append("| Boss floor | Party | Boss HP | Boss damage per second (raw) |")

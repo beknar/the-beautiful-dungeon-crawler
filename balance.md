@@ -179,12 +179,12 @@ Source: `reports/balance_sim.md`, 10 seeds per play style, 30 floors each. **Car
 
 | Survival target | Careful | Careless |
 |---|---|---|
-| Rest every 4–6 fights | **5.2 fights per rest** (5.6–6.0 from floor 9), mostly from fatigue | 4.3 |
-| Food tight but survivable | Satiety ends each floor around **58** (lowest about 46). Hungry 15–20% of the time, **never Starving** | Hungry 36% and **Starving 22%** of the time, mostly on floors 1–12 |
-| Floor time about 60 / 90 minutes | 53–57 min regular floors, 83–91 min boss floors | 54–65 / 85–92 min |
-| Caster use 40–60% of pool per regular fight | Occultist 45–65% on regular floors from floor 11 (up to 84% on boss floors, 85–130% on floors 1–8). Doctor 13–43% | Similar |
+| Rest every 4–6 fights | **5.3 fights per rest** (5.5–6.0 from floor 9), mostly from fatigue | 3.7, mostly because members fall |
+| Food tight but survivable | Satiety ends each floor around **55–62** from floor 11 (lowest about 46). Hungry 13–19% of the time from floor 10, **never Starving** | Hungry 14% and **Starving 3%** of the time, mostly on floors 1–4 and 27–30 |
+| Floor time about 60 / 90 minutes | 53–57 min on regular floors from floor 9 (61–71 on floors 1–8), 83–92 min on boss floors (114 on floor 5, from boss retries) | 54–85 / 85–106 min |
+| Caster use 40–60% of pool per regular fight | Occultist 45–64% on regular floors from floor 11 (up to 83% on boss floors, 81–124% on floors 1–8). Doctor 12–58% from floor 9 | Similar |
 
-The survival rules work as intended. A careful party eats nearly everything it finds and spends some time Hungry. A careless party starves. The combat findings are in "What the numbers show" (Q-83 to Q-87).
+The survival rules work as intended. A careful party eats nearly everything it finds and spends some time Hungry. A careless party rests more often because members keep falling, and every rest is a meal, so it rarely starves. The combat findings are in "What the numbers show" (Q-83 to Q-87).
 
 ---
 
@@ -245,14 +245,14 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 
 | Floor | T3 AC | T3 atk | T3 HP | Armor cut | T3 dmg (net) | T3 dmg (raw) | T3 XP (split) | Doctor covers |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 12 | +5 | 100 | 28% | 1.9 | 2.7 | 4 | n/a |
-| 2 | 12 | +5 | 102 | 28% | 2.9 | 4.1 | 18 | n/a |
-| 3 | 12 | +5 | 104 | 28% | 3.8 | 5.4 | 40 | n/a |
-| 4 | 13 | +6 | 106 | 28% | 4.8 | 6.8 | 71 | n/a |
-| 5 | 14 | +7 | 121 | 30% | 5.8 | 8.3 | 111 | n/a |
-| 6 | 14 | +7 | 137 | 38% | 6.7 | 10.8 | 160 | n/a |
-| 7 | 15 | +8 | 140 | 38% | 7.7 | 12.3 | 218 | n/a |
-| 8 | 15 | +8 | 171 | 40% | 8.6 | 14.5 | 284 | n/a |
+| 1 | 12 | +5 | 100 | 28% | 1.9 | 2.7 | 4 | 100% |
+| 2 | 12 | +5 | 102 | 28% | 2.9 | 4.1 | 18 | 100% |
+| 3 | 12 | +5 | 104 | 28% | 3.8 | 5.4 | 40 | 72% |
+| 4 | 13 | +6 | 106 | 28% | 4.8 | 6.8 | 71 | 56% |
+| 5 | 14 | +7 | 121 | 30% | 5.8 | 8.3 | 111 | 60% |
+| 6 | 14 | +7 | 137 | 38% | 6.7 | 10.8 | 160 | 60% |
+| 7 | 15 | +8 | 140 | 38% | 7.7 | 12.3 | 218 | 60% |
+| 8 | 15 | +8 | 171 | 40% | 8.6 | 14.5 | 284 | 61% |
 | 9 | 16 | +8 | 188 | 40% | 9.6 | 16.1 | 360 | 65% |
 | 10 | 17 | +9 | 191 | 41% | 10.6 | 18.0 | 444 | 66% |
 | 11 | 17 | +9 | 195 | 41% | 11.5 | 19.6 | 538 | 67% |
@@ -318,15 +318,15 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 **Combat findings from the simulation** (`reports/balance_sim.md`):
 
 1. **Floors 1–5 are too hard (Q-83).** With careful play:
-   - The party wipes about 3 times on floor 1 (the Soldier starts alone, then fights alongside a Doctor who mostly heals) and 3.4 times on floor 5.
-   - Regular fights on floors 1–2 take 56–63 s and deal 74–83% of party HP.
-   - A member falls in 38–65% of elite fights on floors 4–8.
+   - The party wipes about 7 times on floor 1 (the Soldier starts alone, then fights alongside a Doctor who mostly heals) and 6.7 times on floor 5, counting replays that fail again.
+   - Regular fights on floors 1–2 take 53–63 s and deal 71–80% of party HP.
+   - A member falls in 28–77% of elite fights on floors 4–8.
    - **The floor-5 boss was never beaten** in either play style.
 
    The boss formula assumes a full party's on-level damage, but a fresh five-member party at level 5 deals much less. Recommendation: on floors 1–5, cut monster HP to about 70% and the floor-5 boss to about 60%, then re-run.
-2. **Ultimates make elite fights trivial from floor 9 (Q-84).** Elite fights drop to 4–18 s against a 45–60 s target, shorter than regular fights. Cooldowns (200–300 s) tick while exploring, so all five ultimates are ready for every elite. Recommendation: ultimate cooldowns tick only during combat, so each ultimate comes up about once every 2–3 elite fights.
-3. **Late-game party damage outgrows monster HP (Q-85).** Regular fights shrink from 26 s (floor 10) to 12 s (floor 30), and damage taken from 36% to 14% of party HP (targets: 30 s, 40–50%). The model's flat 1.5× ability uplift underestimates the late multi-target spells (Meteor Storm, Singularity, Purifying Light) and Ki bursts. Boss fights on floors 10–15 run 5–6 minutes, over the 4-minute target. Recommendation: a per-floor monster HP multiplier taken from the simulation (30 s ÷ the measured regular-fight length: about ×1.15 on floor 10, ×1.2 on 15, ×1.5 on 20, ×1.75 on 25, ×2.5 on 30), then re-run.
-4. **Careless play is too punishing (Q-86).** A member falls in 41% of regular fights (target 20–30%), with about 107 wipe-and-reloads per campaign, mostly on floors 1–12. A careless party loses every boss from floor 5 to 25. Fixing Q-83 and Q-85 should bring this into range.
+2. **Ultimates make elite fights trivial from floor 9 (Q-84).** Elite fights drop to 4–17 s against a 45–60 s target, shorter than regular fights. Cooldowns (200–300 s) tick while exploring, so all five ultimates are ready for every elite. Recommendation: ultimate cooldowns tick only during combat, so each ultimate comes up about once every 2–3 elite fights.
+3. **Late-game party damage outgrows monster HP (Q-85).** Regular fights shrink from 26 s (floor 10) to 12 s (floor 30), and damage taken from 35% to 13% of party HP (targets: 30 s, 40–50%). The model's flat 1.5× ability uplift underestimates the late multi-target spells (Meteor Storm, Singularity, Purifying Light) and Ki bursts. Boss fights on floors 10–15 run 5–6 minutes, over the 4-minute target. Recommendation: a per-floor monster HP multiplier taken from the simulation (30 s ÷ the measured regular-fight length: about ×1.15 on floor 10, ×1.2 on 15, ×1.5 on 20, ×1.75 on 25, ×2.5 on 30), then re-run.
+4. **Careless play is too punishing (Q-86).** A member falls in 47% of regular fights (target 20–30%), with about 183 wipes per campaign (counting failed replays), mostly on floors 1–12. A careless party loses every boss from floor 5 to 25, even after two replays. Fixing Q-83 and Q-85 should bring this into range.
 5. **Potions pile up late (Q-87).** Potion use falls from about 8 per floor (floors 3–8) to under 1 per floor after floor 21, while drops stay at 5 healing and 3 mana potions per floor. Recommendation: from floor 16, drop 1 healing potion per 2 members and keep the full supply on boss floors.
 
 **What the simulation simplifies.** Only the main abilities are modelled:
@@ -341,7 +341,8 @@ The only statuses modelled are stun, curse, damage over time and Wounded. Also:
 - Party level is set to the floor number.
 - Monsters attack from front, side or rear in the assumed 70/20/10 mix.
 - The party turns to face the largest group.
-- After a wipe the party reloads at full strength.
+- After a wipe the party reloads at full strength and replays the fight against new monsters, up to 2 times (`WIPE_RETRIES`). Only the winning attempt drops food. The per-fight figures describe first attempts. A boss still lost after the replays counts as beaten so the campaign can go on.
+- Time spent in fights isn't charged to hunger or fatigue. Walking time is set so a floor takes about 60 or 90 minutes in all.
 
 **Still open:** these numbers depend on systems not designed yet.
 - Crafting (Q-44). It's meant to cover the 5% food gap.

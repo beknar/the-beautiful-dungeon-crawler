@@ -75,6 +75,7 @@ class Monster:
 	var boss := false
 	var dps := 0.0
 	var aoe_cd := 6.0
+	var party_n := 5   # bosses: party members alive when the fight started (dps is already scaled to them)
 
 	func alive() -> bool:
 		return hp > 0.0
@@ -249,6 +250,13 @@ func _damage_monster(m: Monster, amount: float) -> void:
 		killed_t3 += float(ctx.data.tier(m.tier)["hp"]) if not m.boss else 0.0
 
 
+func _kill_monster(m: Monster) -> void:
+	if not m.alive():
+		return
+	m.hp = 0.0
+	killed_t3 += float(ctx.data.tier(m.tier)["hp"]) if not m.boss else 0.0
+
+
 func _weapon_hit(h: Hero, mult: float, use_mod: bool = true) -> float:
 	var roll := float(ctx.rng.randi_range(1, maxi(1, h.die)))
 	var mod := float(h.key_mod) if use_mod else 0.0
@@ -267,17 +275,18 @@ func _attack(h: Hero, target: Monster, mult: float = 1.0) -> void:
 	_damage_monster(target, dmg)
 
 
-func _spell(h: Hero, source_dmg: float, targets: int, roll: bool) -> void:
+## Returns the primary target if the spell hit it, else null.
+func _spell(h: Hero, source_dmg: float, targets: int, roll: bool) -> Monster:
 	var faced := _faced()
 	if faced.is_empty():
-		return
+		return null
 	faced.sort_custom(func(a, b): return a.hp < b.hp)
 	var primary: Monster = faced[0]
 	var base := source_dmg * _k()
 	if roll:
 		var r := _roll_hit(h.atk, primary.ac)
 		if r == 0:
-			return
+			return null
 		if r == 2:
 			base *= 2.0
 	_damage_monster(primary, base)
@@ -288,6 +297,7 @@ func _spell(h: Hero, source_dmg: float, targets: int, roll: bool) -> void:
 		if m != primary:
 			_damage_monster(m, base * 0.5)
 			n += 1
+	return primary
 
 
 func _lowest_faced() -> Monster:
@@ -402,7 +412,7 @@ func _act_assassin(h: Hero) -> void:
 	if _ult_ready(h):   # Execution
 		var threshold := 0.35 if ctx.level >= 28 else 0.25
 		if not target.boss and target.hp <= threshold * target.max_hp:
-			_damage_monster(target, target.hp + 1.0)
+			_kill_monster(target)   # Execution kills outright; Starving's damage cut doesn't apply
 		else:
 			_damage_monster(target, _weapon_hit(h, 5.0 if ctx.level >= 18 else 4.0) * 2.0)
 		h.ult_cd = ULT_CD["Assassin"]
@@ -574,10 +584,9 @@ func _act_doctor(h: Hero) -> void:
 		return
 	if h.abil.get("dart", 0.0) <= 0.0 and h.res >= 10.0 + (0.4 * h.pool_max if ctx.careful else 0.0):
 		_spend(h, 10.0)
-		_spell(h, 15.0, 1, true)
-		var target := _lowest_faced()
-		if target != null:
-			target.stun = maxf(target.stun, 1.0 if _rank() >= 4 else 0.0)
+		var target := _spell(h, 15.0, 1, true)
+		if target != null and target.alive() and _rank() >= 4:   # the stun needs a hit on a living target
+			target.stun = maxf(target.stun, 1.0)
 		h.abil["dart"] = 8.0
 		h.cd = _action_cd(h, 2.0)
 		return
@@ -639,7 +648,7 @@ func _monsters_act() -> void:
 				m.aoe_cd = 6.0
 				var alive := _alive_heroes()
 				for x in alive:
-					_hit_hero(x, 0.5 * m.dps * 6.0 / 5.0, false, true)
+					_hit_hero(x, 0.5 * m.dps * 6.0 / maxi(1, m.party_n), false, true)
 		if m.cd > 0.0:
 			continue
 		m.cd = m.attack_cd

@@ -112,6 +112,49 @@ func test_wounded_halves_healing() -> void:   # Q-81
 	assert_almost_eq(soldier.hp, 40.0, 0.001)
 
 
+func _monster(hp: float, max_hp: float) -> CombatSim.Monster:
+	var m := CombatSim.Monster.new()
+	m.tier = 3
+	m.max_hp = max_hp
+	m.hp = hp
+	m.dir = 0
+	return m
+
+
+func test_execution_kills_even_when_starving() -> void:   # Assassin ultimate; Starving -15% damage
+	var assassin := _hero("Assassin", "front")
+	assassin.ult_cd = 0.0
+	var sim := _sim_with([assassin])
+	sim.ctx.kind = "elite"
+	sim.ctx.dmg_mult = 0.85
+	var target := _monster(100.0, 500.0)   # 20%, under the 25% threshold
+	sim.monsters = [target]
+	sim._act_assassin(assassin)
+	assert_false(target.alive())
+
+
+func test_boss_area_attack_is_half_the_budget_for_any_party_size() -> void:   # balance.md §4
+	var a := _hero("Soldier", "front")
+	var b := _hero("Doctor", "back")
+	a.armor = 0.0
+	b.armor = 0.0
+	a.max_hp = 1000.0
+	a.hp = 1000.0
+	b.max_hp = 1000.0
+	b.hp = 1000.0
+	var sim := _sim_with([a, b])
+	var boss := _monster(5000.0, 5000.0)
+	boss.boss = true
+	boss.dps = 50.0
+	boss.party_n = 2
+	boss.aoe_cd = 0.05
+	boss.cd = 100.0   # no basic attack this tick
+	sim.monsters = [boss]
+	sim._monsters_act()
+	# Half of 50 dps over the 6 s cycle = 150 in total, split over 2 heroes, +-25% random spread.
+	assert_between(sim.gross, 150.0 * 0.75, 150.0 * 1.25)
+
+
 func test_campaign_is_deterministic() -> void:   # NFR-DET-01
 	var a := CampaignSim.new(data, 42, true)
 	var b := CampaignSim.new(data, 42, true)

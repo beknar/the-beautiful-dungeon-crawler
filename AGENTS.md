@@ -16,7 +16,7 @@ Instructions for AI coding agents working in this repository. Read this file bef
 | `game-design-doc.md` | How the game plays, including every rules table, item list, floor list and the UI layout |
 | `bestiary.md` | Monster roster, per-act assignments and bosses |
 | `class-abilities.md` | Class abilities, special moves, tome spells and boss rewards, mapped from claude-ue5 |
-| `balance.md` | Base numbers: time, hit and damage, hero and monster stats, fight targets. **Generated:** edit the constants in `tools/balance_model.py`, then run `python -I tools/balance_model.py --json`, which also rewrites `data/balance.json`. Never hand-edit the tables or the JSON |
+| `balance.md` | Base numbers: time, hit and damage, hero and monster stats, fight targets. **Generated:** edit the constants in `tools/balance_model.py`, then run `python -I tools/balance_model.py --json`. It rewrites `data/balance.json` and prints the tables, which you paste over the "Tables" section of `balance.md`. Never edit the tables or the JSON by hand |
 | `TBDC-modern-SPEC.txt` | The user's original spec. Edit it only when the user asks |
 | `README.md` | Overview for people |
 
@@ -66,7 +66,7 @@ Godot 4.7.2 is installed in `%LOCALAPPDATA%\Programs\Godot\4.7.2\`. The user env
 & $env:GODOT --path . -e                  # open the editor (needed for godot-ai)
 & $env:GODOT --headless --path . --import # re-import after adding scripts with class_name
 & $env:GODOT --headless --path . -s addons/gut/gut_cmdln.gd '-gdir=res://tests' -gexit   # run all tests
-python -I tools/balance_model.py --json   # regenerate balance.md tables and data/balance.json
+python -I tools/balance_model.py --json   # rewrite data/balance.json and print the balance.md tables
 & $env:GODOT --headless --path . -s res://tools/run_balance_sim.gd '--' '--seeds=10'      # balance simulation (~2 min)
 & $env:GODOT --headless --path . --export-release "Windows Desktop" build/windows/tbdc.exe
 & $env:GODOT --headless --path . --export-release "Web" build/web/index.html
