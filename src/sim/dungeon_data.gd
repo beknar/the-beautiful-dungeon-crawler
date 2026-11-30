@@ -36,8 +36,20 @@ func c(key: String) -> Variant:
 
 
 func floor_name(floor_num: int) -> String:   # GDD §10.2
-	var names: Array = constants["FLOOR_NAMES"]
-	return String(names[clampi(floor_num, 1, names.size()) - 1])
+	return String(_per_floor("FLOOR_NAMES", floor_num))
+
+
+## The floor's goal (GDD §10.2), for example "Find the stairs down".
+func floor_goal(floor_num: int) -> String:
+	return String(_per_floor("FLOOR_GOALS", floor_num))
+
+
+func _per_floor(key: String, floor_num: int) -> Variant:
+	var list: Array = constants[key]
+	if floor_num < 1 or floor_num > list.size():
+		push_error("DungeonData: no floor %d in %s" % [floor_num, key])
+		floor_num = clampi(floor_num, 1, list.size())
+	return list[floor_num - 1]
 
 
 func is_boss_floor(floor_num: int) -> bool:   # DGN-02

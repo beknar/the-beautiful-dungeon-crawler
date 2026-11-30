@@ -24,6 +24,8 @@ var _tags: Label
 var _last_hp := -1.0
 var _flash := 0.0
 var _is_selected := false
+var _style_state := ""
+var _styles: Dictionary[String, StyleBoxFlat] = {}   # built once: normal, selected, flash
 
 
 func _init(p_index: int, p_hero: CombatSim.Hero) -> void:
@@ -122,7 +124,7 @@ func refresh(dt: float) -> void:
 	_last_hp = hero.hp
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - dt)
-		_style()
+	_style()
 	modulate = Color(1, 1, 1, 0.55) if hero.down else Color.WHITE
 
 
@@ -137,13 +139,13 @@ func _resource_name() -> String:   # CLS-03; short forms fit the card's narrow c
 	return "STA"
 
 
+## Applies the border for the current state; does nothing unless the state changed.
 func _style() -> void:
-	var border := HudTheme.BORDER
-	var w := 1
-	if _flash > 0.0:
-		border = HudTheme.DAMAGE_FLASH
-		w = 2
-	elif _is_selected:
-		border = HudTheme.ACCENT
-		w = 2
-	add_theme_stylebox_override("panel", HudTheme.box(HudTheme.PANEL, border, HudTheme.PANEL_RADIUS, w))
+	if _styles.is_empty():
+		_styles["normal"] = HudTheme.box(HudTheme.PANEL, HudTheme.BORDER, HudTheme.PANEL_RADIUS, 1)
+		_styles["selected"] = HudTheme.box(HudTheme.PANEL, HudTheme.ACCENT, HudTheme.PANEL_RADIUS, 2)
+		_styles["flash"] = HudTheme.box(HudTheme.PANEL, HudTheme.DAMAGE_FLASH, HudTheme.PANEL_RADIUS, 2)
+	var state := "flash" if _flash > 0.0 else ("selected" if _is_selected else "normal")
+	if state != _style_state:
+		_style_state = state
+		add_theme_stylebox_override("panel", _styles[state])

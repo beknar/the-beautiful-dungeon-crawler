@@ -16,6 +16,7 @@ var start_facing := 0
 var stairs_down := Vector2i(-1, -1)
 var rooms: Array[Rect2i] = []
 var spawns: Array[Dictionary] = []   # {monster: id in monsters.json, pos: Vector2i}
+var revision := 0                    # bumped on every tile change (a door opening), for views to notice
 
 
 func _init(w: int = 1, h: int = 1) -> void:
@@ -56,6 +57,7 @@ func get_tile(p: Vector2i) -> int:
 func set_tile(p: Vector2i, t: int) -> void:
 	if in_bounds(p):
 		tiles[p.y * width + p.x] = t
+		revision += 1
 
 
 static func tile_blocks_move(t: int) -> bool:   # MOV-05, GDD §10.3

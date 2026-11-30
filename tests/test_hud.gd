@@ -53,7 +53,10 @@ func test_message_log_keeps_history() -> void:   # UI-04
 	assert_string_contains(text, "event 0", "older events stay for scrolling back")
 	assert_string_contains(text, "event 24")
 	assert_true(screen.message_log.scroll_following, "new events scroll into view")
+	await get_tree().process_frame
 	assert_almost_eq(screen.message_log.get_parent().size.x, 480.0, 0.5)
+	var line_h := ThemeDB.fallback_font.get_height(MainScreen.LOG_FONT)
+	assert_gte(screen.message_log.size.y, line_h * MainScreen.LOG_LINES, "ten whole lines fit")
 
 
 func test_move_pad_has_six_buttons_that_move() -> void:   # UI-05
@@ -66,7 +69,10 @@ func test_move_pad_has_six_buttons_that_move() -> void:   # UI-05
 
 
 func test_minimap_opens_the_full_map() -> void:   # UI-08
+	await get_tree().process_frame   # let the containers lay out before measuring
 	assert_eq(screen.minimap.size, Vector2(308, 242))
+	var panel: Control = screen.get_node("MapPanel")
+	assert_almost_eq(screen.minimap.global_position.x - panel.global_position.x, 16.0, 0.5, "16 px padding")
 	assert_false(screen.full_map.visible)
 	screen.minimap.clicked.emit()
 	assert_true(screen.full_map.visible)
@@ -87,3 +93,26 @@ func test_card_numbers_follow_the_hero() -> void:   # UI-06 basics: HP and resou
 	screen.cards[0].refresh(0.1)
 	assert_string_contains(screen.cards[0]._hp_text.text, "7/")
 	assert_true(screen.cards[0]._flash > 0.0, "damage flashes the card (UI-07)")
+
+
+func test_every_floor_has_a_name_and_goal() -> void:   # GDD §10.2
+	var d := screen.world.dungeon
+	assert_eq((d.c("FLOOR_NAMES") as Array).size(), 30)
+	assert_eq((d.c("FLOOR_GOALS") as Array).size(), 30)
+	assert_eq(d.floor_name(30), "Cyberspace Boss Level")
+	assert_eq(d.floor_goal(5), "Fight the boss")
+	assert_eq(d.floor_goal(27), "Find the exit to meatspace")
+	assert_has(screen.world.messages, "Sewer Level 1. Find the stairs down.")
+
+
+func test_message_log_keeps_a_bounded_scrollback() -> void:   # UI-04
+	for i in MainScreen.LOG_SCROLLBACK + 50:
+		screen.world.add_message("line %d" % i)
+	screen._refresh(0.0)
+	assert_lte(screen.message_log.get_paragraph_count(), MainScreen.LOG_SCROLLBACK)
+	assert_string_contains(screen.message_log.get_parsed_text(), "line %d" % (MainScreen.LOG_SCROLLBACK + 49))
+
+
+func test_full_map_title_sits_above_the_map() -> void:
+	screen.full_map.update_layout()
+	assert_gte(screen.full_map._origin.y, MapCanvas.TITLE_H)

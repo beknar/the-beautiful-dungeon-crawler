@@ -8,16 +8,17 @@ extends Control
 ## inventory. Quests and inventory are placeholders until the Vertical Slice.
 
 const PAD := 16.0
-const VIEW_RECT := Rect2(16, 16, 1052, 642)               # UI-02
-const PARTY_RECT := Rect2(16, 674, 1052, 210)             # 5 cards, 210 px tall
-const RIGHT_X := 1084.0                                   # 16 + 1052 + 16
-const RIGHT_W := 340.0
-const MAP_PANEL_RECT := Rect2(1084, 16, 340, 296)         # header + 308 × 242 minimap
-const MINIMAP_SIZE := Vector2(308, 242)
-const QUEST_RECT := Rect2(1084, 328, 340, 250)
-const INVENTORY_RECT := Rect2(1084, 594, 340, 290)
+const VIEW_RECT := Rect2(PAD, PAD, 1052, 642)                                 # UI-02
+const PARTY_RECT := Rect2(PAD, VIEW_RECT.end.y + PAD, 1052, 210)              # 5 cards, 210 px tall
+const RIGHT := Rect2(VIEW_RECT.end.x + PAD, PAD, 340, 900 - PAD * 2)          # the right column
+const MAP_PANEL_RECT := Rect2(RIGHT.position, Vector2(RIGHT.size.x, 296))      # header + 308 × 242 minimap
+const MINIMAP_SIZE := Vector2(308, 242)                                       # 340 − 2 × 16 padding
+const QUEST_RECT := Rect2(RIGHT.position.x, MAP_PANEL_RECT.end.y + PAD, RIGHT.size.x, 250)
+const INVENTORY_RECT := Rect2(RIGHT.position.x, QUEST_RECT.end.y + PAD, RIGHT.size.x, RIGHT.end.y - QUEST_RECT.end.y - PAD)
 const LOG_WIDTH := 480.0
-const LOG_LINES := 10                                     # UI-04
+const LOG_LINES := 10                                                         # UI-04
+const LOG_FONT := 13
+const LOG_SCROLLBACK := 500                                                   # lines kept for scrolling back
 
 ## Campaign seed for floor generation (DGN-03). -1 picks a new one; `-- --seed=N` on the command
 ## line overrides it. The seed in use is written to the log so any run can be replayed (NFR-DET-01).
@@ -44,7 +45,7 @@ func _ready() -> void:
 	world = WorldSim.create(1, seed_value, dungeon, balance)
 	world.add_message("Campaign seed %d." % seed_value)
 	print("Campaign seed %d" % seed_value)
-	world.add_message("%s. Find the stairs down." % dungeon.floor_name(1))
+	world.add_message("%s. %s." % [dungeon.floor_name(1), dungeon.floor_goal(1)])
 	var bg := ColorRect.new()
 	bg.color = HudTheme.BACKGROUND
 	bg.size = Vector2(1440, 900)
@@ -111,7 +112,7 @@ func _build_view() -> void:
 	frame.position = VIEW_RECT.position
 	frame.size = VIEW_RECT.size
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var s := HudTheme.box(Color(0, 0, 0, 0), HudTheme.BORDER_STRONG, HudTheme.PANEL_RADIUS)
+	var s := HudTheme.box(Color(0, 0, 0, 0), HudTheme.BORDER_STRONG, 0)   # square, like the view under it
 	frame.add_theme_stylebox_override("panel", s)
 	add_child(frame)
 
@@ -126,18 +127,21 @@ func _build_overlays() -> void:
 	pill.add_child(compass)
 	pill.custom_minimum_size = Vector2(280, 0)
 	pill.position = Vector2(VIEW_RECT.position.x + (VIEW_RECT.size.x - 280) / 2.0, VIEW_RECT.position.y + 12)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE   # clicks go through to the view
 	add_child(pill)
 	# Message log, bottom left of the view, 480 px wide (UI-04).
 	var log_panel := PanelContainer.new()
 	log_panel.name = "MessageLog"
 	log_panel.add_theme_stylebox_override("panel", HudTheme.box(Color(HudTheme.PANEL, 0.85)))
-	var log_h := LOG_LINES * 17.0 + 16.0
+	log_panel.mouse_filter = Control.MOUSE_FILTER_PASS   # the label inside scrolls with the wheel
+	var line_h := ThemeDB.fallback_font.get_height(LOG_FONT)
+	var log_h := ceilf(LOG_LINES * line_h) + 12.0 + 4.0   # 10 full lines + stylebox margins + slack
 	log_panel.position = Vector2(VIEW_RECT.position.x + PAD, VIEW_RECT.end.y - PAD - log_h)
 	log_panel.size = Vector2(LOG_WIDTH, log_h)
 	message_log = RichTextLabel.new()
 	message_log.scroll_active = true
 	message_log.scroll_following = true
-	message_log.add_theme_font_size_override("normal_font_size", 13)
+	message_log.add_theme_font_size_override("normal_font_size", LOG_FONT)
 	message_log.add_theme_color_override("default_color", HudTheme.TEXT)
 	message_log.custom_minimum_size = Vector2(LOG_WIDTH - 20, log_h - 12)
 	log_panel.add_child(message_log)
@@ -165,7 +169,7 @@ func _build_party_bar() -> void:
 
 
 func _build_right_column() -> void:
-	var map_panel := HudTheme.panel("MapPanel", MAP_PANEL_RECT)
+	var map_panel := HudTheme.panel("MapPanel", MAP_PANEL_RECT, int(PAD))
 	add_child(map_panel)
 	var v := VBoxContainer.new()
 	map_panel.add_child(v)
@@ -188,7 +192,7 @@ func _build_right_column() -> void:
 
 
 func _placeholder(node_name: String, rect: Rect2, title: String, body: String) -> PanelContainer:
-	var p := HudTheme.panel(node_name, rect)
+	var p := HudTheme.panel(node_name, rect, int(PAD))
 	var v := VBoxContainer.new()
 	p.add_child(v)
 	v.add_child(HudTheme.label(title, 14, HudTheme.ACCENT))
@@ -220,5 +224,7 @@ func _refresh(delta: float) -> void:
 			message_log.newline()
 		message_log.add_text(world.messages[_shown_messages])
 		_shown_messages += 1
+	while message_log.get_paragraph_count() > LOG_SCROLLBACK:
+		message_log.remove_paragraph(0)
 	for c in cards:
 		c.refresh(delta)

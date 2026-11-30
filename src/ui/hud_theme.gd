@@ -36,12 +36,15 @@ static func box(bg: Color, border: Color = BORDER, radius: int = PANEL_RADIUS, b
 	return s
 
 
-static func panel(node_name: String, rect: Rect2) -> PanelContainer:
+static func panel(node_name: String, rect: Rect2, margin: int = 8) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.name = node_name
 	p.position = rect.position
 	p.size = rect.size
-	p.add_theme_stylebox_override("panel", box(PANEL))
+	var s := box(PANEL, BORDER, PANEL_RADIUS, 1, margin)
+	s.content_margin_top = 10
+	s.content_margin_bottom = 10
+	p.add_theme_stylebox_override("panel", s)
 	return p
 
 
