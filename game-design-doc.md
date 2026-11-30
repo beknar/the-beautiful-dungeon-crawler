@@ -71,7 +71,7 @@ When a design decision is in doubt, pick the option that serves these pillars be
 | Strafing | Yes |
 | Step duration | 0.25 s animation |
 | Tile size | 5 ft |
-| View distance | 5 tiles (lit and visible). The mockup's first-person view shows a corridor 10 tiles deep (Q-04). *Proposed:* draw geometry up to 10 tiles but light and reveal only up to the light radius (default 5) |
+| View distance | 5 tiles (lit and visible). Walls and corridors are drawn up to 10 tiles deep, as in the mockup, and fade into darkness beyond the light radius (default 5). Monsters and auto-map reveal stop at the light radius (Q-04) |
 | Light sources | Torches, spells, items. Light radius limits what can be seen |
 | Map | Auto-map fills in as tiles are explored. Backtracking is free |
 | Wandering monsters | A fixed number per floor (count TBD, Q-36), separate from monsters guarding rooms |
@@ -150,7 +150,7 @@ Combat happens in the same first-person view, without switching to a separate ba
   - **Guarding** takes hits aimed at the back row, from any direction.
   - A monster's AI picks among the members it can hit. The default is random, but data can make a monster prefer, for example, the lowest HP or casters.
   - Turning the party to face a flanker puts it in front of the front row again. The Assassin's **Shadowstep** hits a side or rear monster without turning.
-- The party turns or strafes to face a threat. Only the faced direction can be targeted by melee *(proposed: ranged attacks and spells also target only the faced direction)*.
+- The party turns or strafes to face a threat. Melee, ranged attacks and spells all target only the faced direction. Area effects (around the party, or party-wide) are the only exceptions (Q-38).
 - An encounter has at most **10 enemies**, and none can be more than **1 level above** the party's level.
 
 ### 8.2 Actions
@@ -678,7 +678,7 @@ Title, character sheet, full map, shop, rest/camp, game over. Also needed *(prop
 | Select party member | 1–5 | D-pad up / down |
 | Open full map | M | Back |
 | Menu | Esc | Start |
-| **Pause** *(proposed)* | P | Y |
+| **Pause** (Q-29) | P | Y |
 | Combat actions *(proposed)* | F1–F8, or a radial menu on the selected character | RB plus face buttons |
 
 All keys must be rebindable. **Touch controls** for Android and mobile web are not designed yet. The on-screen movement pad covers movement, and the rest is open (Q-29).
@@ -702,6 +702,7 @@ All keys must be rebindable. **Touch controls** for Android and mobile web are n
 |---|---|
 | Engine | **Godot 4.7** (latest stable 4.7.2, released 18 Aug 2026). The standard (non-.NET) build is used |
 | Language | **GDScript**. Using C# would put Web export at risk, so C# is not used (Q-55) |
+| Renderer | **Compatibility** (OpenGL 3.3, WebGL 2 on the Web) on PC, Web and Android, so every platform looks the same. Web can only use this renderer (Q-57) |
 | AI tooling | **godot-ai** MCP server ([hi-godot/godot-ai](https://github.com/hi-godot/godot-ai)): MIT license, Godot 4.7+, an editor addon. It edits scenes, nodes, scripts and signals, runs the game with input and screenshots, and runs tests. Setup is in `AGENTS.md` |
 | Tests | GUT (Godot Unit Test), run headless *(proposed)* |
 | Save system | Save anywhere |

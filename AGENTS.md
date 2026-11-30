@@ -41,7 +41,7 @@ Rules for the docs:
 | Language | **GDScript only** (Q-55), with static typing (`var hp: int`, typed function signatures) |
 | Agent tooling | **godot-ai** MCP server ([hi-godot/godot-ai](https://github.com/hi-godot/godot-ai)), an editor addon in `addons/godot_ai/` |
 | Tests | GUT 9.7.1, in `addons/gut/`, with tests in `tests/` |
-| Targets | Windows Desktop, Web, Android export presets. The renderer per platform is still open (Q-57) |
+| Targets | Windows Desktop, Web, Android export presets, all on the **Compatibility** renderer (Q-57). Don't use Forward+- or Mobile-only features |
 
 ### Layout
 
@@ -108,7 +108,9 @@ powershell -File tools/distributed_sim.ps1 -Tool grid -Seeds 40 -Hp 0.9,1,1.1 -D
 
 ### godot-ai MCP setup
 
-Done: the addon (v4.4.2) is in `addons/godot_ai/`, enabled in `project.godot`, and telemetry is off. **Still to do, once, by hand:** open the editor (`& $env:GODOT --path . -e`, or the non-console `Godot_v4.7.2-stable_win64.exe` in the same folder). In the **Godot AI** dock, click **Configure** next to Claude Code, then restart Claude Code and approve the server. The plugin builds a version-pinned launch command, so don't hand-write the MCP entry. The plugin adds an autoload (`_mcp_game_helper`) to `project.godot`. Keep it out of release exports. The editor must be open for the MCP tools to work.
+Done: the addon (v4.4.2) is in `addons/godot_ai/`, enabled in `project.godot`, telemetry is off, and Claude Code is configured (2026-11-30). On a new machine: open the editor (`& $env:GODOT --path . -e`, or the non-console `Godot_v4.7.2-stable_win64.exe` in the same folder), click **Configure** next to Claude Code in the **Godot AI** dock, then restart Claude Code and approve the server. Configure can report "probe timed out" while `uvx` downloads the server the first time; check with the `session_manage` tool before retrying. The plugin builds a version-pinned launch command, so don't hand-write the MCP entry.
+
+Open this project with `--path . -e` or **Import** in the Project Manager. Never use **Create New Project** on this folder: its template overwrites `.gitignore` (which hides `tools/sim_hosts.json`), `.gitattributes` (the LFS rules) and `project.godot`. The plugin adds an autoload (`_mcp_game_helper`) to `project.godot`. Keep it out of release exports. The editor must be open for the MCP tools to work.
 
 ## Architecture principles
 
@@ -123,7 +125,7 @@ Done: the addon (v4.4.2) is in `addons/godot_ai/`, enabled in `project.godot`, a
 
 These come up constantly. Details are in the GDD.
 
-- Grid: 1 tile = 5 ft. 90° turns, strafing allowed, 0.25 s per step. View/light distance 5 tiles.
+- Grid: 1 tile = 5 ft. 90° turns, strafing allowed, 0.25 s per step. View/light distance 5 tiles; walls drawn up to 10 tiles deep, fading to dark (Q-04). Attacks and spells target only the faced direction, except area effects (Q-38). Pause is P / gamepad Y.
 - Floors: 30 floors. **Boss floors (5, 10, 15, 20, 25, 30) are 100 × 100. All other floors are 60 × 60.**
 - Party: 5 members (start with 1), front and back rows, keys **1–5**, level cap 30, XP to the next level = 100 × L² (Q-31).
 - Hit: `d20 + attack bonus + status > AC`. Damage: `weapon die + STR mod` (melee) or `+ DEX mod` (ranged). Crit 5% plus modifiers.

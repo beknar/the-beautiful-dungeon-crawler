@@ -27,6 +27,7 @@
 | PRD-04 | The base game is free. Paid DLC is supported, but no DLC content is required for Release (Q-30). | Must | R | Spec |
 | PRD-05 | A typical floor takes about 1 hour, and a boss floor about 90 minutes (Q-58). Full completion takes 24–30 hours (Q-10). | Should | B | Spec |
 | PRD-06 | The main quest can be finished without buying any DLC. | Must | R | Prop. |
+| PRD-07 | Every platform uses Godot's Compatibility renderer (Q-57). | Must | P | Prop. |
 
 ## 3. Functional Requirements
 
@@ -39,7 +40,7 @@
 | MOV-03 | The party can strafe left and right without changing facing. | Must | P | Spec |
 | MOV-04 | Each step and turn plays a 0.25 s animation, and input during it is buffered or ignored, never lost mid-tile. | Must | P | Spec |
 | MOV-05 | The party can't move into tiles that block movement (walls, closed doors). The attempt gives feedback (a sound or a log message). | Must | P | Spec |
-| MOV-06 | What the party can see is limited by view distance (default 5 tiles) and light radius. Geometry may render up to 10 tiles deep (Q-04). | Must | P | Spec |
+| MOV-06 | What the party can see is limited by view distance (default 5 tiles) and light radius. Walls and corridors render up to 10 tiles deep and fade into darkness beyond the light radius; monsters and auto-map reveal stop at it (Q-04). | Must | P | Spec |
 | MOV-07 | Torches, spells and items act as light sources that set the light radius. Torches are used up over time. | Must | VS | Spec |
 | MOV-08 | The auto-map records every tile the party has seen, along with doors, stairs, quest markers and the party's position and facing. | Must | P | Spec |
 | MOV-09 | Backtracking is free, both within a floor and to earlier floors, and floor state persists (Q-40). | Must | A | Spec |
@@ -94,7 +95,7 @@
 | CMB-01 | Combat happens in the first-person exploration view with no scene change. | Must | P | Spec |
 | CMB-02 | Combat starts when a monster sees the party, a scripted boss encounter fires, a negotiation or parley fails, or the party bumps into or attacks a monster. | Must | P | Spec |
 | CMB-03 | Monsters can engage the party from the front, sides or back, including all four at once. They can never attack from a diagonal tile. | Must | P | Spec |
-| CMB-04 | The party must turn or strafe to face a monster before attacking it (Q-38). | Must | P | Spec |
+| CMB-04 | The party must turn or strafe to face a monster before attacking it. This applies to melee, ranged attacks and spells; only area effects reach other directions (Q-38). | Must | P | Spec |
 | CMB-05 | Characters can choose Attack, Cast, Use Item, Defend, Swap Row, Flee, Special Move and Ultimate Move. | Must | VS | Spec |
 | CMB-06 | Hit rule: `d20 + attack bonus + status modifiers > target AC` (AC source in Q-43). | Must | P | Spec |
 | CMB-07 | Melee damage is `weapon die + STR mod` and ranged damage is `weapon die + DEX mod` (die interpretation in Q-12), plus the rarity bonus. All hero damage (weapons, spells, Ki attacks, abilities, but not heals) is then multiplied by 1 + 2% per level above 1. | Must | P | Spec |
@@ -216,7 +217,7 @@
 |---|---|---|---|---|
 | CTL-01 | Keyboard and gamepad bindings follow GDD §15. | Must | P | Spec |
 | CTL-02 | Number keys 1–5 select party members, left to right. | Must | P | Spec |
-| CTL-03 | Pause has its own binding on keyboard and gamepad (Q-29). | Must | P | Prop. |
+| CTL-03 | Pause has its own binding: P on keyboard, Y on gamepad (Q-29). | Must | P | Prop. |
 | CTL-04 | Every combat action can be reached from keyboard, gamepad and mouse or touch. | Must | VS | Prop. |
 | CTL-05 | Android and mobile web have touch controls for movement, combat, inventory and menus (Q-29). | Must | A | Prop. |
 | CTL-06 | All bindings can be rebound. | Must | B | Spec |
@@ -262,7 +263,7 @@
 | Q-01 | Engine | Which engine to build in. | Godot 4.7, GDScript, with the godot-ai MCP server | Resolved |
 | Q-02 | Floor size | The spec gave conflicting floor sizes. | Only boss floors are 100 × 100. All others are 60 × 60 | Resolved |
 | Q-03 | Act themes | The prose lists Act IV as office plus a cave with an elevator, Act V as prison, and Act VI as forest/park. The floor list makes Act VI cyberspace. | Follow the floor list (cyberspace). Keep the elevator for office floors. Consider forest/park for the post-escape world. **Decided 2026-11-29:** Act VI is cyberspace, and the spec text is corrected | Resolved |
-| Q-04 | View distance | View distance is 5 tiles, but the first-person view shows a corridor 10 tiles deep. | Render up to 10 tiles, with lighting and reveal limited to the light radius (default 5) | Proposed |
+| Q-04 | View distance | View distance is 5 tiles, but the first-person view shows a corridor 10 tiles deep. | **Decided 2026-11-30:** draw walls and corridors up to 10 tiles deep. Light, monsters and auto-map reveal stop at the light radius (default 5), and tiles beyond it fade into darkness (MOV-06) | Resolved |
 | Q-05 | Class names | Some spec sections and the mockup used outdated class names. | Replaced everywhere (spec, docs, mockup) with the five current class names | Resolved |
 | Q-06 | Rarity tiers | "Common, uncommon, rare, very rare, rare, legendary" lists "rare" twice. | Five tiers: Common, Uncommon, Rare, Very Rare, Legendary. Or replace the duplicate with "Epic". **Decided 2026-11-29:** five tiers, with the duplicate "rare" removed from the spec | Resolved |
 | Q-07 | Equipment slots | 25 versus 8 slots per character. | 8 equipment slots. 25 is the number of items one character can carry (INV-07). See Q-54 | Resolved |
@@ -287,7 +288,7 @@
 | Q-26 | Hunger and fatigue | No rates, thresholds or penalties. Food is described only as healing. | Define satiety and fatigue meters, rates tied to 1 h per floor, and food restoring satiety by weight. **Designed 2026-11-29 and tuned in the simulation** (`balance.md` §5): satiety drains 100 per hour, Hungry/Starving/Famished below 50/25/0, fatigue rises 3 per minute plus per fight, Tired/Exhausted/Collapsing at 50/75/100, 20-satiety rest meals, food at 95% of burn, plus loot budgets. Careful play rests every 5–6 fights and is Hungry 13–19% of the time, never Starving. **Approved 2026-11-30** (SRV-01, SRV-02, SRV-07, SRV-08, ITM-05). The mana-potion rule (Q-48) and boss-floor pacing (Q-58) were approved the same day | Resolved |
 | Q-27 | Recruitment | Which floors have recruits, which class the starting character is, and whether duplicate classes are allowed. | **Decided 2026-11-29:** one recruit on each of floors 1–4 (PTY-04). The player still picks each class. The simulation assumes one of each class (Soldier to start, then Doctor, Assassin, Occultist, Martial Artist). Whether duplicate classes are allowed is still open | Resolved |
 | Q-28 | Rating | "ESRB / PEGI rating" has no value. | ESRB T / PEGI 12 | Proposed |
-| Q-29 | Controls | No bindings for pause, combat actions, inventory or character sheet. No touch scheme. | Pause on P and gamepad Y. Combat on F1–F8 or a radial menu. Touch scheme TBD | Open |
+| Q-29 | Controls | No bindings for pause, combat actions, inventory or character sheet. No touch scheme. | **Pause decided 2026-11-30:** P on keyboard, Y on gamepad (CTL-03). Still open: combat actions (proposed F1–F8 or a radial menu; RB plus face buttons on gamepad), inventory and character-sheet keys, and the touch scheme | Open (pause resolved) |
 | Q-30 | DLC | DLC content isn't defined. | Define after Beta | Open |
 | Q-31 | XP curve | Whether 100 × level² is a cumulative threshold or the XP per level. | XP from level L to L+1 = 100 × L². Monster XP is split among the party. About 18 fights give 80% of a level per floor (`balance.md` §3) **Approved 2026-11-29** | Resolved |
 | Q-32 | Floor 30 loot | Every "Level found" range ends at 29. | The floor-30 boss has fixed, authored loot | Proposed |
@@ -296,7 +297,7 @@
 | Q-35 | Speed potions | The Legendary Speed Potion drops from floor 24, unlike other Legendary potions (28). Duration is undefined. | Floors 28–29. Duration TBD | Open |
 | Q-36 | Wandering monsters | The fixed number per floor isn't given. | Set per floor in data, tuned in Alpha | Open |
 | Q-37 | Critical damage | No crit multiplier is given. | ×2 damage. A natural 20 is the 5% crit and always hits (`balance.md` §2) **Approved 2026-11-29** | Resolved |
-| Q-38 | Targeting | Whether ranged attacks and spells can target directions other than the faced one. | All attacks target the faced direction, with area effects as exceptions | Proposed |
+| Q-38 | Targeting | Whether ranged attacks and spells can target directions other than the faced one. | **Decided 2026-11-30:** all attacks, ranged attacks and spells included, target the faced direction. Area effects (around the party, or party-wide) are the exceptions (CMB-04) | Resolved |
 | Q-39 | Save anywhere | Whether saving is allowed during combat, and whether saves sync between platforms. | Allowed while paused, including in combat. Cross-platform sync is out of scope for Release | Open |
 | Q-40 | Floor persistence | What changes on a revisited floor: dead monsters, opened doors, dropped items, respawns. | Store each floor's changes on top of its seed. Wandering monsters don't respawn (TBD) | Open |
 | Q-41 | Abilities | `class-abilities.md` now drafts all five kits and their ultimates: four kits mapped from claude-ue5, and the Doctor as an original design. | Approved by the project lead on 2026-11-29 | Resolved |
@@ -315,7 +316,7 @@
 | Q-54 | Carry capacity | Each character carries 25 items, the party shares 60 slots, and the weight limit is 240. Is the 60-slot pool separate from the five 25-item packs (185 slots in all), or does one include the other? Is the 240 weight limit per party or per character? | Open. One option: personal packs only, with the shared 60 slots as a camp or shop stash | Open |
 | Q-55 | Scripting language | C# Web export in Godot 4.7 is unverified (it wasn't supported in earlier 4.x releases). | GDScript only | Resolved |
 | Q-56 | Asset conversion | The monster packs are Unreal (Fab) and Unity assets. Godot needs glTF/FBX with skeletons and clips. | Build an export pipeline (UE/Unity → Blender → glTF), reusing claude-ue5's scripts | Open |
-| Q-57 | Renderer per platform | Godot's Web export runs on the Compatibility renderer, Android usually on Mobile, and PC can use Forward+. The look and performance will differ between them. | Pick a renderer per platform, or use one for all. Test a sample floor on each early | Open |
+| Q-57 | Renderer per platform | Godot's Web export runs on the Compatibility renderer, Android usually on Mobile, and PC can use Forward+. The look and performance will differ between them. | **Decided 2026-11-30:** the Compatibility renderer (OpenGL 3.3 / WebGL 2) on every platform, so PC, Web and Android look the same. Set in `project.godot` (PRD-07). Test a sample floor on each platform early | Resolved |
 | Q-58 | Boss-floor pacing | A 100 × 100 boss floor has about 2.8× the area of a 60 × 60 floor, but the target is still "1 hour per floor". | Make boss floors sparser (a large arena plus a few wings), or budget them at about 2 h each. **Proposed with the survival design:** boss floors take about 90 minutes, with 1.5× the fights and food. The simulation measured 83–92 minutes (114 on floor 5, from boss retries). **Approved 2026-11-30:** boss floors take about 90 minutes, with 1.5× the fights and food (PRD-05, SRV-02). This puts the campaign at about 32–33 h, which feeds into Q-10 | Resolved |
 | Q-59 | Gore vs. rating | Several roster models are gory (trailing guts, a body in a gut sack, tumours), which may push the rating past ESRB T / PEGI 12. Cartoon-zombie packs also clash with the dark-fantasy tone. | Review the roster against the rating target, and limit cartoon packs to the office act (satire) or drop them | Open |
 | Q-60 | Source number conversion | claude-ue5 numbers are in metres, seconds and raw damage, with growth by dungeon tier, Mana pools of about 100 and late tomes costing 150–300. | Source damage × K, where K = this floor's average weapon hit ÷ 25, including the level bonus (0.32 → 1.68). Source Mana, Faith and Ki costs are kept, because the pool curve tracks the source's. Percentages, counts, cooldowns and durations are kept (`balance.md` §2) **Approved 2026-11-29** | Resolved |
