@@ -36,9 +36,12 @@ var full_map: MapCanvas
 var cards: Array[PartyCard] = []
 var selected := 0
 var _shown_messages := 0
+var pause_banner: PanelContainer
+var _held_blocked := ""   # a held move that just bumped; not repeated until the key is let go
 
 
 func _ready() -> void:
+	Controls.install()
 	var dungeon := DungeonData.load_from()
 	var balance := BalanceData.load_from()
 	var seed_value := _pick_seed()
@@ -56,6 +59,7 @@ func _ready() -> void:
 	_build_party_bar()
 	_build_right_column()
 	_build_full_map()
+	_build_pause_banner()
 	select_member(0)
 
 
@@ -75,7 +79,54 @@ func _pick_seed() -> int:
 
 func _process(delta: float) -> void:
 	world.update(delta)
+	_repeat_held_move()
 	_refresh(delta)
+
+
+## One press, one step or turn (buffered during a step, MOV-04). Everything else on the controls
+## list (GDD §15) is a single press too.
+func _unhandled_input(event: InputEvent) -> void:
+	for action in Controls.MOVES:
+		if event.is_action_pressed(action):
+			if not world.move(Controls.MOVES[action]):
+				_held_blocked = action
+			get_viewport().set_input_as_handled()
+			return
+	if event.is_action_pressed("interact"):
+		world.interact()
+	elif event.is_action_pressed("pause"):   # CTL-03
+		world.set_paused(not world.clock.paused)
+	elif event.is_action_pressed("full_map"):
+		toggle_full_map()
+	elif event.is_action_pressed("menu"):   # the options menu comes later; for now it closes the map
+		if full_map.visible:
+			toggle_full_map()
+	elif event.is_action_pressed("select_prev"):
+		select_member((selected + cards.size() - 1) % cards.size())
+	elif event.is_action_pressed("select_next"):
+		select_member((selected + 1) % cards.size())
+	else:
+		for i in 5:   # CTL-02: keys 1-5, left to right
+			if event.is_action_pressed("select_%d" % (i + 1)):
+				select_member(i)
+				get_viewport().set_input_as_handled()
+				return
+		return
+	get_viewport().set_input_as_handled()
+
+
+## Holding a movement key keeps walking or turning: the next move starts as soon as the last one
+## ends. A held move into a wall is tried once, so the log isn't flooded.
+func _repeat_held_move() -> void:
+	if _held_blocked != "" and not Input.is_action_pressed(_held_blocked):
+		_held_blocked = ""
+	if world.clock.paused or world.party.busy > 0.0:
+		return
+	for action in Controls.MOVES:
+		if Input.is_action_pressed(action) and action != _held_blocked:
+			if not world.move(Controls.MOVES[action]):
+				_held_blocked = action
+			return
 
 
 ## Selects a party member's card (CTL-02 uses this for keys 1-5).
@@ -213,12 +264,27 @@ func _build_full_map() -> void:
 	add_child(full_map)
 
 
+func _build_pause_banner() -> void:
+	pause_banner = PanelContainer.new()
+	pause_banner.name = "PauseBanner"
+	pause_banner.add_theme_stylebox_override("panel", HudTheme.box(Color(HudTheme.PANEL, 0.9), HudTheme.ACCENT, HudTheme.PILL_RADIUS))
+	var l := HudTheme.label("PAUSED  ·  P to resume", 18, HudTheme.ACCENT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_banner.add_child(l)
+	pause_banner.custom_minimum_size = Vector2(300, 0)
+	pause_banner.position = Vector2(VIEW_RECT.position.x + (VIEW_RECT.size.x - 300) / 2.0, VIEW_RECT.position.y + 64)
+	pause_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause_banner.visible = false
+	add_child(pause_banner)
+
+
 # --- Refresh ------------------------------------------------------------------------------
 
 func _refresh(delta: float) -> void:
 	var dir := FloorMap.DIR_NAMES[world.party.facing]
 	compass.text = "%s  ·  %s" % [dir, world.dungeon.floor_name(world.floor_num)]
 	facing_label.text = "Facing %s" % dir.substr(0, 1)
+	pause_banner.visible = world.clock.paused
 	while _shown_messages < world.messages.size():
 		if _shown_messages > 0:
 			message_log.newline()

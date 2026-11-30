@@ -195,6 +195,7 @@ func _place_start_and_stairs(m: FloorMap, floor_num: int) -> void:
 	if m.rooms.size() < 2:   # only a badly tuned ROOMS entry gets here
 		push_error("FloorGenerator: floor %d placed %d rooms; check ROOMS in data/dungeon.json" % [floor_num, m.rooms.size()])
 		if m.rooms.is_empty():
+			@warning_ignore("integer_division")
 			var r := Rect2i(m.width / 2 - 2, m.height / 2 - 2, 4, 4)
 			m.rooms.append(r)
 			for y in range(r.position.y, r.end.y):
@@ -226,4 +227,5 @@ func _place_start_and_stairs(m: FloorMap, floor_num: int) -> void:
 
 
 static func _center(r: Rect2i) -> Vector2i:
+	@warning_ignore("integer_division")   # tile centers round down
 	return r.position + r.size / 2
