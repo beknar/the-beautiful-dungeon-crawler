@@ -1,10 +1,9 @@
 {
-  "_about": "Monster types (MON-02, Q-45 open). Stats come from the tier and the floor's row in balance.json; these records add what the floor needs: name, act, tier, how fast it walks and attacks. Prototype: one Act I type.",
+  "_about": "Monster types (MON-02, Q-45 open). Stats come from the tier and the floor's row in balance.json; these records add what the floor needs: name, act, tier, how fast it walks. Attack speed is the balance model's (2 s), so the game and the simulation agree. Prototype: one Act I type.",
   "gut_crawler": {
     "name": "Gut Crawler",
     "act": "I",
     "tier": 3,
-    "move_cd_s": 0.6,
-    "attack_cd_s": 2.0
+    "move_cd_s": 0.6
   }
 }

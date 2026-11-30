@@ -11,7 +11,7 @@ var from_pos: Vector2i   # where its last step started, for the view to animate
 var stats: CombatSim.Monster
 var alerted := false
 var move_cd_s: float
-var attack_cd_s: float
+var lost_s := 0.0          # seconds with no path to the party and no sight of it
 var move_left := 0.0
 var attack_left := 0.0
 
@@ -23,9 +23,7 @@ static func make(p_id: String, record: Dictionary, p_pos: Vector2i, balance: Bal
 	m.pos = p_pos
 	m.from_pos = p_pos
 	m.stats = CombatSim.make_monster(balance, balance.row(floor_num), int(record["tier"]))
-	m.move_cd_s = float(record["move_cd_s"])
-	m.attack_cd_s = float(record["attack_cd_s"])
-	m.stats.attack_cd = m.attack_cd_s
+	m.move_cd_s = float(record["move_cd_s"])   # attack speed is the balance model's (stats.attack_cd)
 	return m
 
 

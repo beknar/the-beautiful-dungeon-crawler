@@ -121,6 +121,9 @@ func interact() -> bool:
 			events.append({"type": "door", "text": "The door opens."})
 			return true
 		FloorMap.Tile.DOOR_OPEN:
+			if occupied.has(p):   # someone is standing in the doorway
+				events.append({"type": "door", "text": "A %s is in the way." % occupied[p]})
+				return false
 			map.set_tile(p, FloorMap.Tile.DOOR_CLOSED)
 			events.append({"type": "door", "text": "The door closes."})
 			return true

@@ -239,7 +239,7 @@ func _rank() -> int:
 
 
 func _action_cd(h: Hero, base: float) -> float:
-	return maxf(float(ctx.data.c("MIN_ACTION_CD_S")), base * ctx.cd_mult)
+	return Rules.action_cooldown(base, ctx.cd_mult, float(ctx.data.c("MIN_ACTION_CD_S")))
 
 
 func _ult_cooldown(cls: String) -> float:   # seconds of combat (ULT_COOLDOWNS, Q-90)

@@ -52,6 +52,7 @@ func _setup(combat_seed: int) -> void:
 	combat.rng.seed = combat_seed
 	combat.light_radius = light_radius
 	combat.alert_radius = int(dungeon.c("ALERT_RADIUS"))
+	combat.lose_track_s = float(dungeon.c("LOSE_TRACK_S"))
 	combat.level = int(dungeon.party["level"])
 	var maker := CampaignSim.new(balance, 0, "careful")   # one source of hero stats for the game and the sim
 	for cls in dungeon.party["members"]:
@@ -76,6 +77,14 @@ func visible_monsters() -> Array[FloorMonster]:
 				and AutoMap.line_of_sight(map, party.pos, m.pos):
 			out.append(m)
 	return out
+
+
+## Changes the party's light radius. Sight (auto-map, visible monsters) and monster detection use the
+## same value (MOV-06, MOV-07).
+func set_light_radius(r: int) -> void:
+	light_radius = r
+	combat.light_radius = r
+	automap.reveal(map, party.pos, light_radius)
 
 
 ## Sets a member's standing order ("attack" or "hold"). Works while paused (TIM-02).

@@ -23,6 +23,12 @@ static func roll_hit(rng: RandomNumberGenerator, attack_bonus: int, ac: int, cri
 	return Roll.HIT if d20 + attack_bonus > ac else Roll.MISS
 
 
+## An action's cooldown: the base times the cooldown multiplier (Hasted, Slowed, Fatigue), never
+## below the minimum (CMB-12, balance.md §1).
+static func action_cooldown(base: float, mult: float, min_cd: float) -> float:
+	return maxf(min_cd, base * mult)
+
+
 ## All hero damage is multiplied by 1 + DAMAGE_PER_LEVEL per level above 1 (CMB-07, Q-75).
 static func level_mult(level: int, per_level: float) -> float:
 	return 1.0 + per_level * (level - 1)
@@ -30,8 +36,8 @@ static func level_mult(level: int, per_level: float) -> float:
 
 ## A hero's weapon attack (CMB-06..08, CMB-16). Rolls to hit, then weapon damage × `mult`, times
 ## crit_mult on a crit. A twin-wielder (`h.twin`) then rolls the off-hand, which adds the stat mod only
-## if `offhand_mod`. Returns the total damage, 0 on a miss. `h` needs die, key_mod, flat and twin.
-static func hero_weapon_attack(rng: RandomNumberGenerator, h: Object, attack_bonus: int, ac: int, rarity: float,
+## if `offhand_mod`. Returns the total damage, 0 on a miss.
+static func hero_weapon_attack(rng: RandomNumberGenerator, h: CombatSim.Hero, attack_bonus: int, ac: int, rarity: float,
 		lvl_mult: float, mult: float, crit_chance: float, crit_mult: float, offhand_mod: bool) -> float:
 	var r := roll_hit(rng, attack_bonus, ac, crit_chance)
 	if r == Roll.MISS:

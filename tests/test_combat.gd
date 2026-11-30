@@ -88,6 +88,7 @@ func test_natural_1_misses_and_natural_20_crits() -> void:   # CMB-06, CMB-08
 
 func test_hit_rule_is_strictly_greater() -> void:   # CMB-06: d20 + bonus > AC
 	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
 	var hits := 0
 	for i in 20000:
 		if Rules.roll_hit(rng, 0, 10, 0.05) != Rules.Roll.MISS:
@@ -102,6 +103,7 @@ func test_level_bonus() -> void:   # CMB-07
 
 func test_weapon_damage_range() -> void:   # CMB-07
 	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
 	var lo := 1e9
 	var hi := -1e9
 	for i in 2000:
@@ -147,7 +149,7 @@ func test_seeing_the_party_starts_combat() -> void:   # CMB-02
 	assert_has(w.messages, "A Gut Crawler attacks!")
 
 
-func test_ignoring_a_flanker_is_costly() -> void:   # CMB-04: the party has to turn
+func test_ignoring_a_flanker_is_costly() -> void:   # CMB-03: a flanker keeps hitting
 	var w := _world()
 	_sturdy(w, Vector2i(5, 4))   # east side
 	_run(w, 20.0)
@@ -298,6 +300,40 @@ func test_unconscious_members_do_not_act() -> void:   # PTY-07
 	w.set_order(0, GridCombat.ORDER_HOLD)
 	_run(w, 10.0)
 	assert_eq(m.stats.hp, 1e9)
+
+
+func test_no_closing_a_door_on_a_monster() -> void:
+	var w := _world(["#######", "#.....#", "###/###", "#..@..#", "#######"])   # open door ahead
+	w.combat.light_radius = 0
+	w.add_monster("gut_crawler", Vector2i(3, 2))
+	assert_false(w.interact())
+	assert_eq(w.map.get_tile(Vector2i(3, 2)), FloorMap.Tile.DOOR_OPEN)
+	assert_eq(w.recent_messages(1), ["A Gut Crawler is in the way."])
+
+
+func test_a_shut_out_monster_loses_track_and_the_fight_ends() -> void:
+	var w := _world(["#########", "#.......#", "####/####", "#...@...#", "#########"])
+	w.combat.light_radius = 0   # no sight either way
+	var m := w.add_monster("gut_crawler", Vector2i(1, 1))
+	assert_true(w.interact(), "close the door ahead")
+	w.combat.alert(m)
+	assert_true(w.combat.active)
+	_run(w, 5.0)
+	assert_true(w.combat.active, "still hunting after 5 s")
+	_run(w, 7.0)
+	assert_false(w.combat.active, "gives up after LOSE_TRACK_S")
+	assert_has(w.messages, "The Gut Crawler loses track of you.")
+	assert_has(w.messages, "The fight is over.")
+
+
+func test_cooldowns_run_between_fights() -> void:   # TIM-04
+	var w := _world()
+	var h: CombatSim.Hero = w.combat.members[0]
+	h.cd = 1.5
+	_run(w, 0.5)
+	assert_almost_eq(h.cd, 1.0, 0.06, "counts down out of combat")
+	w.combat.alert(w.add_monster("gut_crawler", Vector2i(4, 1)))
+	assert_gte(h.cd, 0.94, "a new fight doesn't cut a running cooldown short")
 
 
 # --- Generated floor --------------------------------------------------------------------------

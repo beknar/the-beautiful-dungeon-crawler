@@ -12,6 +12,11 @@ extends RefCounted
 ##   the monster on the tile ahead, so the party has to face a monster to attack it (CMB-04).
 ##   Back-row attacks are abilities and spells, which come with the Vertical Slice.
 ## - A member at 0 HP falls unconscious (PTY-07); when all have fallen, the game is over (PTY-09).
+## - Monsters within ALERT_RADIUS that can see an alerted monster join it. An alerted monster that has
+##   neither a path to the party nor sight of it for LOSE_TRACK_S gives up; combat ends when no alerted
+##   monster is left. (Proposed rules, GDD §8.1.)
+## - Not yet: Guarding (CMB-15's guard clause), back-row attacks and Swap Row (PTY-02) come with the
+##   Vertical Slice actions (CMB-05).
 
 const ORDER_ATTACK := "attack"
 const ORDER_HOLD := "hold"
@@ -20,12 +25,13 @@ var balance: BalanceData
 var floor_num: int
 var map: FloorMap
 var party: PartyMover
-var members: Array = []           # CombatSim.Hero, left to right in the party bar
+var members: Array[CombatSim.Hero] = []   # left to right in the party bar
 var orders: Array[String] = []    # one per member
 var monsters: Array[FloorMonster] = []
 var rng := RandomNumberGenerator.new()
 var light_radius := 5
 var alert_radius := 6
+var lose_track_s := 10.0
 var level := 1
 var active := false
 var game_over := false
@@ -60,8 +66,10 @@ func tick(dt: float) -> void:
 	for m in monsters:
 		if m.alive() and m.alerted:
 			_monster_act(m, dt)
+	for h in members:   # cooldowns run in real time, in or out of a fight (TIM-04)
+		h.cd = maxf(0.0, h.cd - dt)
 	if active:
-		_party_act(dt)
+		_party_act()
 	update_occupancy()
 	_check_end()
 
@@ -73,8 +81,8 @@ func alert(m: FloorMonster) -> void:
 	if not active:
 		active = true
 		messages.append("A %s attacks!" % m.name)
-		for h in members:
-			h.cd = rng.randf_range(0.0, 0.6)
+		for h in members:   # a moment to react, never shorter than a cooldown already running
+			h.cd = maxf(h.cd, rng.randf_range(0.0, 0.6))
 	_wake(m)
 	for o in monsters:
 		if o.alive() and not o.alerted and Vector2(o.pos - m.pos).length() <= alert_radius + 0.5 \
@@ -84,7 +92,8 @@ func alert(m: FloorMonster) -> void:
 
 func _wake(m: FloorMonster) -> void:
 	m.alerted = true
-	m.attack_left = rng.randf_range(0.2, m.attack_cd_s)
+	m.lost_s = 0.0
+	m.attack_left = rng.randf_range(0.2, m.stats.attack_cd)
 	m.move_left = rng.randf_range(0.0, m.move_cd_s)
 
 
@@ -106,15 +115,24 @@ func _monster_act(m: FloorMonster, dt: float) -> void:
 		m.from_pos = m.pos
 		m.attack_left -= dt
 		if m.attack_left <= 0.0:
-			m.attack_left = m.attack_cd_s
+			m.attack_left = m.stats.attack_cd
 			_monster_attack(m, d)
+		m.lost_s = 0.0
 		return
 	m.move_left -= dt
 	if m.move_left <= 0.0:
 		m.move_left = m.move_cd_s
 		var next := _step_toward_party(m)
+		if next == m.pos and not _sees_party(m):
+			m.lost_s += m.move_cd_s   # no way through and no sight of the party
+		else:
+			m.lost_s = 0.0
 		m.from_pos = m.pos
 		m.pos = next
+		if m.lost_s >= lose_track_s:
+			m.alerted = false
+			m.lost_s = 0.0
+			messages.append("The %s loses track of you." % m.name)
 
 
 ## The first step of a shortest walk from m to any free tile beside the party (not diagonal), going
@@ -152,7 +170,7 @@ func _monster_attack(m: FloorMonster, world_dir: int) -> void:
 	var pool := Rules.target_pool(members, rel)
 	if pool.is_empty():
 		return
-	var target = pool[rng.randi() % pool.size()]
+	var target: CombatSim.Hero = pool[rng.randi() % pool.size()]
 	var r := Rules.roll_hit(rng, m.stats.atk, roundi(target.ac), float(balance.c("CRIT_CHANCE")))
 	if r == Rules.Roll.MISS:
 		messages.append("The %s misses the %s." % [m.name, target.cls])
@@ -167,20 +185,19 @@ func _monster_attack(m: FloorMonster, world_dir: int) -> void:
 		messages.append("The %s falls unconscious." % target.cls)
 
 
-func _party_act(dt: float) -> void:
+func _party_act() -> void:
 	var row := balance.row(floor_num)
 	var lvl := Rules.level_mult(level, float(balance.c("DAMAGE_PER_LEVEL")))
 	for i in members.size():
-		var h = members[i]
+		var h := members[i]
 		if not h.alive():
 			continue
-		h.cd = maxf(0.0, h.cd - dt)
 		if h.cd > 0.0 or orders[i] != ORDER_ATTACK or h.row != "front":
 			continue
 		var target := monster_at(party.ahead())
 		if target == null:
 			continue
-		h.cd = h.weapon_cd
+		h.cd = Rules.action_cooldown(h.weapon_cd, 1.0, float(balance.c("MIN_ACTION_CD_S")))
 		alert(target)
 		var dmg := Rules.hero_weapon_attack(rng, h, h.atk, target.stats.ac, float(row["rarity"]), lvl, 1.0,
 				float(balance.c("CRIT_CHANCE")), float(balance.c("CRIT_MULT")), bool(balance.c("OFFHAND_ADDS_STAT_MOD")))
