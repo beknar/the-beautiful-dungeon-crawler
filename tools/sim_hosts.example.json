@@ -1,0 +1,7 @@
+{
+  "_comment": "Copy to tools/sim_hosts.json (git-ignored) and fill in. local_jobs: simulation processes on this machine. Each host: ssh target (key-based login, no password prompt), install folder on its roomiest local disk, and how many processes to run there (leave headroom on shared machines).",
+  "local_jobs": 8,
+  "hosts": [
+    {"name": "sim1", "ssh": "user@sim1.example", "dir": "/opt/tbdc-sim", "jobs": 4}
+  ]
+}

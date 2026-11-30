@@ -7,6 +7,9 @@
 /reports/parts/
 /reports/grid_parts/
 
+# Simulation hosts (LAN addresses and logins); see tools/sim_hosts.example.json
+/tools/sim_hosts.json
+
 # Python
 __pycache__/
 

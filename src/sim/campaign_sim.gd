@@ -318,6 +318,18 @@ func _fight(f: int, kind: String, st: Dictionary) -> Dictionary:
 	return res
 
 
+## The play style's fight settings on floor f: a style's "late" entry replaces settings from its
+## from_floor on (typical play gets more careful late, Q-90).
+func policy_for_floor(f: int) -> Dictionary:
+	if not pol.has("late") or f < int(pol["late"]["from_floor"]):
+		return pol
+	var merged := pol.duplicate()
+	for key in pol["late"].keys():
+		if key != "from_floor":
+			merged[key] = pol["late"][key]
+	return merged
+
+
 ## The fight context for floor f in the party's current state (hunger, fatigue, potions in hand).
 func make_context(f: int, kind: String) -> CombatSim.Context:
 	var ctx := CombatSim.Context.new()
@@ -326,7 +338,7 @@ func make_context(f: int, kind: String) -> CombatSim.Context:
 	ctx.floor_num = f
 	ctx.level = f
 	ctx.bosses_beaten = bosses_beaten
-	ctx.pol = pol
+	ctx.pol = policy_for_floor(f)
 	ctx.rng = rng
 	ctx.kind = kind
 	ctx.heal_potions = heal_potions
