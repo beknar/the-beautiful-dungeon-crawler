@@ -1,6 +1,6 @@
 // Placeholder dungeon surfaces for the first-person view (Compatibility renderer, Q-57).
-// Lighting follows Q-04 / MOV-06: full light within the light radius, fading to black by the draw
-// depth. Unshaded, so it looks the same on PC, Web and Android.
+// Lighting follows Q-04 / MOV-06: bright within the light radius (dimming a little toward its edge),
+// then fading to black just past the draw depth. Unshaded, so it looks the same on PC, Web and Android.
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 
@@ -49,7 +49,8 @@ void fragment() {
 	float lines = bricks > 0.5 ? brick_lines(uv) : panel_lines(uv);
 	vec3 color = mix(base_color, line_color, lines);
 	float dist = length(world_pos - CAMERA_POSITION_WORLD);
-	float light = 1.0 - smoothstep(light_radius, draw_depth, dist);
+	float fade_end = max(draw_depth, light_radius + 0.01);   // smoothstep needs edge0 < edge1
+	float light = 1.0 - smoothstep(light_radius, fade_end, dist);
 	light *= 1.0 - 0.25 * smoothstep(0.0, light_radius, dist);   // a little falloff inside the light
 	ALBEDO = color * light;
 }

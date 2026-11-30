@@ -6,7 +6,7 @@ Instructions for AI coding agents working in this repository. Read this file bef
 
 **The Beautiful Dungeon Crawler** is a first-person, grid-based, real-time-with-pause party RPG for PC, Web and Android. A party of five escapes a 30-floor modern-day dungeon (sewers, lab, datacenter, office, prison, cyberspace).
 
-**Status: pre-production.** The Godot 4.7 project exists, with the godot-ai and GUT addons enabled. Work is on the **Prototype** milestone. `src/sim/` holds the balance simulation, the exploration core (floor generation, movement, game clock, auto-map) and real-time grid combat, with GUT tests in `tests/`. `scenes/main.tscn` runs the first-person view.
+**Status: pre-production.** The Godot 4.7 project exists, with the godot-ai and GUT addons enabled. Work is on the **Prototype** milestone. `src/sim/` holds the balance simulation, the exploration core (floor generation, movement, game clock, auto-map) and real-time grid combat, with GUT tests in `tests/`. `scenes/main.tscn` shows the first-person view.
 
 ## Documents and source of truth
 
@@ -58,7 +58,7 @@ tools/              balance_model.py (generates data/); run_balance_sim.gd, merg
 reports/            balance_sim.md, balance_sim.json and boss_grid.md (simulation output; regenerate, don't hand-edit). reports/parts/ and reports/grid_parts/ hold part files (git-ignored)
 tests/              GUT tests
 src/view/           rendering that reads sim state: DungeonView (first-person view, placeholder geometry) and dungeon.gdshader (light radius fade, Q-04)
-src/ui/             MainScreen (owns the WorldSim, lays out the 1440 x 900 screen) and the HUD panels
+src/ui/             MainScreen (owns the WorldSim, lays out the 1440 x 900 screen)
 scenes/main.tscn    the main scene (root Control with MainScreen); build UI in code or through godot-ai, don't hand-edit .tscn
 assets/             planned: imported assets plus assets/MANIFEST.md
 ```

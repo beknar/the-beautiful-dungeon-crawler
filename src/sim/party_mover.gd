@@ -34,12 +34,14 @@ func ahead() -> Vector2i:
 	return pos + FloorMap.DIRS[facing]
 
 
-## Takes a movement command. Returns true if it started or was buffered.
-func command(m: int) -> bool:
+## Takes a movement command. Returns true if it started or was buffered. `lead_s` is how far real
+## time already is into the current tick: the move then lasts that much longer in ticks, so its
+## animation (progress() with the same lead) starts at 0 and runs a smooth STEP_CD_S.
+func command(m: int, lead_s: float = 0.0) -> bool:
 	if busy > 0.0:
 		buffered = m
 		return true
-	return _start(m)
+	return _start(m, lead_s)
 
 
 ## Advances the move cooldown by dt seconds of unpaused time. Returns true if the party's tile or
@@ -68,13 +70,13 @@ func progress(extra_s: float = 0.0) -> float:
 	return clampf(1.0 - (busy - extra_s) / step_s, 0.0, 1.0)
 
 
-func _start(m: int) -> bool:
+func _start(m: int, lead_s: float = 0.0) -> bool:
 	match m:
 		Move.TURN_LEFT, Move.TURN_RIGHT:
 			from_pos = pos
 			from_facing = facing
 			facing = (facing + (3 if m == Move.TURN_LEFT else 1)) % 4
-			busy = step_s
+			busy = step_s + lead_s
 			return true
 	var dir := _move_dir(m)
 	var to := pos + FloorMap.DIRS[dir]
@@ -91,7 +93,7 @@ func _start(m: int) -> bool:
 	from_pos = pos
 	from_facing = facing
 	pos = to
-	busy = step_s
+	busy = step_s + lead_s
 	if map.get_tile(pos) == FloorMap.Tile.STAIRS_DOWN:
 		events.append({"type": "stairs", "text": "Stairs lead down."})
 	return true

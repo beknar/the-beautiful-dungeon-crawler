@@ -49,6 +49,7 @@ func turns() -> float:
 	return time() / turn_s
 
 
+## The part of a tick already run is kept, so animations hold still through a pause instead of
+## jumping back.
 func set_paused(p: bool) -> void:
 	paused = p
-	_acc = 0.0

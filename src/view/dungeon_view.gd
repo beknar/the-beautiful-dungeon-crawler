@@ -4,8 +4,9 @@ extends Node3D
 ## and ceiling are built once from the FloorMap; doors, monsters and the camera follow the sim every
 ## frame. Placeholder geometry and colors until real art arrives (assets/MANIFEST.md).
 ##
-## Lighting (Q-04): full light within the party's light radius, fading to black by the draw depth.
-## Monsters are drawn only within the light radius and in line of sight.
+## Lighting (Q-04): bright within the party's light radius (dimming a little toward its edge), then
+## fading to dark so the 10th tile is still faintly visible. Monsters are drawn only within the light
+## radius and in line of sight.
 
 const TILE := 2.0     # world units per 5 ft tile
 const HEIGHT := 2.2   # wall height
@@ -22,17 +23,21 @@ const MONSTER_COLOR := Color(0.55, 0.22, 0.18)
 
 var world: WorldSim
 var camera: Camera3D
-var _doors := {}      # Vector2i -> MeshInstance3D
-var _monsters := {}   # FloorMonster -> MeshInstance3D
-var _materials := {}  # name -> ShaderMaterial
+var _doors: Dictionary[Vector2i, MeshInstance3D] = {}
+var _monsters: Dictionary[FloorMonster, MeshInstance3D] = {}
+var _materials: Dictionary[String, ShaderMaterial] = {}
+var _light_applied := -1   # the light radius the materials were last given
 
 
 func setup(p_world: WorldSim) -> void:
 	world = p_world
-	for c in get_children():
+	for c in get_children():   # a new floor: drop the old nodes now, not at the end of the frame
+		remove_child(c)
 		c.queue_free()
 	_doors.clear()
 	_monsters.clear()
+	_materials.clear()
+	_light_applied = world.light_radius
 	_build_static()
 	_build_doors()
 	camera = Camera3D.new()
@@ -58,10 +63,13 @@ func sync() -> void:
 	var p := world.party
 	var t := world.move_progress()
 	camera.position = tile_center(p.from_pos).lerp(tile_center(p.pos), t) + Vector3(0, EYE, 0)
-	camera.rotation = Vector3(0, lerp_angle(yaw(p.from_facing), yaw(p.facing), t), 0)
-	for pos in _doors:
-		var node: MeshInstance3D = _doors[pos]
-		node.visible = world.map.get_tile(pos) == FloorMap.Tile.DOOR_CLOSED
+	camera.rotation = Vector3(0, wrapf(lerp_angle(yaw(p.from_facing), yaw(p.facing), t), -PI, PI), 0)
+	if world.light_radius != _light_applied:   # a torch or spell changed it (MOV-07)
+		_light_applied = world.light_radius
+		for m: ShaderMaterial in _materials.values():
+			m.set_shader_parameter("light_radius", _light_radius())
+	for pos: Vector2i in _doors:
+		_doors[pos].visible = world.map.get_tile(pos) == FloorMap.Tile.DOOR_CLOSED
 	_sync_monsters()
 
 
@@ -78,8 +86,10 @@ func _light_radius() -> float:
 	return (world.light_radius + 0.5) * TILE
 
 
+## Where the fade reaches black: a tile and a half past the draw depth, so the last drawn tile
+## (10 deep, Q-04) still shows faintly.
 func _draw_depth() -> float:
-	return (float(world.dungeon.c("DRAW_DEPTH")) + 0.5) * TILE
+	return (float(world.dungeon.c("DRAW_DEPTH")) + 1.5) * TILE
 
 
 func _material(key: String, color: Color, bricks: bool) -> ShaderMaterial:
@@ -105,7 +115,7 @@ func _build_static() -> void:
 	var ceilings := SurfaceTool.new()
 	var down := SurfaceTool.new()
 	var up := SurfaceTool.new()
-	for st in [walls, floors, ceilings, down, up]:
+	for st: SurfaceTool in [walls, floors, ceilings, down, up]:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var map := world.map
 	for y in map.height:
@@ -142,7 +152,7 @@ func _build_static() -> void:
 
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3) -> void:
-	for v in [a, b, c, a, c, d]:
+	for v: Vector3 in [a, b, c, a, c, d]:
 		st.set_normal(normal)
 		st.add_vertex(v)
 
@@ -180,10 +190,14 @@ func _build_doors() -> void:
 
 # --- Monsters ---------------------------------------------------------------------------------
 
+## A monster slides from its last tile to its new one over STEP_ANIM_S after it steps.
+const STEP_ANIM_S := 0.25
+
+
 func _sync_monsters() -> void:
-	var visible := {}
+	var lit := {}
 	for m in world.visible_monsters():
-		visible[m] = true
+		lit[m] = true
 	for m in world.combat.monsters:
 		var node: MeshInstance3D = _monsters.get(m)
 		if node == null:
@@ -198,6 +212,6 @@ func _sync_monsters() -> void:
 			node.position = tile_center(m.pos) + Vector3(0, HEIGHT * 0.35, 0)
 			add_child(node)
 			_monsters[m] = node
-		node.visible = visible.has(m)
-		var target := tile_center(m.pos) + Vector3(0, HEIGHT * 0.35, 0)
-		node.position = node.position.move_toward(target, TILE * 4.0 * get_process_delta_time())
+		node.visible = lit.has(m)
+		var t := clampf((m.move_cd_s - m.move_left) / STEP_ANIM_S, 0.0, 1.0) if m.from_pos != m.pos else 1.0
+		node.position = tile_center(m.from_pos).lerp(tile_center(m.pos), t) + Vector3(0, HEIGHT * 0.35, 0)

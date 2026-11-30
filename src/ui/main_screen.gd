@@ -5,9 +5,9 @@ extends Control
 
 const VIEW_RECT := Rect2(16, 16, 1052, 642)   # UI-02
 
-## Campaign seed for floor generation (DGN-03). 0 picks a new one; `-- --seed=N` on the command
-## line overrides it.
-@export var campaign_seed := 0
+## Campaign seed for floor generation (DGN-03). -1 picks a new one; `-- --seed=N` on the command
+## line overrides it. The seed in use is written to the log so any run can be replayed (NFR-DET-01).
+@export var campaign_seed := -1
 
 var world: WorldSim
 var view: DungeonView
@@ -17,15 +17,21 @@ var view_port: SubViewport
 func _ready() -> void:
 	var dungeon := DungeonData.load_from()
 	var balance := BalanceData.load_from()
-	world = WorldSim.create(1, _pick_seed(), dungeon, balance)
+	var seed_value := _pick_seed()
+	world = WorldSim.create(1, seed_value, dungeon, balance)
+	world.add_message("Campaign seed %d." % seed_value)
+	print("Campaign seed %d" % seed_value)
 	_build_view()
 
 
 func _pick_seed() -> int:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--seed="):
-			return int(arg.get_slice("=", 1))
-	if campaign_seed != 0:
+			var text := arg.get_slice("=", 1)
+			if text.is_valid_int():
+				return int(text)
+			push_warning("MainScreen: --seed=%s isn't a whole number; picking a new seed" % text)
+	if campaign_seed >= 0:
 		return campaign_seed
 	var rng := RandomNumberGenerator.new()   # only the new campaign's seed is random
 	rng.randomize()
@@ -49,5 +55,6 @@ func _build_view() -> void:
 	box.add_child(view_port)
 	view = DungeonView.new()
 	view.name = "Dungeon"
+	view.process_priority = 1   # sync after this screen has advanced the world this frame
 	view_port.add_child(view)
 	view.setup(world)
