@@ -1,0 +1,83 @@
+class_name Rules
+extends RefCounted
+## The game's core formulas, each in one place (NFR-TST-01). The balance simulation (CombatSim) and the
+## real game (WorldSim's combat) both use these, so they can't drift apart.
+
+enum Roll { MISS, HIT, CRIT }
+
+
+## Attribute modifier (ATR-02, Q-25).
+static func mod(score: int) -> int:
+	return floori((score - 10) / 2.0)
+
+
+## Hit rule (CMB-06, CMB-08): d20 + attack bonus + status modifiers > target AC. A natural 1 always
+## misses. The top `crit_chance` of the die (a natural 20 at 5%) always hits and is a critical hit.
+## Uses exactly one draw from rng.
+static func roll_hit(rng: RandomNumberGenerator, attack_bonus: int, ac: int, crit_chance: float) -> int:
+	var d20 := rng.randi_range(1, 20)
+	if d20 == 1:
+		return Roll.MISS
+	if d20 > 20 - maxi(1, roundi(crit_chance * 20.0)):
+		return Roll.CRIT
+	return Roll.HIT if d20 + attack_bonus > ac else Roll.MISS
+
+
+## An action's cooldown: the base times the cooldown multiplier (Hasted, Slowed, Fatigue), never
+## below the minimum (CMB-12, balance.md §1).
+static func action_cooldown(base: float, mult: float, min_cd: float) -> float:
+	return maxf(min_cd, base * mult)
+
+
+## All hero damage is multiplied by 1 + DAMAGE_PER_LEVEL per level above 1 (CMB-07, Q-75).
+static func level_mult(level: int, per_level: float) -> float:
+	return 1.0 + per_level * (level - 1)
+
+
+## A hero's weapon attack (CMB-06..08, CMB-16). Rolls to hit, then weapon damage × `mult`, times
+## crit_mult on a crit. A twin-wielder (`h.twin`) then rolls the off-hand, which adds the stat mod only
+## if `offhand_mod`. Returns the total damage, 0 on a miss.
+static func hero_weapon_attack(rng: RandomNumberGenerator, h: CombatSim.Hero, attack_bonus: int, ac: int, rarity: float,
+		lvl_mult: float, mult: float, crit_chance: float, crit_mult: float, offhand_mod: bool) -> float:
+	var r := roll_hit(rng, attack_bonus, ac, crit_chance)
+	if r == Roll.MISS:
+		return 0.0
+	var dmg: float = weapon_damage(rng, h.die, float(h.key_mod), rarity, h.flat, lvl_mult) * mult \
+			* (crit_mult if r == Roll.CRIT else 1.0)
+	if h.twin:
+		var r2 := roll_hit(rng, attack_bonus, ac, crit_chance)
+		if r2 != Roll.MISS:
+			var off_mod := float(h.key_mod) if offhand_mod else 0.0
+			dmg += weapon_damage(rng, h.die, off_mod, rarity, h.flat, lvl_mult) * mult \
+					* (crit_mult if r2 == Roll.CRIT else 1.0)
+	return dmg
+
+
+## A monster hit on a hero: its raw damage ±25%, less the hero's armor % (CMB-11), times `crit_mult`
+## on a critical hit (1 otherwise). Uses exactly one draw from rng.
+static func monster_damage(rng: RandomNumberGenerator, raw: float, armor: float, crit_mult: float) -> float:
+	var dmg := raw * rng.randf_range(0.75, 1.25) * (1.0 - armor)
+	if crit_mult != 1.0:
+		dmg *= crit_mult
+	return dmg
+
+
+## Who an attack from relative direction `rel` (0 ahead, 1 right, 2 behind, 3 left) can hit (CMB-15):
+## ahead the front row, behind the back row, either side anyone. If that row is empty or all down,
+## the other row. Each member needs `row` ("front"/"back") and `alive()`.
+static func target_pool(members: Array, rel: int) -> Array:
+	var front := members.filter(func(x): return x.alive() and x.row == "front")
+	var back := members.filter(func(x): return x.alive() and x.row == "back")
+	if rel == 0:
+		return front if not front.is_empty() else back
+	if rel == 2:
+		return back if not back.is_empty() else front
+	return front + back
+
+
+## Weapon damage (CMB-07, Q-12): (1dN + stat mod + rarity bonus + flat gear bonus) × level bonus.
+## Uses exactly one draw from rng.
+static func weapon_damage(rng: RandomNumberGenerator, die: int, stat_mod: float, rarity: float, flat: float,
+		lvl_mult: float) -> float:
+	var roll := float(rng.randi_range(1, maxi(1, die)))
+	return (roll + stat_mod + rarity + flat) * lvl_mult

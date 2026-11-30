@@ -3,21 +3,32 @@ extends RefCounted
 ## Read-only access to data/dungeon.json: hand-authored exploration and floor-generation constants
 ## (GDD §5, §10). Time constants (STEP_CD_S, TURN_S) come from BalanceData.
 
-var constants: Dictionary = {}
+var constants: Dictionary = {}   # data/dungeon.json
+var monsters: Dictionary = {}    # data/monsters.json: id -> record
+var party: Dictionary = {}       # data/party.json: the Prototype's test party
 
 
-static func load_from(path: String = "res://data/dungeon.json") -> DungeonData:
+static func load_from(dir: String = "res://data") -> DungeonData:
+	var data := DungeonData.new()
+	data.constants = _load_json(dir.path_join("dungeon.json"))
+	data.monsters = _load_json(dir.path_join("monsters.json"))
+	data.party = _load_json(dir.path_join("party.json"))
+	if data.constants.is_empty() or data.monsters.is_empty() or data.party.is_empty():
+		return null
+	data.monsters.erase("_about")
+	return data
+
+
+static func _load_json(path: String) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		push_error("DungeonData: can't open %s" % path)
-		return null
+		return {}
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_error("DungeonData: %s is not a JSON object" % path)
-		return null
-	var data := DungeonData.new()
-	data.constants = parsed
-	return data
+		return {}
+	return parsed
 
 
 func c(key: String) -> Variant:

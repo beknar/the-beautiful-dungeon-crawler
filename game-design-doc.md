@@ -152,6 +152,7 @@ Combat happens in the same first-person view, without switching to a separate ba
   - Turning the party to face a flanker puts it in front of the front row again. The Assassin's **Shadowstep** hits a side or rear monster without turning.
 - The party turns or strafes to face a threat. Melee, ranged attacks and spells all target only the faced direction. Area effects (around the party, or party-wide) are the only exceptions (Q-38).
 - An encounter has at most **10 enemies**, and none can be more than **1 level above** the party's level.
+- *(Proposed, built in the Prototype)* When a monster spots the party, monsters within 6 tiles that can see it join in. A monster that has had neither a path to the party nor sight of it for 10 s gives up. A fight ends when no monster is still after the party. Walking speed is set per monster type in data; attack speed comes from the balance model (`ALERT_RADIUS`, `LOSE_TRACK_S` in `data/dungeon.json`).
 
 ### 8.2 Actions
 

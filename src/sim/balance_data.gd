@@ -33,5 +33,5 @@ func tier(t: int) -> Dictionary:
 	return constants["TIERS"][str(t)]
 
 
-static func mod(score: int) -> int:
-	return floori((score - 10) / 2.0)
+static func mod(score: int) -> int:   # kept for callers; the formula lives in Rules (ATR-02)
+	return Rules.mod(score)
