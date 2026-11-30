@@ -1,0 +1,151 @@
+class_name PartyCard
+extends PanelContainer
+## One party member's card (GDD §14.1): name and level, a portrait placeholder with the FRONT/BACK row
+## badge, class, HP and resource bars with their numbers, and status tags. The selected card has a
+## gold outline; a card flashes red when its member takes damage. Animated portraits come with the
+## art (UI-06, UI-07: Vertical Slice).
+
+signal selected(index: int)
+
+const SIZE := Vector2(197, 210)
+const PORTRAIT := Vector2(96, 118)
+
+var index := 0
+var hero: CombatSim.Hero
+var _name: Label
+var _level: Label
+var _badge: Label
+var _class: Label
+var _hp_text: Label
+var _hp_bar: ProgressBar
+var _res_text: Label
+var _res_bar: ProgressBar
+var _tags: Label
+var _last_hp := -1.0
+var _flash := 0.0
+var _is_selected := false
+var _style_state := ""
+var _styles: Dictionary[String, StyleBoxFlat] = {}   # built once: normal, selected, flash
+
+
+func _init(p_index: int, p_hero: CombatSim.Hero) -> void:
+	index = p_index
+	hero = p_hero
+	custom_minimum_size = SIZE
+	size = SIZE
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	_name = HudTheme.label(hero.cls, 15, HudTheme.TEXT_BRIGHT)
+	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name.clip_text = true
+	head.add_child(_name)
+	_level = HudTheme.label("Lv %d" % hero.level, 13, HudTheme.ACCENT)
+	head.add_child(_level)
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 6)
+	v.add_child(body)
+	var portrait := Panel.new()
+	portrait.name = "Portrait"
+	portrait.custom_minimum_size = PORTRAIT
+	portrait.add_theme_stylebox_override("panel", HudTheme.box(HudTheme.PANEL_RAISED, HudTheme.BORDER_STRONG, HudTheme.SLOT_RADIUS))
+	body.add_child(portrait)
+	_badge = HudTheme.label(hero.row.to_upper(), 10, HudTheme.ACCENT)
+	_badge.position = Vector2(4, 2)
+	portrait.add_child(_badge)
+	var initial := HudTheme.label(hero.cls.substr(0, 1), 44, HudTheme.BORDER_STRONG)
+	initial.position = Vector2(30, 30)
+	portrait.add_child(initial)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.custom_minimum_size = Vector2(60, 0)
+	col.add_theme_constant_override("separation", 2)
+	body.add_child(col)
+	_class = HudTheme.label(hero.cls, 12, HudTheme.TEXT_MUTED)
+	_class.clip_text = true
+	col.add_child(_class)
+	_hp_text = HudTheme.label("", 11)
+	_hp_text.clip_text = true
+	col.add_child(_hp_text)
+	_hp_bar = _bar(HudTheme.HP, HudTheme.HP_BACK)
+	col.add_child(_hp_bar)
+	_res_text = HudTheme.label("", 11)
+	_res_text.clip_text = true
+	col.add_child(_res_text)
+	_res_bar = _bar(HudTheme.RESOURCE, HudTheme.RESOURCE_BACK)
+	col.add_child(_res_bar)
+	_tags = HudTheme.label("", 11, HudTheme.TEXT_MUTED)
+	_tags.autowrap_mode = TextServer.AUTOWRAP_WORD
+	v.add_child(_tags)
+	_name.custom_minimum_size = Vector2(60, 0)
+	_tags.custom_minimum_size = Vector2(60, 0)
+	_style()
+	refresh(0.0)
+
+
+func _bar(fill: Color, back: Color) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(0, 10)
+	b.add_theme_stylebox_override("fill", HudTheme.box(fill, fill, 3, 0, 0))
+	b.add_theme_stylebox_override("background", HudTheme.box(back, back, 3, 0, 0))
+	return b
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		selected.emit(index)
+		accept_event()
+
+
+func set_selected(on: bool) -> void:
+	if on != _is_selected:
+		_is_selected = on
+		_style()
+
+
+## Updates the numbers and bars from the hero. dt drives the damage flash.
+func refresh(dt: float) -> void:
+	_hp_text.text = "HP %d/%d" % [ceili(hero.hp), roundi(hero.max_hp)]
+	_hp_bar.max_value = hero.max_hp
+	_hp_bar.value = hero.hp
+	var res_name := _resource_name()
+	var res := hero.res if hero.uses_pool() else hero.stamina
+	var res_max: float = hero.pool_max if hero.uses_pool() else hero.stamina_max
+	_res_text.text = "%s %d/%d" % [res_name, roundi(res), roundi(res_max)]
+	_res_bar.max_value = maxf(1.0, res_max)
+	_res_bar.value = res
+	_tags.text = "Unconscious" if hero.down else ""
+	if _last_hp >= 0.0 and hero.hp < _last_hp:
+		_flash = 0.4
+	_last_hp = hero.hp
+	if _flash > 0.0:
+		_flash = maxf(0.0, _flash - dt)
+	_style()
+	modulate = Color(1, 1, 1, 0.55) if hero.down else Color.WHITE
+
+
+func _resource_name() -> String:   # CLS-03; short forms fit the card's narrow column
+	match hero.cls:
+		"Doctor":
+			return "FTH"
+		"Occultist":
+			return "MP"
+		"Martial Artist":
+			return "Ki"
+	return "STA"
+
+
+## Applies the border for the current state; does nothing unless the state changed.
+func _style() -> void:
+	if _styles.is_empty():
+		_styles["normal"] = HudTheme.box(HudTheme.PANEL, HudTheme.BORDER, HudTheme.PANEL_RADIUS, 1)
+		_styles["selected"] = HudTheme.box(HudTheme.PANEL, HudTheme.ACCENT, HudTheme.PANEL_RADIUS, 2)
+		_styles["flash"] = HudTheme.box(HudTheme.PANEL, HudTheme.DAMAGE_FLASH, HudTheme.PANEL_RADIUS, 2)
+	var state := "flash" if _flash > 0.0 else ("selected" if _is_selected else "normal")
+	if state != _style_state:
+		_style_state = state
+		add_theme_stylebox_override("panel", _styles[state])

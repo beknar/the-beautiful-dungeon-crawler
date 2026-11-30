@@ -1,5 +1,7 @@
 {
   "_about": "Hand-authored exploration constants (GDD §5, §10). Time constants such as STEP_CD_S and TURN_S live in balance.json.",
+  "FLOOR_NAMES": ["Sewer Level 1", "Sewer Level 2", "Sewer Level 3", "Sewer Level 4", "Sewer Boss Level", "Lab Level 1", "Lab Level 2", "Lab Level 3", "Lab Level 4", "Lab Boss Level", "Datacenter 1", "Datacenter 2", "Datacenter 3", "Datacenter 4", "Datacenter Boss Level", "Office 1", "Office 2", "Office 3", "Office 4", "Office Boss Level", "Prison 1", "Prison 2", "Prison 3", "Prison 4", "Prison Boss Level", "Cyberspace 1", "Cyberspace 2", "Cyberspace 3", "Cyberspace 4", "Cyberspace Boss Level"],
+  "FLOOR_GOALS": ["Find the stairs down", "Find the stairs down", "Find the stairs down", "Find the stairs down", "Fight the boss", "Find the stairs down", "Find the stairs down", "Find the stairs down", "Find the stairs down", "Fight the boss", "Find the stairs down", "Find the stairs down", "Find the stairs down", "Find the stairs down", "Fight the boss", "Find the stairs down", "Find the stairs down", "Find the stairs down", "Find the stairs down", "Fight the boss", "Find the stairs down", "Find the stairs down", "Find the stairs down", "Find the stairs down", "Fight the boss", "Find the exit to meatspace", "Find the exit to meatspace", "Find the exit to meatspace", "Find the exit to meatspace", "Fight the boss"],
   "TICK_S": 0.05,
   "MAX_TICKS_PER_UPDATE": 10,
   "LIGHT_RADIUS_DEFAULT": 5,

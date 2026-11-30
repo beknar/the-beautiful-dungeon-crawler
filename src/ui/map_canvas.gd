@@ -1,0 +1,102 @@
+class_name MapCanvas
+extends Control
+## Draws the auto-map (MOV-08, UI-08): explored tiles, closed doors (filled), open doors (outlined),
+## stairs and the party arrow. As the minimap it centers on the party at a fixed tile size; as the full
+## map it fits the whole floor below a title strip. It redraws only when the party moves or turns,
+## the auto-map grows, or a tile changes. Quest stars arrive with quests (Vertical Slice).
+
+signal clicked
+
+const FLOOR := Color("#5a4e40")
+const WALL := Color("#2a231c")
+const DOOR := Color("#c9a45c")
+const STAIRS_DOWN := Color("#e8dfcf")
+const STAIRS_UP := Color("#5d8fe0")
+const ARROW := Color("#f4ecdf")
+const TITLE_H := 40.0   # full map only
+
+var world: WorldSim
+var tile_px := 8.0
+var fit_whole_floor := false
+var _origin := Vector2.ZERO
+var _px := 8.0
+var _drawn_key := []
+
+
+func _ready() -> void:
+	clip_contents = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	visibility_changed.connect(func(): _drawn_key = [])
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		clicked.emit()
+		accept_event()
+
+
+func _process(_delta: float) -> void:
+	if world == null or not is_visible_in_tree():
+		return
+	var key := [world.party.pos, world.party.facing, world.automap.seen_count(), world.map.revision, size]
+	if key != _drawn_key:
+		_drawn_key = key
+		queue_redraw()
+
+
+## Works out where tile (0, 0) goes and how big a tile is, for this size and party position.
+func update_layout() -> void:
+	if world == null:
+		return
+	if fit_whole_floor:
+		var area := size - Vector2(0, TITLE_H)
+		_px = floorf(minf(area.x / world.map.width, area.y / world.map.height))
+		_origin = Vector2(0, TITLE_H) + (area - Vector2(world.map.width, world.map.height) * _px) / 2.0
+	else:
+		_px = tile_px
+		_origin = size / 2.0 - (Vector2(world.party.pos) + Vector2(0.5, 0.5)) * _px
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), HudTheme.BACKGROUND)
+	if world == null:
+		return
+	update_layout()
+	var map := world.map
+	var auto := world.automap
+	var first := Vector2i(maxi(0, floori(-_origin.x / _px)), maxi(0, floori(-_origin.y / _px)))
+	var last := Vector2i(mini(map.width - 1, ceili((size.x - _origin.x) / _px)), mini(map.height - 1, ceili((size.y - _origin.y) / _px)))
+	for y in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			var p := Vector2i(x, y)
+			if not auto.is_seen(p):
+				continue
+			var r := Rect2(_origin + Vector2(p) * _px, Vector2(_px, _px))
+			match map.get_tile(p):
+				FloorMap.Tile.WALL:
+					draw_rect(r, WALL)
+				FloorMap.Tile.DOOR_CLOSED:
+					draw_rect(r, FLOOR)
+					draw_rect(r.grow(-_px * 0.2), DOOR)
+				FloorMap.Tile.DOOR_OPEN:
+					draw_rect(r, FLOOR)
+					draw_rect(r.grow(-_px * 0.2), DOOR, false, maxf(1.0, _px * 0.12))
+				FloorMap.Tile.STAIRS_DOWN:
+					draw_rect(r, STAIRS_DOWN)
+				FloorMap.Tile.STAIRS_UP:
+					draw_rect(r, STAIRS_UP)
+				_:
+					draw_rect(r, FLOOR)
+	_draw_arrow()
+	if fit_whole_floor:
+		draw_rect(Rect2(Vector2.ZERO, size), HudTheme.BORDER_STRONG, false, 2.0)
+		var title := "%s  ·  click or press M to close" % world.dungeon.floor_name(world.floor_num)
+		draw_string(ThemeDB.fallback_font, Vector2(16, 26), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, HudTheme.ACCENT)
+
+
+func _draw_arrow() -> void:
+	var c := _origin + (Vector2(world.party.pos) + Vector2(0.5, 0.5)) * _px
+	var f := Vector2(FloorMap.DIRS[world.party.facing])
+	var side := Vector2(-f.y, f.x)
+	var s := maxf(_px * 0.45, 4.0)
+	draw_colored_polygon(PackedVector2Array([c + f * s, c - f * s * 0.7 + side * s * 0.7, c - f * s * 0.7 - side * s * 0.7]), ARROW)
