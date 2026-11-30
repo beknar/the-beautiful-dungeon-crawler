@@ -1,0 +1,67 @@
+class_name Controls
+extends RefCounted
+## Default keyboard and gamepad bindings (GDD §15; CTL-01, CTL-02, CTL-03). They are installed as
+## InputMap actions at startup, so rebinding (CTL-06, Beta) can replace them later without code
+## changes. Combat-action keys are still open (Q-29) and touch controls come later (CTL-05).
+
+const DEADZONE := 0.5
+
+## action -> {keys, labels, buttons, axis: [axis, direction]}. `keys` are positions on the keyboard (so
+## WASD and the number row work on any layout); `labels` are the letter printed on the key, for
+## keys named in hints ("M for the map", "P to pause").
+const BINDINGS := {
+	"move_forward": {"keys": [KEY_W], "axis": [JOY_AXIS_LEFT_Y, -1.0]},
+	"move_back": {"keys": [KEY_S], "axis": [JOY_AXIS_LEFT_Y, 1.0]},
+	"turn_left": {"keys": [KEY_Q], "axis": [JOY_AXIS_LEFT_X, -1.0]},
+	"turn_right": {"keys": [KEY_E], "axis": [JOY_AXIS_LEFT_X, 1.0]},
+	"strafe_left": {"keys": [KEY_A], "buttons": [JOY_BUTTON_DPAD_LEFT]},
+	"strafe_right": {"keys": [KEY_D], "buttons": [JOY_BUTTON_DPAD_RIGHT]},
+	"interact": {"keys": [KEY_SPACE], "buttons": [JOY_BUTTON_A]},
+	"select_1": {"keys": [KEY_1]},
+	"select_2": {"keys": [KEY_2]},
+	"select_3": {"keys": [KEY_3]},
+	"select_4": {"keys": [KEY_4]},
+	"select_5": {"keys": [KEY_5]},
+	"select_prev": {"buttons": [JOY_BUTTON_DPAD_UP]},
+	"select_next": {"buttons": [JOY_BUTTON_DPAD_DOWN]},
+	"full_map": {"labels": [KEY_M], "buttons": [JOY_BUTTON_BACK]},
+	"menu": {"keys": [KEY_ESCAPE], "buttons": [JOY_BUTTON_START]},
+	"pause": {"labels": [KEY_P], "buttons": [JOY_BUTTON_Y]},   # Q-29
+}
+
+## Movement actions and the party move each one sends.
+const MOVES := {
+	"move_forward": PartyMover.Move.FORWARD,
+	"move_back": PartyMover.Move.BACK,
+	"turn_left": PartyMover.Move.TURN_LEFT,
+	"turn_right": PartyMover.Move.TURN_RIGHT,
+	"strafe_left": PartyMover.Move.STRAFE_LEFT,
+	"strafe_right": PartyMover.Move.STRAFE_RIGHT,
+}
+
+
+## Adds any missing action with its default bindings. Actions that already exist (for example from
+## the player's saved bindings) are left alone.
+static func install() -> void:
+	for action in BINDINGS:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action, DEADZONE)
+		var spec: Dictionary = BINDINGS[action]
+		for key in spec.get("keys", []):
+			var k := InputEventKey.new()
+			k.physical_keycode = key
+			InputMap.action_add_event(action, k)
+		for key in spec.get("labels", []):
+			var l := InputEventKey.new()
+			l.keycode = key
+			InputMap.action_add_event(action, l)
+		for button in spec.get("buttons", []):
+			var b := InputEventJoypadButton.new()
+			b.button_index = button
+			InputMap.action_add_event(action, b)
+		if spec.has("axis"):
+			var m := InputEventJoypadMotion.new()
+			m.axis = spec["axis"][0]
+			m.axis_value = spec["axis"][1]
+			InputMap.action_add_event(action, m)

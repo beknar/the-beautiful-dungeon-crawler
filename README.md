@@ -6,7 +6,7 @@ A party of five wakes up in a dungeon with basic equipment and has to fight thei
 
 This is a **first-person, grid-based party dungeon crawler** with **real-time-with-pause** combat. It takes the dark-fantasy crawler into modern settings: city sewers, a hidden chemistry lab, a sinister datacenter, office floors, a prison, and finally cyberspace.
 
-> **Status: pre-production.** This repository holds only design documents so far. The game will be built in **Godot 4.7 (GDScript)**.
+> **Status: Prototype.** One generated floor you can walk, map and fight on, built in **Godot 4.7 (GDScript)** with placeholder art. Everything else is still design documents.
 
 ## At a glance
 
@@ -62,7 +62,8 @@ This is a Godot 4.7.2 project. On this machine Godot is installed and the `GODOT
 1. Open the editor: `& $env:GODOT --path . -e`. The Godot AI and GUT plugins are already enabled.
 2. On a new machine, once: in the **Godot AI** dock, click **Configure** next to Claude Code, then restart Claude Code (see `AGENTS.md`). Open the project with Import, never Create New Project, which overwrites the repo's settings.
 3. Run the tests: `& $env:GODOT --headless --path . -s addons/gut/gut_cmdln.gd '-gdir=res://tests' -gexit`
-4. Run the balance simulation: `& $env:GODOT --headless --path . -s res://tools/run_balance_sim.gd '--' '--seeds=10'`. The report goes to `reports/balance_sim.md`. To spread it across cores or Linux machines, run seed ranges with `--seed-start=`, `--seeds=` and `--part=`, then merge them with `tools/merge_balance_sim.gd` (see `AGENTS.md`). Bosses are tuned with `tools/boss_grid.gd`, which writes `reports/boss_grid.md`. To spread either run over Linux hosts as well, see "Simulation hosts" in `AGENTS.md`.
+4. Play the prototype: `& $env:GODOT --path .` (add `'--' '--seed=7'` to replay a floor). Controls (GDD §15): **W/S** forward and back, **Q/E** turn, **A/D** strafe, **Space** opens doors, **1–5** select a party member, **M** full map, **P** pause, **Esc** closes the map. On a gamepad: left stick to walk and turn, D-pad left/right to strafe and up/down to select, **A** interact, **Y** pause, **Back** map, **Start** closes it. While the full map is open the party can't move, but time still runs: press P to pause. The front row attacks whatever is on the tile ahead, so turn to face monsters.
+5. Run the balance simulation: `& $env:GODOT --headless --path . -s res://tools/run_balance_sim.gd '--' '--seeds=10'`. The report goes to `reports/balance_sim.md`. To spread it across cores or Linux machines, run seed ranges with `--seed-start=`, `--seeds=` and `--part=`, then merge them with `tools/merge_balance_sim.gd` (see `AGENTS.md`). Bosses are tuned with `tools/boss_grid.gd`, which writes `reports/boss_grid.md`. To spread either run over Linux hosts as well, see "Simulation hosts" in `AGENTS.md`.
 
 ### Assets
 
