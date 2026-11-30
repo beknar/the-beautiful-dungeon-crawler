@@ -59,9 +59,12 @@ func tick(dt: float) -> bool:
 	return _start(m)
 
 
-## How far the current step or turn has played, from 0 to 1 (1 when idle).
-func progress() -> float:
-	return 1.0 - busy / step_s if step_s > 0.0 else 1.0
+## How far the current step or turn has played, from 0 to 1 (1 when idle). `extra_s` is game time
+## since the last tick (GameClock.alpha() × tick), so a view can animate smoothly between ticks.
+func progress(extra_s: float = 0.0) -> float:
+	if step_s <= 0.0 or busy <= 0.0:
+		return 1.0
+	return clampf(1.0 - (busy - extra_s) / step_s, 0.0, 1.0)
 
 
 func _start(m: int) -> bool:
@@ -102,8 +105,11 @@ func _move_dir(m: int) -> int:
 
 
 ## Opens or closes the door on the tile ahead (GDD §5: interactions target the tile ahead).
-## Returns true if something happened.
+## Refused while a step or turn is playing, so the view and the sim agree on which tile is ahead and
+## a door can't close on a party still leaving it. Returns true if something happened.
 func interact() -> bool:
+	if busy > 0.0:
+		return false
 	var p := ahead()
 	match map.get_tile(p):
 		FloorMap.Tile.DOOR_CLOSED:
@@ -111,8 +117,6 @@ func interact() -> bool:
 			events.append({"type": "door", "text": "The door opens."})
 			return true
 		FloorMap.Tile.DOOR_OPEN:
-			if p == pos:
-				return false
 			map.set_tile(p, FloorMap.Tile.DOOR_CLOSED)
 			events.append({"type": "door", "text": "The door closes."})
 			return true

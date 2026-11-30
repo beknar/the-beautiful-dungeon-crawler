@@ -34,6 +34,11 @@ func advance(real_delta: float) -> int:
 	return n
 
 
+## How far real time has run into the next tick, from 0 to 1, for smooth animation between ticks.
+func alpha() -> float:
+	return clampf(_acc / tick_s, 0.0, 1.0)
+
+
 ## Unpaused game time in seconds.
 func time() -> float:
 	return ticks * tick_s

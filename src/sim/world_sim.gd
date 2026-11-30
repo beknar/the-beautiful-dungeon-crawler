@@ -79,6 +79,11 @@ func interact() -> bool:
 	return ok
 
 
+## How far the party's current step or turn has played (0 to 1), including time since the last tick.
+func move_progress() -> float:
+	return party.progress(0.0 if clock.paused else clock.alpha() * clock.tick_s)
+
+
 func set_paused(p: bool) -> void:
 	if p == clock.paused:
 		return

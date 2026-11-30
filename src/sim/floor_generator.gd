@@ -9,8 +9,32 @@ var rng := RandomNumberGenerator.new()
 
 
 ## The seed for one floor of a campaign, so each floor regenerates from the campaign seed (DGN-03).
+## Uses its own integer mixer rather than the engine's hash(), which may change between Godot
+## versions and would then regenerate saved floors differently. All 64 bits of the campaign seed count.
 static func floor_seed(campaign_seed: int, floor_num: int) -> int:
-	return hash([campaign_seed, floor_num])
+	var lo := campaign_seed & 0xFFFFFFFF
+	var hi := (campaign_seed >> 32) & 0xFFFFFFFF
+	var a := _mix32(lo ^ _mix32(hi ^ _mix32(floor_num & 0xFFFFFFFF)))
+	var b := _mix32(a ^ 0x9E3779B9)
+	return ((a & 0x7FFFFFFF) << 32) | b   # 63 bits, never negative
+
+
+## A 32-bit integer hash (lowbias32). Products are split into 16-bit halves so no step can overflow
+## 64-bit integers, which keeps it exact on every platform.
+static func _mix32(x: int) -> int:
+	x &= 0xFFFFFFFF
+	x ^= x >> 16
+	x = _mul32(x, 0x7feb352d)
+	x ^= x >> 15
+	x = _mul32(x, 0x846ca68b)
+	x ^= x >> 16
+	return x
+
+
+static func _mul32(a: int, b: int) -> int:
+	var low := a * (b & 0xFFFF)
+	var high := ((a * (b >> 16)) & 0xFFFF) << 16
+	return (low + high) & 0xFFFFFFFF
 
 
 static func generate(floor_num: int, seed_value: int, p_data: DungeonData) -> FloorMap:
@@ -105,8 +129,17 @@ func _place_doors(m: FloorMap) -> void:
 			ring.append(Vector2i(r.position.x - 1, y))
 			ring.append(Vector2i(r.end.x, y))
 		for p in ring:
-			if m.get_tile(p) == FloorMap.Tile.FLOOR and is_doorway(m, p) and rng.randf() < door_chance:
+			if m.get_tile(p) == FloorMap.Tile.FLOOR and is_doorway(m, p) and not _next_to_door(m, p) \
+					and rng.randf() < door_chance:
 				m.set_tile(p, FloorMap.Tile.DOOR_CLOSED)
+
+
+## Two rooms two tiles apart would otherwise get a door on each side of the gap.
+static func _next_to_door(m: FloorMap, p: Vector2i) -> bool:
+	for d in FloorMap.DIRS:
+		if m.get_tile(p + d) == FloorMap.Tile.DOOR_CLOSED:
+			return true
+	return false
 
 
 ## True if p has walls on two opposite sides and open tiles on the other two.
@@ -119,6 +152,14 @@ static func is_doorway(m: FloorMap, p: Vector2i) -> bool:
 
 
 func _place_start_and_stairs(m: FloorMap, floor_num: int) -> void:
+	if m.rooms.size() < 2:   # only a badly tuned ROOMS entry gets here
+		push_error("FloorGenerator: floor %d placed %d rooms; check ROOMS in data/dungeon.json" % [floor_num, m.rooms.size()])
+		if m.rooms.is_empty():
+			var r := Rect2i(m.width / 2 - 2, m.height / 2 - 2, 4, 4)
+			m.rooms.append(r)
+			for y in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x):
+					m.set_tile(Vector2i(x, y), FloorMap.Tile.FLOOR)
 	m.start = _center(m.rooms[0])
 	m.start_facing = 0
 	for d in 4:   # face an open tile if there is one
@@ -135,6 +176,11 @@ func _place_start_and_stairs(m: FloorMap, floor_num: int) -> void:
 		if dist.has(c) and int(dist[c]) > far_d:
 			far_d = int(dist[c])
 			far = c
+	if far == m.start:   # one room: the farthest tile from the start instead
+		for p in dist:
+			if int(dist[p]) > far_d:
+				far_d = int(dist[p])
+				far = p
 	m.stairs_down = far
 	m.set_tile(far, FloorMap.Tile.STAIRS_DOWN)
 
