@@ -1,0 +1,13 @@
+# Godot
+.godot/
+/build/
+*.tmp
+
+# Balance simulation part files (merged into reports/balance_sim.*)
+/reports/parts/
+
+# Python
+__pycache__/
+
+# Local Claude settings
+.claude/settings.local.json

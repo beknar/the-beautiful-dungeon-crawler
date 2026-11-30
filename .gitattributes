@@ -1,0 +1,9 @@
+# Normalize line endings for all text files (Godot's default).
+* text=auto eol=lf
+
+# Binaries go through Git LFS (AGENTS.md asset rules).
+*.glb filter=lfs diff=lfs merge=lfs -text
+*.png filter=lfs diff=lfs merge=lfs -text
+*.webp filter=lfs diff=lfs merge=lfs -text
+*.ogg filter=lfs diff=lfs merge=lfs -text
+*.wav filter=lfs diff=lfs merge=lfs -text
