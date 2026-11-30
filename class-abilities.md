@@ -268,7 +268,7 @@ The Doctor has no ranged weapon. From the back row her attacks are **Sedative Da
 
 | Rite | How it's learned | Faith | CD (s) | Effect |
 |---|---|---|---|---|
-| **Cure** (signature) | Start | 10 | 6 (was 3) | Heals one member for 15% of max HP + WIS mod, +1% per Doctor level (at most 45%) |
+| **Cure** (signature) | Start | 10 | 6 (was 3) | Heals one member for 15% of max HP + WIS mod, +1% per Doctor level (at most 30%, reached at level 15; was 45%, Q-90) |
 | **Banish** | Start | 20 | 6 | Holy damage (power 40) to an undead or demon in the faced line. **Shrine guards can only be hurt by Banish** (*Consecrate the Shrines*). It does nothing to other monsters |
 | Regenerate | F5 boss | 18 | 8 | One member regains 2% of max HP per second for 10 s. Doesn't stack with itself |
 | **Defibrillate** | F10 boss | 60 (30 out of combat) | 60 | **Revives** an unconscious member at 25% HP. In combat it takes 2 s to cast, and a hit on the Doctor interrupts it. It can't target the Doctor |
@@ -276,7 +276,7 @@ The Doctor has no ranged weapon. From the back row her attacks are **Sedative Da
 | Transfusion | F20 boss | 0 | 20 | The Doctor gives up to 20% of her own max HP, and the target heals 1.5× that amount |
 | Purifying Light | F25 boss | 50 | 12 | Holy damage (power 90, ×2 against undead and demons) in a 3 × 3 area ahead. The party heals 8% |
 | Cleanse | Floor 7 text (was Dispel Hex) | 25 | 12 | Removes every negative status from the whole party, except Grappled |
-| Sanctuary | Floor 16 text (was Rune of Warding) | 60 | 30 | The party is **Shielded** for −50% damage over 10 s |
+| Sanctuary | Floor 16 text (was Rune of Warding) | 60 | 30 | The party is **Shielded** for −50% damage over 5 s (was 10 s, Q-90) |
 | Bulwark of Faith | Floor 21 text (was Spectral Bulwark) | 100 | 60 | A shared **Barrier** absorbs damage equal to 30% of the party's total max HP, for 10 s |
 | Second Wind | Floor 24 text (was Undying Pact) | 150 | 180 | For 60 s, the first member who would fall unconscious instead stays up at 40% HP |
 | Sanctum | Floor 27 text (was Null Sanctum) | 220 | 120 | The whole party is **Invulnerable** for 4 s |
@@ -286,7 +286,7 @@ The Doctor has no ranged weapon. From the back row her attacks are **Sedative Da
 
 | Move | What it does | Rank 1 → 6 | CD (s) | Faith |
 |---|---|---|---|---|
-| **Triage** | Heals every member below 50% HP | 10% → 35% of max HP | 20 | 30 |
+| **Triage** | Heals every member below 50% HP | 10% → 25% of max HP (rank 4 and up stay at 25%; was 35% at rank 6, Q-90) | 20 | 30 |
 | **Antidote** | Clears statuses from one member and makes them immune to those statuses for 2 → 7 s. Each rank adds a status: r1 Poisoned, r2 Bleeding, r3 Burning, r4 Slowed, r5 Blinded and Cursed, r6 Stun and Prone | Cleared statuses grow with rank | 10 | 12 |
 | **Adrenaline** | One member is **Hasted** | 3 → 8 s | 25 | 25 |
 | **Stabilize** | One member can't drop below 1 HP | 2 → 7 s | 30 | 30 |
@@ -318,7 +318,7 @@ Each class has one ultimate: a fight-turning move on a long cooldown. The source
 | Cost | **No resource cost.** An ultimate is limited only by its cooldown, so it can still be used with an empty Mana, Ki, Faith or Stamina bar |
 | Unlock | It becomes available at **character level 8** (around floor 8, early in Act II). The character then has to **train** it: earn 1,500 XP after reaching level 8, reduced by 5% per INT modifier point, to at most half. A character recruited at level 8 or higher starts training at once. A floor-28 tome can raise the Occultist's to rank III early (see below) |
 | Ranks | **I** once trained, **II** at level 18, **III** at level 28 |
-| Cooldown | Counts down **only during combat** (unpaused), so exploring doesn't recharge it and each ultimate comes up about once every 2–3 elite fights (Q-84, CMB-18). Base times are below, reduced by **4% per CHA modifier point** of the user, to at most half |
+| Cooldown | Counts down **only during combat** (unpaused), so exploring doesn't recharge it and each ultimate comes up about once every 1–2 elite fights (Q-84, CMB-18, Q-90). Base times are below, reduced by **4% per CHA modifier point** of the user, to at most half |
 | Scaling | Spec: STR affects ultimates. *Proposed:* the class's **key stat** sets the ultimate's power, and STR adds +2% power per STR modifier point for every class (Q-69) |
 | Bosses and minibosses | Stuns and holds last half as long. Execution's instant kill doesn't work on them (it deals bonus damage instead) |
 | Presentation | **0.75 s ultimate beat:** the simulation pauses while the user's portrait plays its ultimate reaction, the camera pushes in, and the class's sting plays. Then the effect resolves. Pausing the simulation keeps the beat from affecting the fight |
@@ -328,11 +328,11 @@ Each class has one ultimate: a fight-turning move on a long cooldown. The source
 
 | Class | Ultimate | Base CD | Rank I | Rank II | Rank III |
 |---|---|---|---|---|---|
-| **Soldier** | **Hold the Line** | 240 s | Pushes the monsters on **all 4 sides** back 2 tiles and stuns them for 3 s. Then the Soldier is **Guarding** for the party for 6 s and takes 50% less damage | Push 3 tiles, stun 4 s | The whole party is also **Shielded** (−25% damage) for 8 s |
-| **Assassin** | **Execution** | 200 s | Becomes **Hidden** at once, then hits the monster ahead (or in the faced line with a crossbow) for **×4 damage**, always a crit. A non-boss at or below 25% HP dies outright. A kill keeps the Assassin Hidden | ×5 damage | Kill threshold 35%. A kill also resets the Stealth cooldown |
-| **Occultist** | **Cataclysm** | 300 s | Hits **every visible monster** for power 150 | Power 250, and the targets **Burn** for 4 s | **Apocalypse:** power 380, plus Burning ground under each target for 4 s |
-| **Martial Artist** | **Eye of the Storm** | 220 s | Over 2.5 s, strikes every monster on all 4 sides 5 times at Ki-Strike power (with no Ki cost), and **Parries** every hit during it. Afterwards, refills 50% of max Ki | 7 strikes each | Refills 100% of Ki and makes her **Hasted** for 6 s |
-| **Doctor** | **Miracle** | 300 s | **Revives every unconscious member** at 30% HP, heals everyone else to at least 50%, then casts **Cleanse** on the party | Revive at 50%, heal everyone to at least 75% | Also grants **Second Wind** for 30 s |
+| **Soldier** | **Hold the Line** | 156 s | Pushes the monsters on **all 4 sides** back 2 tiles and stuns them for 3 s. Then the Soldier is **Guarding** for the party for 6 s and takes 50% less damage | Push 3 tiles, stun 4 s | The whole party is also **Shielded** (−25% damage) for 8 s |
+| **Assassin** | **Execution** | 130 s | Becomes **Hidden** at once, then hits the monster ahead (or in the faced line with a crossbow) for **×4 damage**, always a crit. A non-boss at or below 25% HP dies outright. A kill keeps the Assassin Hidden | ×5 damage | Kill threshold 35%. A kill also resets the Stealth cooldown |
+| **Occultist** | **Cataclysm** | 195 s | Hits **every visible monster** for power 150 | Power 250, and the targets **Burn** for 4 s | **Apocalypse:** power 380, plus Burning ground under each target for 4 s |
+| **Martial Artist** | **Eye of the Storm** | 143 s | Over 2.5 s, strikes every monster on all 4 sides 5 times at Ki-Strike power (with no Ki cost), and **Parries** every hit during it. Afterwards, refills 50% of max Ki | 7 strikes each | Refills 100% of Ki and makes her **Hasted** for 6 s |
+| **Doctor** | **Miracle** | 195 s | **Revives every unconscious member** at 30% HP, heals everyone else to at least 50%, then casts **Cleanse** on the party | Revive at 50%, heal everyone to at least 75% | Also grants **Second Wind** for 30 s |
 
 ### Why these five
 

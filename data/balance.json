@@ -468,13 +468,13 @@
     "defib_out": true
    },
    "typical": {
-    "heal_scale": 0.6,
-    "potion_hp": 0.15,
-    "potion_res": 0.08,
+    "heal_scale": 0.8,
+    "potion_hp": 0.2,
+    "potion_res": 0.1,
     "reserves": false,
     "ults": "ready",
     "defend": false,
-    "face_adds": false,
+    "face_adds": true,
     "sanctuary": false,
     "rest": {
      "hp_below": 0.3,
@@ -483,7 +483,12 @@
     },
     "snack": "any",
     "rest_before_boss": true,
-    "defib_out": true
+    "defib_out": true,
+    "late": {
+     "from_floor": 15,
+     "ults": "save",
+     "reserves": true
+    }
    },
    "careless": {
     "heal_scale": 0.0,
@@ -640,6 +645,37 @@
   "OVERKILL_EFF": 0.9,
   "REGULAR_ATTRITION": 0.45,
   "CURE_CD_S": 6.0,
+  "HEAL_CAPS": {
+   "cure": 0.3,
+   "triage": 0.25
+  },
+  "ULT_COOLDOWNS": {
+   "Soldier": 156.0,
+   "Assassin": 130.0,
+   "Occultist": 195.0,
+   "Martial Artist": 143.0,
+   "Doctor": 195.0
+  },
+  "SANCTUARY_S": 5.0,
+  "BOSS_WIN_TARGETS": {
+   "careful": [
+    0.75,
+    0.8
+   ],
+   "typical": [
+    0.4,
+    0.6
+   ],
+   "typical_late": [
+    0.2,
+    0.4
+   ],
+   "careless": [
+    0.1,
+    0.25
+   ],
+   "late_from_floor": 15
+  },
   "HITS_PER_T3": 4.5,
   "MONSTER_HIT_TARGET": 0.6,
   "BOSS_FIGHT_S": 180,
@@ -686,23 +722,23 @@
    "30": 0.29
   },
   "BOSS_DMG_MULT": {
-   "5": 1.19,
-   "10": 1.55,
-   "15": 2.1,
-   "20": 3.39,
-   "25": 4.09,
-   "30": 5.29
+   "5": 1.13,
+   "10": 1.41,
+   "15": 1.96,
+   "20": 2.94,
+   "25": 3.2,
+   "30": 4.51
   },
   "BOSS_DAMAGE_SPLIT": {
-   "basic": 0.4,
-   "area": 0.3,
-   "slam": 0.3
+   "basic": 0.3,
+   "area": 0.1,
+   "slam": 0.6
   },
   "BOSS_AREA_EVERY_S": 6,
   "BOSS_SLAM": {
    "every_s": 30,
    "windup_s": 3.0,
-   "defend_cut": 0.75
+   "defend_cut": 0.0
   },
   "BOSS_ADDS": {
    "every_s": 45,
@@ -965,7 +1001,7 @@
    "doctor_cover": 0.6,
    "hp_scale": 0.85,
    "boss_hp": 1700,
-   "boss_dps_raw": 5.5
+   "boss_dps_raw": 5.2
   },
   {
    "floor": 6,
@@ -1185,7 +1221,7 @@
    "doctor_cover": 0.66,
    "hp_scale": 1.07,
    "boss_hp": 3378,
-   "boss_dps_raw": 15.5
+   "boss_dps_raw": 14.1
   },
   {
    "floor": 11,
@@ -1405,7 +1441,7 @@
    "doctor_cover": 0.75,
    "hp_scale": 1.11,
    "boss_hp": 4224,
-   "boss_dps_raw": 31.5
+   "boss_dps_raw": 29.4
   },
   {
    "floor": 16,
@@ -1446,7 +1482,7 @@
    "t3_dmg_raw": 28.7,
    "xp_t3": 1137.8,
    "k_factor": 0.988,
-   "doctor_cover": 0.77,
+   "doctor_cover": 0.75,
    "hp_scale": 1.15,
    "boss_hp": null,
    "boss_dps_raw": null
@@ -1490,7 +1526,7 @@
    "t3_dmg_raw": 30.4,
    "xp_t3": 1284.4,
    "k_factor": 1.056,
-   "doctor_cover": 0.8,
+   "doctor_cover": 0.76,
    "hp_scale": 1.17,
    "boss_hp": null,
    "boss_dps_raw": null
@@ -1534,7 +1570,7 @@
    "t3_dmg_raw": 35.3,
    "xp_t3": 1440.0,
    "k_factor": 1.099,
-   "doctor_cover": 0.82,
+   "doctor_cover": 0.75,
    "hp_scale": 1.21,
    "boss_hp": null,
    "boss_dps_raw": null
@@ -1578,7 +1614,7 @@
    "t3_dmg_raw": 37.1,
    "xp_t3": 1604.4,
    "k_factor": 1.115,
-   "doctor_cover": 0.84,
+   "doctor_cover": 0.75,
    "hp_scale": 1.27,
    "boss_hp": null,
    "boss_dps_raw": null
@@ -1622,10 +1658,10 @@
    "t3_dmg_raw": 39.8,
    "xp_t3": 1777.8,
    "k_factor": 1.132,
-   "doctor_cover": 0.85,
+   "doctor_cover": 0.74,
    "hp_scale": 1.29,
    "boss_hp": 6352,
-   "boss_dps_raw": 75.0
+   "boss_dps_raw": 65.1
   },
   {
    "floor": 21,
@@ -1666,7 +1702,7 @@
    "t3_dmg_raw": 41.7,
    "xp_t3": 1960.0,
    "k_factor": 1.232,
-   "doctor_cover": 0.88,
+   "doctor_cover": 0.75,
    "hp_scale": 1.39,
    "boss_hp": null,
    "boss_dps_raw": null
@@ -1710,7 +1746,7 @@
    "t3_dmg_raw": 43.6,
    "xp_t3": 2151.1,
    "k_factor": 1.25,
-   "doctor_cover": 0.9,
+   "doctor_cover": 0.75,
    "hp_scale": 1.39,
    "boss_hp": null,
    "boss_dps_raw": null
@@ -1754,7 +1790,7 @@
    "t3_dmg_raw": 47.3,
    "xp_t3": 2351.1,
    "k_factor": 1.325,
-   "doctor_cover": 0.92,
+   "doctor_cover": 0.74,
    "hp_scale": 1.37,
    "boss_hp": null,
    "boss_dps_raw": null
@@ -1798,7 +1834,7 @@
    "t3_dmg_raw": 49.3,
    "xp_t3": 2560.0,
    "k_factor": 1.343,
-   "doctor_cover": 0.94,
+   "doctor_cover": 0.74,
    "hp_scale": 1.45,
    "boss_hp": null,
    "boss_dps_raw": null
@@ -1842,10 +1878,10 @@
    "t3_dmg_raw": 52.4,
    "xp_t3": 2777.8,
    "k_factor": 1.421,
-   "doctor_cover": 0.97,
+   "doctor_cover": 0.75,
    "hp_scale": 1.4,
    "boss_hp": 7574,
-   "boss_dps_raw": 119.1
+   "boss_dps_raw": 93.2
   },
   {
    "floor": 26,
@@ -1886,7 +1922,7 @@
    "t3_dmg_raw": 54.5,
    "xp_t3": 3004.4,
    "k_factor": 1.44,
-   "doctor_cover": 0.99,
+   "doctor_cover": 0.74,
    "hp_scale": 1.68,
    "boss_hp": null,
    "boss_dps_raw": null
@@ -1930,7 +1966,7 @@
    "t3_dmg_raw": 56.5,
    "xp_t3": 3240.0,
    "k_factor": 1.459,
-   "doctor_cover": 1.0,
+   "doctor_cover": 0.74,
    "hp_scale": 1.71,
    "boss_hp": null,
    "boss_dps_raw": null
@@ -1974,7 +2010,7 @@
    "t3_dmg_raw": 60.9,
    "xp_t3": 3484.4,
    "k_factor": 1.571,
-   "doctor_cover": 1.0,
+   "doctor_cover": 0.74,
    "hp_scale": 1.75,
    "boss_hp": null,
    "boss_dps_raw": null
@@ -2018,7 +2054,7 @@
    "t3_dmg_raw": 64.6,
    "xp_t3": 3737.8,
    "k_factor": 1.654,
-   "doctor_cover": 1.0,
+   "doctor_cover": 0.74,
    "hp_scale": 1.74,
    "boss_hp": null,
    "boss_dps_raw": null
@@ -2062,10 +2098,10 @@
    "t3_dmg_raw": 68.4,
    "xp_t3": 4000.0,
    "k_factor": 1.675,
-   "doctor_cover": 1.0,
+   "doctor_cover": 0.74,
    "hp_scale": 1.84,
    "boss_hp": 9722,
-   "boss_dps_raw": 201.0
+   "boss_dps_raw": 171.4
   }
  ]
 }

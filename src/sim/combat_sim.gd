@@ -18,7 +18,6 @@ const TOMES := [
 ## Martial Artist Ki attacks in unlock order: [Ki, power (source)]. Start with 2, +2 per floor boss beaten.
 const KI_ATTACKS := [[7, 23.0], [17, 45.0], [27, 63.0], [37, 80.0], [47, 96.0], [57, 111.0],
 	[67, 125.0], [68, 127.0], [78, 140.0], [88, 154.0]]
-const ULT_CD := {"Soldier": 240.0, "Assassin": 200.0, "Occultist": 300.0, "Martial Artist": 220.0, "Doctor": 300.0}
 
 
 class Hero:
@@ -243,6 +242,10 @@ func _action_cd(h: Hero, base: float) -> float:
 	return maxf(float(ctx.data.c("MIN_ACTION_CD_S")), base * ctx.cd_mult)
 
 
+func _ult_cooldown(cls: String) -> float:   # seconds of combat (ULT_COOLDOWNS, Q-90)
+	return float(ctx.data.c("ULT_COOLDOWNS")[cls])
+
+
 func _ult_ready(h: Hero) -> bool:
 	if ctx.level < 9 or h.ult_cd > 0.0 or ctx.cd_mult >= 1.5:
 		return false
@@ -445,7 +448,7 @@ func _act_soldier(h: Hero) -> void:
 		for m in _alive_monsters():
 			m.stun = maxf(m.stun, stun * (0.5 if m.boss else 1.0))
 		guard_left = 6.0
-		h.ult_cd = ULT_CD["Soldier"]
+		h.ult_cd = _ult_cooldown("Soldier")
 		h.cd = _action_cd(h, h.weapon_cd)
 		return
 	if h.abil.get("bash", 0.0) <= 0.0 and h.stamina >= 25.0:   # Shield Bash
@@ -469,7 +472,7 @@ func _act_assassin(h: Hero) -> void:
 			_kill_monster(target)   # Execution kills outright; Starving's damage cut doesn't apply
 		else:
 			_damage_monster(target, _weapon_hit(h, 5.0 if ctx.level >= 18 else 4.0) * 2.0)
-		h.ult_cd = ULT_CD["Assassin"]
+		h.ult_cd = _ult_cooldown("Assassin")
 		h.cd = _action_cd(h, h.weapon_cd)
 		return
 	if h.hidden_ready:   # Backstab out of Stealth: +75%
@@ -505,7 +508,7 @@ func _act_martial_artist(h: Hero) -> void:
 		for m in _alive_monsters():
 			_damage_monster(m, hits * 23.0 * _k())
 		h.res = minf(h.pool_max, h.res + (1.0 if ctx.level >= 28 else 0.5) * h.pool_max)
-		h.ult_cd = ULT_CD["Martial Artist"]
+		h.ult_cd = _ult_cooldown("Martial Artist")
 		h.cd = _action_cd(h, 2.5)
 		return
 	var unlocked := mini(KI_ATTACKS.size(), 2 + 2 * mini(4, ctx.bosses_beaten))
@@ -529,7 +532,7 @@ func _act_occultist(h: Hero) -> void:
 		var power := 380.0 if ctx.level >= 28 else (250.0 if ctx.level >= 18 else 150.0)
 		for m in _alive_monsters():
 			_damage_monster(m, power * _k())
-		h.ult_cd = ULT_CD["Occultist"]
+		h.ult_cd = _ult_cooldown("Occultist")
 		h.cd = _action_cd(h, 2.0)
 		return
 	var reserve := _reserve(h, 0.25)
@@ -576,7 +579,7 @@ func _act_doctor(h: Hero) -> void:
 				_heal(x, floor_pct * x.max_hp - x.hp)
 		if ctx.level >= 28:
 			second_wind_left = 30.0
-		h.ult_cd = ULT_CD["Doctor"]
+		h.ult_cd = _ult_cooldown("Doctor")
 		h.cd = _action_cd(h, 2.0)
 		return
 	var s := float(ctx.pol.get("heal_scale", 1.0))   # 1 = careful thresholds; lower heals later; 0 never
@@ -589,7 +592,7 @@ func _act_doctor(h: Hero) -> void:
 			return
 		if bool(ctx.pol.get("sanctuary", true)) and (ctx.kind == "boss" or ctx.kind == "elite") and ctx.floor_num >= 16 and h.abil.get("sanct", 0.0) <= 0.0 and h.res >= 60.0:
 			_spend(h, 60.0)
-			sanct_left = 10.0
+			sanct_left = float(ctx.data.c("SANCTUARY_S"))
 			h.abil["sanct"] = 30.0
 			h.cd = _action_cd(h, 2.0)
 			return
@@ -597,7 +600,7 @@ func _act_doctor(h: Hero) -> void:
 		if below50.size() >= 2 and h.abil.get("triage", 0.0) <= 0.0 and h.res >= 30.0:
 			_spend(h, 30.0)
 			for x in below50:
-				_heal(x, (0.05 + 0.05 * _rank()) * x.max_hp)
+				_heal(x, minf(float(ctx.data.c("HEAL_CAPS")["triage"]), 0.05 + 0.05 * _rank()) * x.max_hp)
 			h.abil["triage"] = 20.0
 			h.cd = _action_cd(h, 2.0)
 			return
@@ -613,7 +616,7 @@ func _act_doctor(h: Hero) -> void:
 		var low: Hero = party[0]
 		if low.hp < 0.6 * s * low.max_hp and h.abil.get("cure", 0.0) <= 0.0 and h.res >= 10.0:
 			_spend(h, 10.0)
-			var pct := minf(0.45, 0.15 + 0.01 * ctx.level)
+			var pct := minf(float(ctx.data.c("HEAL_CAPS")["cure"]), 0.15 + 0.01 * ctx.level)
 			var amount := pct * low.max_hp + wis
 			if low.hp < 0.25 * low.max_hp:
 				amount *= 1.25   # Triage Instinct
@@ -693,7 +696,7 @@ func _hit_hero(target: Hero, raw: float, crit: bool, wound: bool) -> void:
 
 
 ## A boss's abilities (balance.md §3, BOSS_DAMAGE_SPLIT): an area attack, a telegraphed Crushing
-## Blow that Defend reduces, and summoned helpers from a side or the rear. New helpers go in `summons`.
+## Blow (Defend cuts it by BOSS_SLAM.defend_cut, 0 for now), and summoned helpers from a side or the rear. New helpers go in `summons`.
 func _boss_abilities(m: Monster, summons: Array) -> void:
 	var split: Dictionary = ctx.data.c("BOSS_DAMAGE_SPLIT")
 	var n := float(maxi(1, m.party_n))
@@ -711,7 +714,7 @@ func _boss_abilities(m: Monster, summons: Array) -> void:
 		if m.slam_cd <= 0.0:   # the telegraph: a careful party spends the wind-up Defending
 			m.slam_cd = float(slam["every_s"])
 			m.slam_windup = float(slam["windup_s"])
-			if bool(ctx.pol.get("defend", false)):
+			if bool(ctx.pol.get("defend", false)) and float(slam["defend_cut"]) > 0.0:   # only if Defend helps
 				for x in _alive_heroes():
 					x.defending = m.slam_windup + 0.5
 					x.cd = maxf(x.cd, m.slam_windup)

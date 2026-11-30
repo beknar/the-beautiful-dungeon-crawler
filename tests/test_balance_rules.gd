@@ -159,6 +159,11 @@ func test_boss_area_attack_is_its_budget_share_for_any_party_size() -> void:   #
 
 
 func _slam_damage(policy: String, stun_during_windup: float = 0.0) -> float:
+	return float(_slam_run(policy, stun_during_windup)["gross"])
+
+
+## One Crushing Blow against a lone Soldier: damage taken, and whether the Soldier ever Defended.
+func _slam_run(policy: String, stun_during_windup: float = 0.0) -> Dictionary:
 	var a := _hero("Soldier", "front")
 	a.armor = 0.0
 	a.max_hp = 10000.0
@@ -174,29 +179,73 @@ func _slam_damage(policy: String, stun_during_windup: float = 0.0) -> float:
 	boss.summon_cd = 1000.0
 	boss.slam_cd = 0.05
 	sim.monsters = [boss]
+	var defended := false
 	for i in range(int(float(data.c("BOSS_SLAM")["windup_s"]) / CombatSim.TICK) + 3):
 		sim._tick_timers()
 		sim._monsters_act()
+		defended = defended or a.defending > 0.0
 		if i == 1:
 			boss.stun = stun_during_windup   # e.g. a Shield Bash lands during the wind-up
-	return sim.gross
+	return {"gross": sim.gross, "defended": defended}
 
 
-func test_defending_cuts_crushing_blow() -> void:   # CMB-17, Q-88
-	var cut := float(data.c("BOSS_SLAM")["defend_cut"])
-	var careful := _slam_damage("careful")     # Defends during the wind-up
-	var careless := _slam_damage("careless")   # doesn't
-	assert_gt(careless, 0.0)
-	# Same random spread band: careful takes (1 - cut) of what careless takes, give or take 25%.
-	assert_between(careful / careless, (1.0 - cut) * 0.6, (1.0 - cut) * 1.67)
+## Runs `check` with BOSS_SLAM's defend_cut set to `cut`, then restores the data.
+func _with_defend_cut(cut: float, check: Callable) -> void:
+	var saved: Dictionary = data.c("BOSS_SLAM")
+	var slam := saved.duplicate()
+	slam["defend_cut"] = cut
+	data.constants["BOSS_SLAM"] = slam
+	check.call()
+	data.constants["BOSS_SLAM"] = saved
+
+
+func test_defending_cuts_crushing_blow() -> void:   # CMB-17, Q-88 (the rule, whatever the tuned cut)
+	_with_defend_cut(0.75, func():
+		var careful := _slam_damage("careful")     # Defends during the wind-up
+		var careless := _slam_damage("careless")   # doesn't
+		assert_gt(careless, 0.0)
+		# Same random spread band: careful takes 25% of what careless takes, give or take 25%.
+		assert_between(careful / careless, 0.25 * 0.6, 0.25 * 1.67))
 
 
 func test_crushing_blow_lands_on_time_and_defend_holds_when_boss_is_stunned() -> void:   # CMB-17
-	var cut := float(data.c("BOSS_SLAM")["defend_cut"])
-	var careful := _slam_damage("careful", 2.0)
-	var careless := _slam_damage("careless", 2.0)
-	assert_gt(careless, 0.0, "the blow still lands")
-	assert_between(careful / careless, (1.0 - cut) * 0.6, (1.0 - cut) * 1.67)
+	_with_defend_cut(0.75, func():
+		var careful := _slam_damage("careful", 2.0)
+		var careless := _slam_damage("careless", 2.0)
+		assert_gt(careless, 0.0, "the blow still lands")
+		assert_between(careful / careless, 0.25 * 0.6, 0.25 * 1.67))
+
+
+func test_no_defending_when_it_does_not_help() -> void:   # Q-90: with defend_cut 0 nobody wastes actions
+	_with_defend_cut(0.75, func():
+		assert_true(bool(_slam_run("careful")["defended"]), "careful Defends when it helps"))
+	_with_defend_cut(0.0, func():
+		assert_false(bool(_slam_run("careful")["defended"]), "careful doesn't Defend when it can't help"))
+
+
+func test_cure_is_capped_late() -> void:   # Q-90 late healing cap
+	var doctor := _hero("Doctor", "back")
+	doctor.pool_max = 100.0
+	doctor.res = 100.0
+	var soldier := _hero("Soldier", "front")
+	soldier.hp = 50.0   # below Cure's 60% threshold, above Triage Instinct's 25%
+	var sim := _sim_with([doctor, soldier])
+	sim.ctx.level = 30
+	sim.ctx.row = data.row(30)
+	sim._act_doctor(doctor)
+	# Uncapped, Cure would heal 15% + 1% x 30 = 45%; the cap holds it to HEAL_CAPS.cure.
+	assert_almost_eq(soldier.hp, 50.0 + float(data.c("HEAL_CAPS")["cure"]) * 100.0, 0.001)
+
+
+func test_typical_play_gets_more_careful_late() -> void:   # Q-90
+	var typical := CampaignSim.new(data, 1, "typical")
+	var from := int(data.c("SIM_POLICIES")["typical"]["late"]["from_floor"])
+	assert_eq(typical.policy_for_floor(from - 1)["ults"], "ready")
+	assert_eq(typical.policy_for_floor(from)["ults"], "save")
+	assert_true(bool(typical.policy_for_floor(from)["reserves"]))
+	assert_false(bool(typical.policy_for_floor(from - 1)["reserves"]))
+	var careful := CampaignSim.new(data, 1, "careful")
+	assert_eq(careful.policy_for_floor(30)["ults"], "save")
 
 
 func test_play_styles_drink_potions_at_their_thresholds() -> void:   # SIM_POLICIES

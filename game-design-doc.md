@@ -163,8 +163,8 @@ Ultimate cooldowns count down **only during combat** (Q-84), so a party can't wa
 
 Every floor boss (floors 5, 10, 15, 20, 25, 30) uses the same three abilities (Q-88, CMB-17). Its look and theme come from `bestiary.md`.
 
-- **Basic hits** on whoever it faces: 40% of its damage. **Area attack** on the whole party every 6 s: 30%. Every boss attack applies **Wounded**.
-- **Crushing Blow:** every 30 s the boss winds up for 3 s, with a clear tell, then hits the whole party for the remaining 30%. Members who **Defend** during the wind-up take 75% less.
+- **Basic hits** on whoever it faces: 30% of its damage. **Area attack** on the whole party every 6 s: 10%. Every boss attack applies **Wounded**.
+- **Crushing Blow:** every 30 s the boss winds up for 3 s, with a clear tell, then hits the whole party for the remaining 60%. Defend gives no extra protection against it (a Defending shield still blocks its usual %), so the party has to be healthy before it lands (Q-90).
 - **Summoned helpers:** 20 s in, and every 45 s after, two weak (tier-1) helpers arrive from a side or the rear, at most 2 alive at once. A party that keeps facing the boss can't hit them, and they hit whichever row their side reaches. Turning to deal with them leaves the boss on the party's flank for a while.
 
 Each boss's HP and damage are tuned so a careful party wins about 75–80% of first attempts in about 3 minutes (`balance.md` §3–4).
@@ -266,7 +266,7 @@ The X values come from the source of the effect (spell, item or monster) and are
   - **Stamina** regenerates at all times.
 
   So resting and food are what actually restore a party between fights.
-- **Simulated result** (careful play): a rest every 5–6 fights, mostly from fatigue. Satiety settles around 57–64, Hungry about 12% of the time and never Starving. Typical play is similar (Hungry 11%). Careless play rests about every 3 fights because its members keep falling, so it's rarely hungry (`reports/balance_sim.md`).
+- **Simulated result** (careful play): a rest every 5–6 fights, mostly from fatigue. Satiety settles around 58–63, Hungry about 13% of the time and never Starving. Typical play is similar (Hungry 12%). Careless play rests about every 3 fights because its members keep falling, so it's rarely hungry (`reports/balance_sim.md`).
 
 ## 10. Dungeon and World
 

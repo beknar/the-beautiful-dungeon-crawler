@@ -51,7 +51,7 @@ addons/godot_ai/    godot-ai 4.4.2 MCP editor addon (third-party; don't edit)
 addons/gut/         GUT 9.7.1 unit-test framework (third-party; don't edit)
 data/balance.json   generated balance constants and per-floor tables (from tools/balance_model.py)
 src/sim/            pure-GDScript simulation: BalanceData, CombatSim, CampaignSim (RefCounted, no Nodes)
-tools/              balance_model.py (generates data/); run_balance_sim.gd, merge_balance_sim.gd, boss_grid.gd and debug_sim.gd (headless runners); balance_report.gd (shared by the runners)
+tools/              balance_model.py (generates data/); run_balance_sim.gd, merge_balance_sim.gd, boss_grid.gd and debug_sim.gd (headless runners); balance_report.gd (shared by the runners); remote_setup.ps1 and distributed_sim.ps1 (simulation hosts)
 reports/            balance_sim.md, balance_sim.json and boss_grid.md (simulation output; regenerate, don't hand-edit). reports/parts/ and reports/grid_parts/ hold part files (git-ignored)
 tests/              GUT tests
 src/view/, src/ui/, scenes/, assets/   planned: rendering, HUD, scenes, imported assets plus assets/MANIFEST.md
@@ -75,7 +75,7 @@ python -I tools/balance_model.py --json   # rewrite data/balance.json and print 
 
 In PowerShell, quote `'--'` and any argument containing `:` or `=`, or PowerShell eats or splits them.
 
-**Splitting the balance simulation** across cores or machines (Windows or Linux, same Godot version): give each process its own seed range and a part file, then merge. The merged report is byte-identical to a single run of the same seeds. Seeds are numbered from 0; the merge refuses parts made from a different `data/balance.json` or `src/sim/` code, or with overlapping seeds. Relative paths are relative to the project folder. On Linux, with the `Godot_v4.7.2-stable_linux.x86_64` binary as `godot`:
+**Splitting the balance simulation** across cores or machines (Windows or Linux, same Godot version): give each process its own seed range and a part file, then merge. On one platform, the merged report is byte-identical to a single run of the same seeds. Seeds are numbered from 0; the merge refuses parts made from a different `data/balance.json` or `src/sim/` code, or with overlapping seeds. Relative paths are relative to the project folder. On Linux, with the `Godot_v4.7.2-stable_linux.x86_64` binary as `godot`:
 
 ```bash
 for i in 0 1 2 3 4; do
@@ -91,6 +91,20 @@ Part files from other machines can be copied into one `reports/parts/` folder (o
 ```powershell
 & $env:GODOT --headless --path . -s res://tools/boss_grid.gd '--' '--seeds=10' '--hp=0.9,1,1.1' '--dmg=0.9,1,1.1' '--reps=4'
 ```
+
+### Simulation hosts
+
+Long runs can be split across this machine and Linux hosts listed in `tools/sim_hosts.json`. That file is git-ignored because it holds LAN addresses and logins; copy `tools/sim_hosts.example.json` to start one. Each host needs key-based ssh with no password prompt. Its folder sits on the host's local filesystem with the most free space. `jobs` sets how many processes run there; leave headroom on shared machines.
+
+```powershell
+powershell -File tools/remote_setup.ps1 -InstallGodot -GodotZip <Godot_v4.7.2-stable_linux.x86_64.zip>   # once: verify the zip's SHA-512 first
+powershell -File tools/distributed_sim.ps1 -Tool balance -Seeds 40 -Sync     # -Sync copies the working tree and re-imports first
+powershell -File tools/distributed_sim.ps1 -Tool grid -Seeds 40 -Hp 0.9,1,1.1 -Dmg 0.9,1,1.1 -Reps 4
+```
+
+- `remote_setup.ps1` installs Godot into `<dir>/godot/` and copies the working tree to `<dir>/project/`, keeping that host's `.godot/` cache. Run it, or pass `-Sync`, after any change to `src/sim/`, `tools/` or `data/`. The merge refuses parts made from different code or data.
+- `distributed_sim.ps1` splits the seeds evenly over every process, runs them, copies the parts back and merges them here.
+- **Platforms:** Linux and Windows results agree to about 15 significant digits. A merged report from mixed machines matches a single-machine run in every count and win, but not byte for byte.
 
 ### godot-ai MCP setup
 
