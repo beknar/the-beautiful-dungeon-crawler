@@ -51,7 +51,7 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | **Release** | PC, Web, Android |
 
 **Next decisions** (see `requirements.md` §5):
-- **Q-86:** careless play still loses a member in 44–73% of regular fights and wins 0–2% of bosses (careful and typical play now meet their boss targets). Make the careless model heal a little, or lower its targets.
+- **Q-86:** careless play still loses a member in 44–73% of regular fights and wins 0–2% of bosses (careful and typical play are now within 5 points of their boss targets). Make the careless model heal a little, or lower its targets.
 - **Q-91:** late fights deal too little damage, and late elite fights are short (28–39 s).
 - **Q-44:** design crafting (meant to cover the 5% food gap).
 - **Q-45:** design monster abilities, AI and loot (base stats are in `balance.md`).

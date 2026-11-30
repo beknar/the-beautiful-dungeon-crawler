@@ -106,7 +106,7 @@ Monster stats are set per **floor** for a tier-3 monster and scaled by tier. A m
 - **Floor boss damage** = 2 × the party's total HP over 3 minutes × the boss's **damage tuning** (`BOSS_DMG_MULT`: ×1.13 on floor 5 rising to ×4.51 on floor 30). The tuning sets a careful party's first-attempt win rate to 75–80% (`tools/boss_grid.gd`). It rises steeply because late healing (Mass Cure, Sanctuary, Purifying Light, Miracle, potions) outgrows the base formula, even with Cure and Triage capped (`HEAL_CAPS`, Q-90). **Boss attacks apply Wounded** (healing received −50%, GDD §8.4) (Q-81). The budget is split (Q-88):
   - **30% basic hits** on whoever the boss faces.
   - **10% area attack** on the whole party every 6 s.
-  - **60% Crushing Blow**: every 30 s the boss winds up for 3 s, with a clear tell, then hits the whole party. Defend doesn't reduce it (`defend_cut` 0). It's burst damage that early healing can't undo, so it tests every play style alike (Q-90). It was 40/30/30 with Defend cutting the blow by 75%, but that widened the gap between careful and typical play.
+  - **60% Crushing Blow**: every 30 s the boss winds up for 3 s, with a clear tell, then hits the whole party. Defend gives no cut of its own against it (`defend_cut` 0; the simulation doesn't model shields). It's burst damage that early healing can't undo, so it tests every play style alike (Q-90). It was 40/30/30 with Defend cutting the blow by 75%, but that widened the gap between careful and typical play.
   - **Summoned helpers**, on top of the budget: 2 tier-1 monsters 20 s into the fight and every 45 s after, at most 2 alive, arriving from a side or the rear as seen from the boss. A party that keeps facing the boss can't hit them, and they hit whichever row their side reaches.
 - **Monster XP** is a fixed amount per monster, **split among the living party members**: 4.44 × floor² for a tier-3, scaled by the tier's HP multiplier.
 
@@ -119,7 +119,7 @@ Monster stats are set per **floor** for a tier-3 monster and scaled by tier. A m
 | Wandering-monster fight | 15–25 s. Budget ×0.6 |
 | Boss fight | **2–4 minutes** (aim: 3). **First-attempt win rate** (Q-89): careful **75–80%**, typical **40–60%** (from floor 15: **20–40%**, Q-90), careless **10–25%**. A lost boss can be retried after a reload |
 | Damage taken, regular fight | **40–50% of party HP before healing** (aim: 45%, raised from 30%). After potions and Doctor healing, the party should end with less HP than it started |
-| Damage taken, boss fight | About 2× party HP before healing. Boss attacks apply Wounded. Healing, potions, Defend, Second Wind and Miracle have to close the gap |
+| Damage taken, boss fight | About 2× party HP before healing. Boss attacks apply Wounded. Healing, potions, Second Wind and Miracle have to close the gap (Defend doesn't cut the Crushing Blow) |
 | Caster resource use | 40–60% of the pool per regular fight. With no free regeneration between fights, the party should need a rest about every 4–6 fights, which ties into hunger (Q-26) |
 | Deaths (simulation play styles) | **Careful play:** no member falls in 95% of regular fights. **Careless play** (no Defend, no potions, no healing): at least one member falls in 20–30% of regular fights. This is the spec's "death can easily happen" |
 | Play styles (Q-89) | The simulation plays every campaign three ways (`SIM_POLICIES`). **Careful:** heals early, drinks potions below 30% HP, keeps Mana, Faith and Ki in reserve, saves ultimates for elites, bosses and emergencies, Defends against Crushing Blow when Defend reduces it (not with the current bosses), turns to face summoned helpers, and rests below 40% HP or when Tired. **Typical:** heals somewhat late (the Doctor's thresholds at 80% of careful's), drinks below 20% HP, keeps no reserves, fires ultimates whenever they're ready, never Defends, turns to face summoned helpers like most players would (Q-90), and rests below 30% HP or when Tired. From floor 15 it gets more careful: it saves ultimates and keeps resources in reserve, like careful play (Q-90). **Careless:** never heals or drinks potions, uses ultimates only in elite and boss fights, and rests only when Exhausted, below 25% HP or someone is down |
@@ -330,7 +330,7 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 4. **Potions (Q-87).** A careful party drinks 2–4 potions per regular floor from floor 16, against 6 dropped (was under 1 against 8).
 5. **Bosses for careful play (Q-88).** First-attempt wins of 71–85% across the six boss floors, in 170–210 s (`reports/boss_grid.md`: 80 seeds, 320 trial fights per floor). A floor's estimate moves by about ±10–15 points between runs, because each change to an earlier boss changes how the party reaches the later ones.
 
-6. **Typical play meets its boss targets (Q-90).** First-attempt wins over 80 seeds (320 trial fights per boss):
+6. **Typical play meets its boss targets (Q-90).** First-attempt wins over 80 seeds (320 trial fights per boss). Every careful and typical figure is within 5 points of its target, about the noise between runs:
 
    | Boss floor | 5 | 10 | 15 | 20 | 25 | 30 |
    |---|---|---|---|---|---|---|

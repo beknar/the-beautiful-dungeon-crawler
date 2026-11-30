@@ -1,6 +1,6 @@
 # Balance simulation report
 
-Merged by `tools/merge_balance_sim.gd` from 40 parts of `tools/run_balance_sim.gd` (Linux, Windows, Godot 4.7.2-stable (official)), using `data/balance.json`: 80 seeds per policy (seeds 0–79), 30 floors each, 2031.4 s of simulation in total. Each value is an average over the seeds. Percentages of HP are of the party's total max HP at the start of the fight.
+Merged by `tools/merge_balance_sim.gd` from 40 parts of `tools/run_balance_sim.gd` (Linux, Windows, Godot 4.7.2-stable (official)), using `data/balance.json`: 80 seeds per policy (seeds 0–79), 30 floors each, 2323.9 s of simulation in total. Each value is an average over the seeds. Percentages of HP are of the party's total max HP at the start of the fight.
 
 **Summary**
 

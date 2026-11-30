@@ -159,6 +159,11 @@ func test_boss_area_attack_is_its_budget_share_for_any_party_size() -> void:   #
 
 
 func _slam_damage(policy: String, stun_during_windup: float = 0.0) -> float:
+	return float(_slam_run(policy, stun_during_windup)["gross"])
+
+
+## One Crushing Blow against a lone Soldier: damage taken, and whether the Soldier ever Defended.
+func _slam_run(policy: String, stun_during_windup: float = 0.0) -> Dictionary:
 	var a := _hero("Soldier", "front")
 	a.armor = 0.0
 	a.max_hp = 10000.0
@@ -174,12 +179,14 @@ func _slam_damage(policy: String, stun_during_windup: float = 0.0) -> float:
 	boss.summon_cd = 1000.0
 	boss.slam_cd = 0.05
 	sim.monsters = [boss]
+	var defended := false
 	for i in range(int(float(data.c("BOSS_SLAM")["windup_s"]) / CombatSim.TICK) + 3):
 		sim._tick_timers()
 		sim._monsters_act()
+		defended = defended or a.defending > 0.0
 		if i == 1:
 			boss.stun = stun_during_windup   # e.g. a Shield Bash lands during the wind-up
-	return sim.gross
+	return {"gross": sim.gross, "defended": defended}
 
 
 ## Runs `check` with BOSS_SLAM's defend_cut set to `cut`, then restores the data.
@@ -210,10 +217,10 @@ func test_crushing_blow_lands_on_time_and_defend_holds_when_boss_is_stunned() ->
 
 
 func test_no_defending_when_it_does_not_help() -> void:   # Q-90: with defend_cut 0 nobody wastes actions
+	_with_defend_cut(0.75, func():
+		assert_true(bool(_slam_run("careful")["defended"]), "careful Defends when it helps"))
 	_with_defend_cut(0.0, func():
-		var careful := _slam_damage("careful")
-		var careless := _slam_damage("careless")
-		assert_between(careful / careless, 0.6, 1.67))
+		assert_false(bool(_slam_run("careful")["defended"]), "careful doesn't Defend when it can't help"))
 
 
 func test_cure_is_capped_late() -> void:   # Q-90 late healing cap

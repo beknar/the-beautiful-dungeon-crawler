@@ -696,7 +696,7 @@ func _hit_hero(target: Hero, raw: float, crit: bool, wound: bool) -> void:
 
 
 ## A boss's abilities (balance.md §3, BOSS_DAMAGE_SPLIT): an area attack, a telegraphed Crushing
-## Blow that Defend reduces, and summoned helpers from a side or the rear. New helpers go in `summons`.
+## Blow (Defend cuts it by BOSS_SLAM.defend_cut, 0 for now), and summoned helpers from a side or the rear. New helpers go in `summons`.
 func _boss_abilities(m: Monster, summons: Array) -> void:
 	var split: Dictionary = ctx.data.c("BOSS_DAMAGE_SPLIT")
 	var n := float(maxi(1, m.party_n))

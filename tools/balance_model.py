@@ -169,7 +169,9 @@ SANCTUARY_S = 5.0
 # First-attempt boss win targets per play style (balance.md §4, Q-89, Q-90). Typical play's target
 # is lower from late_from_floor on.
 BOSS_WIN_TARGETS = {"careful": [0.75, 0.80], "typical": [0.40, 0.60], "typical_late": [0.20, 0.40],
-                    "careless": [0.10, 0.25], "late_from_floor": 15}
+                    "careless": [0.10, 0.25],
+                    # The lower target starts where typical play turns careful, so the two can't drift.
+                    "late_from_floor": SIM_POLICIES["typical"]["late"]["from_floor"]}
 HITS_PER_T3 = 4.5            # a T3 lives ~15 s on average: 7.5 attacks x 60% hit
 MONSTER_HIT_TARGET = 0.60    # T3 monster vs average hero AC
 BOSS_FIGHT_S = 180

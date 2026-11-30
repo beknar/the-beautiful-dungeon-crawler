@@ -319,7 +319,8 @@ func _fight(f: int, kind: String, st: Dictionary) -> Dictionary:
 
 
 ## The play style's fight settings on floor f: a style's "late" entry replaces settings from its
-## from_floor on (typical play gets more careful late, Q-90).
+## from_floor on (typical play gets more careful late, Q-90). Only fights read it (make_context);
+## rest, snack, rest_before_boss and defib_out read `pol` directly, so "late" can't change those.
 func policy_for_floor(f: int) -> Dictionary:
 	if not pol.has("late") or f < int(pol["late"]["from_floor"]):
 		return pol

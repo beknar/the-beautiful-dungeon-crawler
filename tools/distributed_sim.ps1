@@ -19,8 +19,8 @@
 param(
     [ValidateSet('balance', 'grid')][string]$Tool = 'balance',
     [int]$Seeds = 40,
-    [string]$Hp = '0.9,1,1.1',
-    [string]$Dmg = '0.9,1,1.1',
+    [string[]]$Hp = @('0.9,1,1.1'),   # string[] so both "-Hp 0.9,1,1.1" forms (-File or &) work
+    [string[]]$Dmg = @('0.9,1,1.1'),
     [int]$Reps = 4,
     [int]$TimeoutSec = 3600,
     [switch]$Sync,
@@ -36,13 +36,16 @@ if (-not $godot) { throw 'Set the GODOT environment variable to the Godot consol
 $env:GODOT_AI_DISABLE_TELEMETRY = 'true'
 $sshOpts = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10')
 
-if ($Sync) { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'remote_setup.ps1') -Config $Config }
+if ($Sync) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'remote_setup.ps1') -Config $Config
+    if ($LASTEXITCODE -ne 0) { throw "remote_setup.ps1 failed ($LASTEXITCODE); not running on stale hosts" }
+}
 
 if ($Tool -eq 'balance') {
     $script = 'res://tools/run_balance_sim.gd'; $partDir = 'reports/parts'; $ext = 'part'; $extra = @()
 } else {
     $script = 'res://tools/boss_grid.gd'; $partDir = 'reports/grid_parts'; $ext = 'json'
-    $extra = @("--hp=$Hp", "--dmg=$Dmg", "--reps=$Reps")
+    $extra = @("--hp=$($Hp -join ',')", "--dmg=$($Dmg -join ',')", "--reps=$Reps")
 }
 
 # Slots: one per process, local first, then each host.
@@ -55,7 +58,7 @@ foreach ($i in 0..($slots.Count - 1)) {
     $slots[$i] | Add-Member -NotePropertyName start -NotePropertyValue $next; $slots[$i] | Add-Member -NotePropertyName count -NotePropertyValue $n
     $next += $n
 }
-$used = $slots | Where-Object { $_.count -gt 0 }
+$used = @($slots | Where-Object { $_.count -gt 0 })   # @(): one slot's .Count would be its seed count
 Write-Output ("{0}: {1} seeds over {2} processes ({3})" -f $Tool, $Seeds, $used.Count,
     (($used | Group-Object where | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', '))
 
@@ -71,10 +74,10 @@ $procs = @()
 foreach ($h in $cfg.hosts) {
     $mine = $used | Where-Object { $_.where -eq $h.name }
     if (-not $mine) { continue }
-    $lines = @('#!/bin/bash', "cd '$($h.dir)/project' || exit 1", "rm -rf $partDir && mkdir -p $partDir")
+    $lines = @('#!/bin/bash', "cd '$($h.dir)/project' || exit 1", "rm -rf $partDir ../logs && mkdir -p $partDir ../logs")
     foreach ($s in $mine) {
         $partArgs = @("--seed-start=$($s.start)", "--seeds=$($s.count)") + $extra + @("--part=$partDir/$($h.name)_$($s.start).$ext")
-        $lines += "timeout $TimeoutSec ../godot/godot --headless --path . -s $script -- $($partArgs -join ' ') > /dev/null 2>&1 &"
+        $lines += "timeout $TimeoutSec ../godot/godot --headless --path . -s $script -- $($partArgs -join ' ') > ../logs/$($h.name)_$($s.start).log 2>&1 &"
     }
     $lines += 'wait'
     $sh = Join-Path $logDir "$($h.name).sh"
@@ -86,7 +89,7 @@ foreach ($h in $cfg.hosts) {
 }
 # This machine.
 foreach ($s in ($used | Where-Object { $_.where -eq 'local' })) {
-    $a = @('--headless', '--path', $root, '-s', $script, '--', "--seed-start=$($s.start)", "--seeds=$($s.count)") + $extra + @("--part=$partDir/local_$($s.start).$ext")
+    $a = @('--headless', '--path', "`"$root`"", '-s', $script, '--', "--seed-start=$($s.start)", "--seeds=$($s.count)") + $extra + @("--part=$partDir/local_$($s.start).$ext")
     $procs += Start-Process -FilePath $godot -ArgumentList $a -NoNewWindow -PassThru `
         -RedirectStandardOutput (Join-Path $logDir "local_$($s.start).out") -RedirectStandardError (Join-Path $logDir "local_$($s.start).err")
 }
@@ -103,13 +106,15 @@ foreach ($h in $cfg.hosts) {
 }
 $got = (Get-ChildItem $localDir -Filter "*.$ext").Count
 Write-Output "Parts collected: $got of $($used.Count)"
-if ($got -ne $used.Count) { Write-Output "Some parts are missing; see the logs in $logDir"; exit 1 }
+if ($got -ne $used.Count) { Write-Output "Some parts are missing; see the logs in $logDir and <dir>/logs on each host"; exit 1 }
 
 if ($Tool -eq 'balance') { $m = @('-s', 'res://tools/merge_balance_sim.gd', '--', "--dir=$partDir") }
 else { $m = @('-s', 'res://tools/boss_grid.gd', '--', "--merge=$partDir") }
-$mp = Start-Process -FilePath $godot -ArgumentList (@('--headless', '--path', $root) + $m) -NoNewWindow -PassThru `
+$mp = Start-Process -FilePath $godot -ArgumentList (@('--headless', '--path', "`"$root`"") + $m) -NoNewWindow -PassThru `
     -RedirectStandardOutput (Join-Path $logDir 'merge.out') -RedirectStandardError (Join-Path $logDir 'merge.err')
+$null = $mp.Handle   # PS 5.1: without touching Handle, ExitCode stays empty
 if (-not $mp.WaitForExit(300000)) { $mp.Kill(); throw 'merge timed out' }
 Get-Content (Join-Path $logDir 'merge.out') | Where-Object { $_ -match 'Merged|Boss grid|careful:|typical:|careless:' }
 Get-Content (Join-Path $logDir 'merge.err')
+if ($mp.ExitCode -ne 0) { Write-Output "The merge failed (exit $($mp.ExitCode)); logs kept in $logDir"; exit 1 }
 Remove-Item -Recurse -Force $logDir

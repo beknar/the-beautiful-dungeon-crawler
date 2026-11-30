@@ -61,7 +61,8 @@ foreach ($h in $cfg.hosts) {
     # Fresh copy of the project, keeping the host's import cache.
     Invoke-Remote $h.ssh ("cd '$d' && rm -rf project.new && mkdir project.new && tar -xf project.tar -C project.new && rm project.tar " +
         "&& if [ -d project/.godot ]; then mv project/.godot project.new/; fi && rm -rf project && mv project.new project " +
-        "&& timeout 300 ./godot/godot --headless --path project --import > import.log 2>&1; tail -n 1 import.log")
+        "&& rm -f import.log && timeout 300 ./godot/godot --headless --path project --import > import.log 2>&1; " +
+        "rc=`$?; tail -n 1 import.log 2>/dev/null; exit `$rc")   # any failed step fails the host
 }
 Remove-Item -Recurse -Force $tmp
 Write-Output 'Hosts are ready.'
