@@ -1,0 +1,1903 @@
+{
+ "constants": {
+  "TURN_S": 2.0,
+  "BASE_ACTION_CD_S": 2.0,
+  "CD_POINT": 0.025,
+  "CD_SUM_CLAMP": [
+   -0.5,
+   0.5
+  ],
+  "MIN_ACTION_CD_S": 0.5,
+  "STEP_CD_S": 0.25,
+  "HIT_TARGET": 0.65,
+  "CRIT_CHANCE": 0.05,
+  "CRIT_MULT": 2.0,
+  "LAG_FLOORS": 2,
+  "DAMAGE_PER_LEVEL": 0.02,
+  "MELEE": [
+   [
+    1,
+    1,
+    -8
+   ],
+   [
+    2,
+    6,
+    -7
+   ],
+   [
+    3,
+    11,
+    -6
+   ],
+   [
+    4,
+    16,
+    -5
+   ],
+   [
+    5,
+    21,
+    -4
+   ],
+   [
+    6,
+    26,
+    -3
+   ],
+   [
+    7,
+    27,
+    -2
+   ],
+   [
+    8,
+    28,
+    -1
+   ],
+   [
+    9,
+    1,
+    0
+   ],
+   [
+    10,
+    8,
+    0
+   ],
+   [
+    11,
+    16,
+    0
+   ],
+   [
+    12,
+    24,
+    0
+   ],
+   [
+    13,
+    6,
+    0
+   ],
+   [
+    14,
+    11,
+    0
+   ],
+   [
+    15,
+    16,
+    0
+   ],
+   [
+    16,
+    21,
+    0
+   ],
+   [
+    17,
+    26,
+    0
+   ],
+   [
+    18,
+    16,
+    1
+   ],
+   [
+    19,
+    21,
+    1
+   ],
+   [
+    20,
+    26,
+    1
+   ],
+   [
+    21,
+    14,
+    2
+   ],
+   [
+    22,
+    16,
+    3
+   ],
+   [
+    23,
+    21,
+    3
+   ],
+   [
+    24,
+    26,
+    3
+   ]
+  ],
+  "LIGHT": [
+   [
+    10,
+    1
+   ],
+   [
+    13,
+    3
+   ],
+   [
+    16,
+    4
+   ],
+   [
+    19,
+    6
+   ],
+   [
+    22,
+    11
+   ],
+   [
+    24,
+    16
+   ],
+   [
+    27,
+    21
+   ],
+   [
+    30,
+    26
+   ],
+   [
+    33,
+    4
+   ],
+   [
+    36,
+    6
+   ],
+   [
+    39,
+    8
+   ]
+  ],
+  "MEDIUM": [
+   [
+    42,
+    1
+   ],
+   [
+    45,
+    4
+   ],
+   [
+    48,
+    6
+   ],
+   [
+    51,
+    11
+   ],
+   [
+    54,
+    16
+   ],
+   [
+    57,
+    21
+   ],
+   [
+    60,
+    26
+   ]
+  ],
+  "HEAVY": [
+   [
+    63,
+    16
+   ],
+   [
+    66,
+    18
+   ],
+   [
+    69,
+    21
+   ],
+   [
+    72,
+    23
+   ],
+   [
+    75,
+    26
+   ],
+   [
+    78,
+    27
+   ],
+   [
+    81,
+    28
+   ]
+  ],
+  "CLASSES": {
+   "Soldier": {
+    "hp": 10,
+    "con": 14,
+    "dex": 12,
+    "key": "STR",
+    "armor": [
+     "light",
+     "medium",
+     "heavy"
+    ],
+    "row": "front"
+   },
+   "Assassin": {
+    "hp": 8,
+    "con": 12,
+    "dex": null,
+    "key": "DEX",
+    "armor": [
+     "light",
+     "medium"
+    ],
+    "row": "front"
+   },
+   "Martial Artist": {
+    "hp": 8,
+    "con": 14,
+    "dex": 14,
+    "key": "WIS",
+    "armor": [
+     "light"
+    ],
+    "row": "front"
+   },
+   "Doctor": {
+    "hp": 9,
+    "con": 12,
+    "dex": 10,
+    "key": "WIS",
+    "armor": [
+     "light",
+     "medium",
+     "heavy"
+    ],
+    "row": "back"
+   },
+   "Occultist": {
+    "hp": 7,
+    "con": 10,
+    "dex": 12,
+    "key": "INT",
+    "armor": [],
+    "row": "back"
+   }
+  },
+  "KEY_START": 16,
+  "POOL_BASE": 100,
+  "POOL_PER_LEVEL": 15,
+  "STAMINA_BASE": 100,
+  "STAMINA_PER_LEVEL": 2,
+  "ABILITY_UPLIFT": 1.5,
+  "DOCTOR_DAMAGE_SHARE": 0.4,
+  "ATTACK_DIRECTION_MIX": {
+   "front": 0.7,
+   "side": 0.2,
+   "rear": 0.1
+  },
+  "FRONT_ROW_SIZE": 3,
+  "BACK_ROW_SIZE": 2,
+  "FRONT_HIT_SHARE": 0.82,
+  "IN_COMBAT_REGEN_BASE": 2.0,
+  "IN_COMBAT_REGEN_PER_MOD": 0.2,
+  "OUT_OF_COMBAT_REGEN": 0.002,
+  "WOUNDED_HEALING_CUT": 0.5,
+  "OFFHAND_ADDS_STAT_MOD": false,
+  "UNARMED_GEAR": [
+   [
+    "Cotton Wraps",
+    1,
+    -1,
+    0
+   ],
+   [
+    "Leather Wraps",
+    6,
+    -1,
+    1
+   ],
+   [
+    "Silk Wraps",
+    11,
+    -2,
+    1
+   ],
+   [
+    "Kevlar Wraps",
+    16,
+    -2,
+    1
+   ],
+   [
+    "Carbon-Fiber Wraps",
+    21,
+    -2,
+    2
+   ],
+   [
+    "Monofilament Wraps",
+    26,
+    -2,
+    2
+   ],
+   [
+    "Brass Knuckles",
+    1,
+    1,
+    1
+   ],
+   [
+    "Iron Knuckles",
+    6,
+    1,
+    2
+   ],
+   [
+    "Spiked Knuckles",
+    11,
+    1,
+    2
+   ],
+   [
+    "Steel Cestus",
+    16,
+    2,
+    3
+   ],
+   [
+    "Titanium Knuckles",
+    21,
+    2,
+    3
+   ],
+   [
+    "Shock Knuckles",
+    26,
+    2,
+    4
+   ]
+  ],
+  "RECRUIT_FLOORS": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "SATIETY_MAX": 100,
+  "SATIETY_START": 60,
+  "SATIETY_DRAIN_PER_MIN": 1.6666666666666667,
+  "SATIETY_PER_FOOD_WEIGHT": 10,
+  "HUNGRY_BELOW": 50,
+  "STARVING_BELOW": 25,
+  "HUNGRY_REGEN_CUT": 0.25,
+  "STARVING_DAMAGE_CUT": 0.15,
+  "FAMISHED_HP_LOSS_PER_10S": 0.01,
+  "REST_MEAL_SATIETY": 20,
+  "REST_HP_BASE": 0.6,
+  "REST_HP_PER_CON_MOD": 0.05,
+  "REST_DURATION_S": 20,
+  "FATIGUE_PER_MIN": 3.0,
+  "FATIGUE_PER_FIGHT": {
+   "regular": 2.0,
+   "wanderer": 1.0,
+   "elite": 5.0,
+   "boss": 15.0
+  },
+  "TIRED_AT": 50,
+  "EXHAUSTED_AT": 75,
+  "COLLAPSE_AT": 100,
+  "FATIGUE_COOLDOWN_PENALTY": {
+   "tired": 0.1,
+   "exhausted": 0.25,
+   "collapsing": 0.5
+  },
+  "EXHAUSTED_HIT_PENALTY": -2,
+  "FLOOR_MINUTES": {
+   "regular": 60,
+   "boss": 90
+  },
+  "FIGHT_MIX": {
+   "regular": 11,
+   "elite": 4,
+   "wanderer": 3
+  },
+  "BOSS_FLOOR_FIGHT_SCALE": 1.5,
+  "SAFE_ROOM_EVERY_FIGHTS": 2,
+  "FOOD_BUDGET_PER_MEMBER": 95,
+  "SNACK_BELOW": 50,
+  "REST_WHEN": {
+   "hp_below": 0.4,
+   "resource_below": 0.25
+  },
+  "FOOD_SOURCES": {
+   "kills": 0.4,
+   "placed": 0.4,
+   "grass": 0.2
+  },
+  "FOODS": [
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    3,
+    6
+   ],
+   [
+    4,
+    9
+   ],
+   [
+    5,
+    12
+   ],
+   [
+    6,
+    15
+   ],
+   [
+    7,
+    18
+   ],
+   [
+    8,
+    21
+   ],
+   [
+    9,
+    24
+   ],
+   [
+    10,
+    27
+   ]
+  ],
+  "HEAL_POTIONS_PER_MEMBER": 1,
+  "RESOURCE_POTIONS_PER_CASTER": 1,
+  "POTION_TIERS": [
+   [
+    1,
+    0.1
+   ],
+   [
+    5,
+    0.2
+   ],
+   [
+    9,
+    0.3
+   ],
+   [
+    13,
+    0.4
+   ],
+   [
+    17,
+    0.5
+   ],
+   [
+    20,
+    0.6
+   ],
+   [
+    24,
+    0.7
+   ],
+   [
+    28,
+    0.8
+   ]
+  ],
+  "EQUIPMENT_DROPS_PER_FLOOR": 6,
+  "RARITY_WEIGHTS": {
+   "1-5": [
+    85,
+    15,
+    0,
+    0,
+    0
+   ],
+   "6-12": [
+    40,
+    45,
+    15,
+    0,
+    0
+   ],
+   "13-20": [
+    15,
+    40,
+    35,
+    10,
+    0
+   ],
+   "21-27": [
+    0,
+    25,
+    40,
+    30,
+    5
+   ],
+   "28-30": [
+    0,
+    0,
+    35,
+    45,
+    20
+   ]
+  },
+  "REGULAR_FIGHT_S": 30,
+  "OVERKILL_EFF": 0.9,
+  "REGULAR_ATTRITION": 0.45,
+  "CURE_CD_S": 6.0,
+  "HITS_PER_T3": 4.5,
+  "MONSTER_HIT_TARGET": 0.6,
+  "BOSS_FIGHT_S": 180,
+  "BOSS_HP_ALLOWANCE": 1.25,
+  "BOSS_GROSS_ATTRITION": 2.0,
+  "FIGHTS_PER_FLOOR": 18,
+  "XP_FROM_FIGHTS": 0.8,
+  "TIERS": {
+   "1": {
+    "hp": 0.35,
+    "dmg": 0.5,
+    "atk": -2,
+    "ac": -2
+   },
+   "2": {
+    "hp": 0.65,
+    "dmg": 0.8,
+    "atk": -1,
+    "ac": -1
+   },
+   "3": {
+    "hp": 1.0,
+    "dmg": 1.0,
+    "atk": 0,
+    "ac": 0
+   },
+   "4": {
+    "hp": 2.2,
+    "dmg": 1.5,
+    "atk": 1,
+    "ac": 1
+   },
+   "5": {
+    "hp": 6.0,
+    "dmg": 2.0,
+    "atk": 2,
+    "ac": 2
+   }
+  }
+ },
+ "floors": [
+  {
+   "floor": 1,
+   "level": 1,
+   "party": 2,
+   "prof": 2,
+   "key_mod": 3,
+   "weapon_die": 9,
+   "rarity": 0,
+   "level_bonus": 0.0,
+   "weapon_cd": 2.0,
+   "avg_hit": 8.0,
+   "attack_bonus": 5,
+   "pool": 100,
+   "stamina": 100,
+   "regen_in_combat": 2.6,
+   "hp": {
+    "Soldier": 24,
+    "Assassin": 18,
+    "Martial Artist": 20,
+    "Doctor": 20,
+    "Occultist": 14
+   },
+   "hero_ac": 13.4,
+   "armor_by_class": {
+    "Soldier": 0.42,
+    "Assassin": 0.42,
+    "Martial Artist": 0.1,
+    "Doctor": 0.42,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.1,
+   "t3_ac": 12,
+   "t3_atk": 5,
+   "t3_hp": 100,
+   "t3_dmg_net": 1.9,
+   "armor_reduction": 0.29,
+   "t3_dmg_raw": 2.7,
+   "xp_t3": 4.4,
+   "k_factor": 0.32,
+   "doctor_cover": 0.0,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 2,
+   "level": 2,
+   "party": 3,
+   "prof": 2,
+   "key_mod": 3,
+   "weapon_die": 9,
+   "rarity": 0,
+   "level_bonus": 0.02,
+   "weapon_cd": 2.0,
+   "avg_hit": 8.2,
+   "attack_bonus": 5,
+   "pool": 115,
+   "stamina": 102,
+   "regen_in_combat": 2.6,
+   "hp": {
+    "Soldier": 36,
+    "Assassin": 27,
+    "Martial Artist": 30,
+    "Doctor": 30,
+    "Occultist": 21
+   },
+   "hero_ac": 13.4,
+   "armor_by_class": {
+    "Soldier": 0.42,
+    "Assassin": 0.42,
+    "Martial Artist": 0.1,
+    "Doctor": 0.42,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.1,
+   "t3_ac": 12,
+   "t3_atk": 5,
+   "t3_hp": 102,
+   "t3_dmg_net": 2.9,
+   "armor_reduction": 0.29,
+   "t3_dmg_raw": 4.1,
+   "xp_t3": 17.8,
+   "k_factor": 0.326,
+   "doctor_cover": 0.0,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 3,
+   "level": 3,
+   "party": 4,
+   "prof": 2,
+   "key_mod": 3,
+   "weapon_die": 9,
+   "rarity": 0,
+   "level_bonus": 0.04,
+   "weapon_cd": 2.0,
+   "avg_hit": 8.3,
+   "attack_bonus": 5,
+   "pool": 130,
+   "stamina": 104,
+   "regen_in_combat": 2.6,
+   "hp": {
+    "Soldier": 48,
+    "Assassin": 36,
+    "Martial Artist": 40,
+    "Doctor": 40,
+    "Occultist": 28
+   },
+   "hero_ac": 13.4,
+   "armor_by_class": {
+    "Soldier": 0.42,
+    "Assassin": 0.42,
+    "Martial Artist": 0.1,
+    "Doctor": 0.42,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.1,
+   "t3_ac": 12,
+   "t3_atk": 5,
+   "t3_hp": 104,
+   "t3_dmg_net": 3.8,
+   "armor_reduction": 0.29,
+   "t3_dmg_raw": 5.4,
+   "xp_t3": 40.0,
+   "k_factor": 0.333,
+   "doctor_cover": 0.0,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 4,
+   "level": 4,
+   "party": 5,
+   "prof": 3,
+   "key_mod": 3,
+   "weapon_die": 9,
+   "rarity": 0,
+   "level_bonus": 0.06,
+   "weapon_cd": 2.0,
+   "avg_hit": 8.5,
+   "attack_bonus": 6,
+   "pool": 145,
+   "stamina": 106,
+   "regen_in_combat": 2.6,
+   "hp": {
+    "Soldier": 60,
+    "Assassin": 45,
+    "Martial Artist": 50,
+    "Doctor": 50,
+    "Occultist": 35
+   },
+   "hero_ac": 14.4,
+   "armor_by_class": {
+    "Soldier": 0.42,
+    "Assassin": 0.42,
+    "Martial Artist": 0.1,
+    "Doctor": 0.42,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.1,
+   "t3_ac": 13,
+   "t3_atk": 6,
+   "t3_hp": 106,
+   "t3_dmg_net": 4.8,
+   "armor_reduction": 0.29,
+   "t3_dmg_raw": 6.8,
+   "xp_t3": 71.1,
+   "k_factor": 0.339,
+   "doctor_cover": 0.0,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 5,
+   "level": 5,
+   "party": 5,
+   "prof": 3,
+   "key_mod": 4,
+   "weapon_die": 9,
+   "rarity": 0,
+   "level_bonus": 0.08,
+   "weapon_cd": 2.0,
+   "avg_hit": 9.7,
+   "attack_bonus": 7,
+   "pool": 160,
+   "stamina": 108,
+   "regen_in_combat": 2.8,
+   "hp": {
+    "Soldier": 72,
+    "Assassin": 54,
+    "Martial Artist": 60,
+    "Doctor": 60,
+    "Occultist": 42
+   },
+   "hero_ac": 14.6,
+   "armor_by_class": {
+    "Soldier": 0.42,
+    "Assassin": 0.42,
+    "Martial Artist": 0.13,
+    "Doctor": 0.42,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.1,
+   "t3_ac": 14,
+   "t3_atk": 7,
+   "t3_hp": 121,
+   "t3_dmg_net": 5.8,
+   "armor_reduction": 0.3,
+   "t3_dmg_raw": 8.3,
+   "xp_t3": 111.1,
+   "k_factor": 0.389,
+   "doctor_cover": 0.0,
+   "boss_hp": 4547,
+   "boss_dps_raw": 4.6
+  },
+  {
+   "floor": 6,
+   "level": 6,
+   "party": 5,
+   "prof": 3,
+   "key_mod": 4,
+   "weapon_die": 9,
+   "rarity": 1,
+   "level_bonus": 0.1,
+   "weapon_cd": 2.0,
+   "avg_hit": 11.0,
+   "attack_bonus": 7,
+   "pool": 175,
+   "stamina": 110,
+   "regen_in_combat": 2.8,
+   "hp": {
+    "Soldier": 84,
+    "Assassin": 63,
+    "Martial Artist": 70,
+    "Doctor": 70,
+    "Occultist": 49
+   },
+   "hero_ac": 14.6,
+   "armor_by_class": {
+    "Soldier": 0.45,
+    "Assassin": 0.45,
+    "Martial Artist": 0.33,
+    "Doctor": 0.45,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.1,
+   "t3_ac": 14,
+   "t3_atk": 7,
+   "t3_hp": 137,
+   "t3_dmg_net": 6.7,
+   "armor_reduction": 0.38,
+   "t3_dmg_raw": 10.8,
+   "xp_t3": 160.0,
+   "k_factor": 0.44,
+   "doctor_cover": 0.0,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 7,
+   "level": 7,
+   "party": 5,
+   "prof": 4,
+   "key_mod": 4,
+   "weapon_die": 9,
+   "rarity": 1,
+   "level_bonus": 0.12,
+   "weapon_cd": 2.0,
+   "avg_hit": 11.2,
+   "attack_bonus": 8,
+   "pool": 190,
+   "stamina": 112,
+   "regen_in_combat": 2.8,
+   "hp": {
+    "Soldier": 96,
+    "Assassin": 72,
+    "Martial Artist": 80,
+    "Doctor": 80,
+    "Occultist": 56
+   },
+   "hero_ac": 15.6,
+   "armor_by_class": {
+    "Soldier": 0.45,
+    "Assassin": 0.45,
+    "Martial Artist": 0.33,
+    "Doctor": 0.45,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.2,
+   "t3_ac": 15,
+   "t3_atk": 8,
+   "t3_hp": 140,
+   "t3_dmg_net": 7.7,
+   "armor_reduction": 0.38,
+   "t3_dmg_raw": 12.3,
+   "xp_t3": 217.8,
+   "k_factor": 0.448,
+   "doctor_cover": 0.0,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 8,
+   "level": 8,
+   "party": 5,
+   "prof": 4,
+   "key_mod": 4,
+   "weapon_die": 13,
+   "rarity": 1,
+   "level_bonus": 0.14,
+   "weapon_cd": 2.0,
+   "avg_hit": 13.7,
+   "attack_bonus": 8,
+   "pool": 205,
+   "stamina": 114,
+   "regen_in_combat": 2.8,
+   "hp": {
+    "Soldier": 108,
+    "Assassin": 81,
+    "Martial Artist": 90,
+    "Doctor": 90,
+    "Occultist": 63
+   },
+   "hero_ac": 15.6,
+   "armor_by_class": {
+    "Soldier": 0.48,
+    "Assassin": 0.48,
+    "Martial Artist": 0.36,
+    "Doctor": 0.48,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.2,
+   "t3_ac": 15,
+   "t3_atk": 8,
+   "t3_hp": 171,
+   "t3_dmg_net": 8.6,
+   "armor_reduction": 0.4,
+   "t3_dmg_raw": 14.5,
+   "xp_t3": 284.4,
+   "k_factor": 0.547,
+   "doctor_cover": 0.0,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 9,
+   "level": 9,
+   "party": 5,
+   "prof": 4,
+   "key_mod": 5,
+   "weapon_die": 13,
+   "rarity": 1,
+   "level_bonus": 0.16,
+   "weapon_cd": 2.0,
+   "avg_hit": 15.1,
+   "attack_bonus": 9,
+   "pool": 220,
+   "stamina": 116,
+   "regen_in_combat": 3.0,
+   "hp": {
+    "Soldier": 120,
+    "Assassin": 90,
+    "Martial Artist": 100,
+    "Doctor": 100,
+    "Occultist": 70
+   },
+   "hero_ac": 15.8,
+   "armor_by_class": {
+    "Soldier": 0.48,
+    "Assassin": 0.48,
+    "Martial Artist": 0.36,
+    "Doctor": 0.48,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.2,
+   "t3_ac": 16,
+   "t3_atk": 8,
+   "t3_hp": 188,
+   "t3_dmg_net": 9.6,
+   "armor_reduction": 0.4,
+   "t3_dmg_raw": 16.1,
+   "xp_t3": 360.0,
+   "k_factor": 0.603,
+   "doctor_cover": 0.65,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 10,
+   "level": 10,
+   "party": 5,
+   "prof": 5,
+   "key_mod": 5,
+   "weapon_die": 13,
+   "rarity": 1,
+   "level_bonus": 0.18,
+   "weapon_cd": 2.0,
+   "avg_hit": 15.3,
+   "attack_bonus": 10,
+   "pool": 235,
+   "stamina": 118,
+   "regen_in_combat": 3.0,
+   "hp": {
+    "Soldier": 132,
+    "Assassin": 99,
+    "Martial Artist": 110,
+    "Doctor": 110,
+    "Occultist": 77
+   },
+   "hero_ac": 16.8,
+   "armor_by_class": {
+    "Soldier": 0.48,
+    "Assassin": 0.48,
+    "Martial Artist": 0.39,
+    "Doctor": 0.48,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.2,
+   "t3_ac": 17,
+   "t3_atk": 9,
+   "t3_hp": 191,
+   "t3_dmg_net": 10.6,
+   "armor_reduction": 0.41,
+   "t3_dmg_raw": 18.0,
+   "xp_t3": 444.4,
+   "k_factor": 0.614,
+   "doctor_cover": 0.66,
+   "boss_hp": 7176,
+   "boss_dps_raw": 10.0
+  },
+  {
+   "floor": 11,
+   "level": 11,
+   "party": 5,
+   "prof": 5,
+   "key_mod": 5,
+   "weapon_die": 13,
+   "rarity": 1,
+   "level_bonus": 0.2,
+   "weapon_cd": 2.0,
+   "avg_hit": 15.6,
+   "attack_bonus": 10,
+   "pool": 250,
+   "stamina": 120,
+   "regen_in_combat": 3.0,
+   "hp": {
+    "Soldier": 144,
+    "Assassin": 108,
+    "Martial Artist": 120,
+    "Doctor": 120,
+    "Occultist": 84
+   },
+   "hero_ac": 16.8,
+   "armor_by_class": {
+    "Soldier": 0.48,
+    "Assassin": 0.48,
+    "Martial Artist": 0.39,
+    "Doctor": 0.48,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.3,
+   "t3_ac": 17,
+   "t3_atk": 9,
+   "t3_hp": 195,
+   "t3_dmg_net": 11.5,
+   "armor_reduction": 0.41,
+   "t3_dmg_raw": 19.6,
+   "xp_t3": 537.8,
+   "k_factor": 0.624,
+   "doctor_cover": 0.67,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 12,
+   "level": 12,
+   "party": 5,
+   "prof": 5,
+   "key_mod": 5,
+   "weapon_die": 13,
+   "rarity": 1,
+   "level_bonus": 0.22,
+   "weapon_cd": 2.0,
+   "avg_hit": 15.9,
+   "attack_bonus": 10,
+   "pool": 265,
+   "stamina": 122,
+   "regen_in_combat": 3.0,
+   "hp": {
+    "Soldier": 156,
+    "Assassin": 117,
+    "Martial Artist": 130,
+    "Doctor": 130,
+    "Occultist": 91
+   },
+   "hero_ac": 16.8,
+   "armor_by_class": {
+    "Soldier": 0.48,
+    "Assassin": 0.48,
+    "Martial Artist": 0.39,
+    "Doctor": 0.48,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.3,
+   "t3_ac": 17,
+   "t3_atk": 9,
+   "t3_hp": 198,
+   "t3_dmg_net": 12.5,
+   "armor_reduction": 0.41,
+   "t3_dmg_raw": 21.2,
+   "xp_t3": 640.0,
+   "k_factor": 0.634,
+   "doctor_cover": 0.69,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 13,
+   "level": 13,
+   "party": 5,
+   "prof": 6,
+   "key_mod": 6,
+   "weapon_die": 14,
+   "rarity": 2,
+   "level_bonus": 0.24,
+   "weapon_cd": 2.0,
+   "avg_hit": 19.2,
+   "attack_bonus": 12,
+   "pool": 280,
+   "stamina": 124,
+   "regen_in_combat": 3.2,
+   "hp": {
+    "Soldier": 168,
+    "Assassin": 126,
+    "Martial Artist": 140,
+    "Doctor": 140,
+    "Occultist": 98
+   },
+   "hero_ac": 18.0,
+   "armor_by_class": {
+    "Soldier": 0.51,
+    "Assassin": 0.51,
+    "Martial Artist": 0.39,
+    "Doctor": 0.51,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.3,
+   "t3_ac": 19,
+   "t3_atk": 10,
+   "t3_hp": 240,
+   "t3_dmg_net": 13.4,
+   "armor_reduction": 0.43,
+   "t3_dmg_raw": 23.6,
+   "xp_t3": 751.1,
+   "k_factor": 0.769,
+   "doctor_cover": 0.72,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 14,
+   "level": 14,
+   "party": 5,
+   "prof": 6,
+   "key_mod": 6,
+   "weapon_die": 14,
+   "rarity": 2,
+   "level_bonus": 0.26,
+   "weapon_cd": 2.0,
+   "avg_hit": 19.5,
+   "attack_bonus": 12,
+   "pool": 295,
+   "stamina": 126,
+   "regen_in_combat": 3.2,
+   "hp": {
+    "Soldier": 180,
+    "Assassin": 135,
+    "Martial Artist": 150,
+    "Doctor": 150,
+    "Occultist": 105
+   },
+   "hero_ac": 18.0,
+   "armor_by_class": {
+    "Soldier": 0.51,
+    "Assassin": 0.51,
+    "Martial Artist": 0.39,
+    "Doctor": 0.51,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.3,
+   "t3_ac": 19,
+   "t3_atk": 10,
+   "t3_hp": 244,
+   "t3_dmg_net": 14.4,
+   "armor_reduction": 0.43,
+   "t3_dmg_raw": 25.3,
+   "xp_t3": 871.1,
+   "k_factor": 0.781,
+   "doctor_cover": 0.74,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 15,
+   "level": 15,
+   "party": 5,
+   "prof": 6,
+   "key_mod": 6,
+   "weapon_die": 14,
+   "rarity": 2,
+   "level_bonus": 0.28,
+   "weapon_cd": 2.0,
+   "avg_hit": 19.8,
+   "attack_bonus": 12,
+   "pool": 310,
+   "stamina": 128,
+   "regen_in_combat": 3.2,
+   "hp": {
+    "Soldier": 192,
+    "Assassin": 144,
+    "Martial Artist": 160,
+    "Doctor": 160,
+    "Occultist": 112
+   },
+   "hero_ac": 18.0,
+   "armor_by_class": {
+    "Soldier": 0.51,
+    "Assassin": 0.51,
+    "Martial Artist": 0.39,
+    "Doctor": 0.51,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.4,
+   "t3_ac": 19,
+   "t3_atk": 10,
+   "t3_hp": 247,
+   "t3_dmg_net": 15.4,
+   "armor_reduction": 0.43,
+   "t3_dmg_raw": 27.0,
+   "xp_t3": 1000.0,
+   "k_factor": 0.794,
+   "doctor_cover": 0.75,
+   "boss_hp": 9281,
+   "boss_dps_raw": 15.0
+  },
+  {
+   "floor": 16,
+   "level": 16,
+   "party": 5,
+   "prof": 7,
+   "key_mod": 6,
+   "weapon_die": 21,
+   "rarity": 2,
+   "level_bonus": 0.3,
+   "weapon_cd": 2.1,
+   "avg_hit": 24.7,
+   "attack_bonus": 13,
+   "pool": 325,
+   "stamina": 130,
+   "regen_in_combat": 3.2,
+   "hp": {
+    "Soldier": 204,
+    "Assassin": 153,
+    "Martial Artist": 170,
+    "Doctor": 170,
+    "Occultist": 119
+   },
+   "hero_ac": 19.0,
+   "armor_by_class": {
+    "Soldier": 0.51,
+    "Assassin": 0.51,
+    "Martial Artist": 0.39,
+    "Doctor": 0.51,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.4,
+   "t3_ac": 20,
+   "t3_atk": 11,
+   "t3_hp": 293,
+   "t3_dmg_net": 16.3,
+   "armor_reduction": 0.43,
+   "t3_dmg_raw": 28.7,
+   "xp_t3": 1137.8,
+   "k_factor": 0.988,
+   "doctor_cover": 0.77,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 17,
+   "level": 17,
+   "party": 5,
+   "prof": 7,
+   "key_mod": 7,
+   "weapon_die": 21,
+   "rarity": 2,
+   "level_bonus": 0.32,
+   "weapon_cd": 2.1,
+   "avg_hit": 26.4,
+   "attack_bonus": 14,
+   "pool": 340,
+   "stamina": 132,
+   "regen_in_combat": 3.4,
+   "hp": {
+    "Soldier": 216,
+    "Assassin": 162,
+    "Martial Artist": 180,
+    "Doctor": 180,
+    "Occultist": 126
+   },
+   "hero_ac": 19.2,
+   "armor_by_class": {
+    "Soldier": 0.51,
+    "Assassin": 0.51,
+    "Martial Artist": 0.39,
+    "Doctor": 0.51,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.4,
+   "t3_ac": 21,
+   "t3_atk": 11,
+   "t3_hp": 314,
+   "t3_dmg_net": 17.3,
+   "armor_reduction": 0.43,
+   "t3_dmg_raw": 30.4,
+   "xp_t3": 1284.4,
+   "k_factor": 1.056,
+   "doctor_cover": 0.8,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 18,
+   "level": 18,
+   "party": 5,
+   "prof": 7,
+   "key_mod": 7,
+   "weapon_die": 22,
+   "rarity": 2,
+   "level_bonus": 0.34,
+   "weapon_cd": 2.15,
+   "avg_hit": 27.5,
+   "attack_bonus": 14,
+   "pool": 355,
+   "stamina": 134,
+   "regen_in_combat": 3.4,
+   "hp": {
+    "Soldier": 228,
+    "Assassin": 171,
+    "Martial Artist": 190,
+    "Doctor": 190,
+    "Occultist": 133
+   },
+   "hero_ac": 19.2,
+   "armor_by_class": {
+    "Soldier": 0.63,
+    "Assassin": 0.54,
+    "Martial Artist": 0.39,
+    "Doctor": 0.63,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.4,
+   "t3_ac": 21,
+   "t3_atk": 11,
+   "t3_hp": 319,
+   "t3_dmg_net": 18.2,
+   "armor_reduction": 0.48,
+   "t3_dmg_raw": 35.3,
+   "xp_t3": 1440.0,
+   "k_factor": 1.099,
+   "doctor_cover": 0.82,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 19,
+   "level": 19,
+   "party": 5,
+   "prof": 8,
+   "key_mod": 7,
+   "weapon_die": 22,
+   "rarity": 2,
+   "level_bonus": 0.36,
+   "weapon_cd": 2.15,
+   "avg_hit": 27.9,
+   "attack_bonus": 15,
+   "pool": 370,
+   "stamina": 136,
+   "regen_in_combat": 3.4,
+   "hp": {
+    "Soldier": 240,
+    "Assassin": 180,
+    "Martial Artist": 200,
+    "Doctor": 200,
+    "Occultist": 140
+   },
+   "hero_ac": 20.2,
+   "armor_by_class": {
+    "Soldier": 0.63,
+    "Assassin": 0.54,
+    "Martial Artist": 0.39,
+    "Doctor": 0.63,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.5,
+   "t3_ac": 22,
+   "t3_atk": 12,
+   "t3_hp": 324,
+   "t3_dmg_net": 19.2,
+   "armor_reduction": 0.48,
+   "t3_dmg_raw": 37.1,
+   "xp_t3": 1604.4,
+   "k_factor": 1.115,
+   "doctor_cover": 0.84,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 20,
+   "level": 20,
+   "party": 5,
+   "prof": 8,
+   "key_mod": 7,
+   "weapon_die": 22,
+   "rarity": 2,
+   "level_bonus": 0.38,
+   "weapon_cd": 2.15,
+   "avg_hit": 28.3,
+   "attack_bonus": 15,
+   "pool": 385,
+   "stamina": 138,
+   "regen_in_combat": 3.4,
+   "hp": {
+    "Soldier": 252,
+    "Assassin": 189,
+    "Martial Artist": 210,
+    "Doctor": 210,
+    "Occultist": 147
+   },
+   "hero_ac": 20.2,
+   "armor_by_class": {
+    "Soldier": 0.66,
+    "Assassin": 0.54,
+    "Martial Artist": 0.39,
+    "Doctor": 0.66,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.5,
+   "t3_ac": 22,
+   "t3_atk": 12,
+   "t3_hp": 328,
+   "t3_dmg_net": 20.2,
+   "armor_reduction": 0.49,
+   "t3_dmg_raw": 39.8,
+   "xp_t3": 1777.8,
+   "k_factor": 1.132,
+   "doctor_cover": 0.85,
+   "boss_hp": 12310,
+   "boss_dps_raw": 22.1
+  },
+  {
+   "floor": 21,
+   "level": 21,
+   "party": 5,
+   "prof": 8,
+   "key_mod": 8,
+   "weapon_die": 21,
+   "rarity": 3,
+   "level_bonus": 0.4,
+   "weapon_cd": 2.1,
+   "avg_hit": 30.8,
+   "attack_bonus": 16,
+   "pool": 400,
+   "stamina": 140,
+   "regen_in_combat": 3.6,
+   "hp": {
+    "Soldier": 264,
+    "Assassin": 198,
+    "Martial Artist": 220,
+    "Doctor": 220,
+    "Occultist": 154
+   },
+   "hero_ac": 20.4,
+   "armor_by_class": {
+    "Soldier": 0.66,
+    "Assassin": 0.54,
+    "Martial Artist": 0.39,
+    "Doctor": 0.66,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.5,
+   "t3_ac": 23,
+   "t3_atk": 12,
+   "t3_hp": 366,
+   "t3_dmg_net": 21.1,
+   "armor_reduction": 0.49,
+   "t3_dmg_raw": 41.7,
+   "xp_t3": 1960.0,
+   "k_factor": 1.232,
+   "doctor_cover": 0.88,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 22,
+   "level": 22,
+   "party": 5,
+   "prof": 9,
+   "key_mod": 8,
+   "weapon_die": 21,
+   "rarity": 3,
+   "level_bonus": 0.42,
+   "weapon_cd": 2.1,
+   "avg_hit": 31.2,
+   "attack_bonus": 17,
+   "pool": 415,
+   "stamina": 142,
+   "regen_in_combat": 3.6,
+   "hp": {
+    "Soldier": 276,
+    "Assassin": 207,
+    "Martial Artist": 230,
+    "Doctor": 230,
+    "Occultist": 161
+   },
+   "hero_ac": 21.4,
+   "armor_by_class": {
+    "Soldier": 0.66,
+    "Assassin": 0.54,
+    "Martial Artist": 0.39,
+    "Doctor": 0.66,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.6,
+   "t3_ac": 24,
+   "t3_atk": 13,
+   "t3_hp": 371,
+   "t3_dmg_net": 22.1,
+   "armor_reduction": 0.49,
+   "t3_dmg_raw": 43.6,
+   "xp_t3": 2151.1,
+   "k_factor": 1.25,
+   "doctor_cover": 0.9,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 23,
+   "level": 23,
+   "party": 5,
+   "prof": 9,
+   "key_mod": 8,
+   "weapon_die": 23,
+   "rarity": 3,
+   "level_bonus": 0.44,
+   "weapon_cd": 2.15,
+   "avg_hit": 33.1,
+   "attack_bonus": 17,
+   "pool": 430,
+   "stamina": 144,
+   "regen_in_combat": 3.6,
+   "hp": {
+    "Soldier": 288,
+    "Assassin": 216,
+    "Martial Artist": 240,
+    "Doctor": 240,
+    "Occultist": 168
+   },
+   "hero_ac": 21.4,
+   "armor_by_class": {
+    "Soldier": 0.69,
+    "Assassin": 0.57,
+    "Martial Artist": 0.39,
+    "Doctor": 0.69,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.6,
+   "t3_ac": 24,
+   "t3_atk": 13,
+   "t3_hp": 384,
+   "t3_dmg_net": 23.0,
+   "armor_reduction": 0.51,
+   "t3_dmg_raw": 47.3,
+   "xp_t3": 2351.1,
+   "k_factor": 1.325,
+   "doctor_cover": 0.92,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 24,
+   "level": 24,
+   "party": 5,
+   "prof": 9,
+   "key_mod": 8,
+   "weapon_die": 23,
+   "rarity": 3,
+   "level_bonus": 0.46,
+   "weapon_cd": 2.15,
+   "avg_hit": 33.6,
+   "attack_bonus": 17,
+   "pool": 445,
+   "stamina": 146,
+   "regen_in_combat": 3.6,
+   "hp": {
+    "Soldier": 300,
+    "Assassin": 225,
+    "Martial Artist": 250,
+    "Doctor": 250,
+    "Occultist": 175
+   },
+   "hero_ac": 21.4,
+   "armor_by_class": {
+    "Soldier": 0.69,
+    "Assassin": 0.57,
+    "Martial Artist": 0.39,
+    "Doctor": 0.69,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.6,
+   "t3_ac": 24,
+   "t3_atk": 13,
+   "t3_hp": 390,
+   "t3_dmg_net": 24.0,
+   "armor_reduction": 0.51,
+   "t3_dmg_raw": 49.3,
+   "xp_t3": 2560.0,
+   "k_factor": 1.343,
+   "doctor_cover": 0.94,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 25,
+   "level": 25,
+   "party": 5,
+   "prof": 10,
+   "key_mod": 9,
+   "weapon_die": 23,
+   "rarity": 3,
+   "level_bonus": 0.48,
+   "weapon_cd": 2.15,
+   "avg_hit": 35.5,
+   "attack_bonus": 19,
+   "pool": 460,
+   "stamina": 148,
+   "regen_in_combat": 3.8,
+   "hp": {
+    "Soldier": 312,
+    "Assassin": 234,
+    "Martial Artist": 260,
+    "Doctor": 260,
+    "Occultist": 182
+   },
+   "hero_ac": 22.6,
+   "armor_by_class": {
+    "Soldier": 0.72,
+    "Assassin": 0.57,
+    "Martial Artist": 0.39,
+    "Doctor": 0.72,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.6,
+   "t3_ac": 26,
+   "t3_atk": 15,
+   "t3_hp": 412,
+   "t3_dmg_net": 25.0,
+   "armor_reduction": 0.52,
+   "t3_dmg_raw": 52.4,
+   "xp_t3": 2777.8,
+   "k_factor": 1.421,
+   "doctor_cover": 0.97,
+   "boss_hp": 15456,
+   "boss_dps_raw": 29.1
+  },
+  {
+   "floor": 26,
+   "level": 26,
+   "party": 5,
+   "prof": 10,
+   "key_mod": 9,
+   "weapon_die": 23,
+   "rarity": 3,
+   "level_bonus": 0.5,
+   "weapon_cd": 2.15,
+   "avg_hit": 36.0,
+   "attack_bonus": 19,
+   "pool": 475,
+   "stamina": 150,
+   "regen_in_combat": 3.8,
+   "hp": {
+    "Soldier": 324,
+    "Assassin": 243,
+    "Martial Artist": 270,
+    "Doctor": 270,
+    "Occultist": 189
+   },
+   "hero_ac": 22.6,
+   "armor_by_class": {
+    "Soldier": 0.72,
+    "Assassin": 0.57,
+    "Martial Artist": 0.39,
+    "Doctor": 0.72,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.7,
+   "t3_ac": 26,
+   "t3_atk": 15,
+   "t3_hp": 418,
+   "t3_dmg_net": 25.9,
+   "armor_reduction": 0.52,
+   "t3_dmg_raw": 54.5,
+   "xp_t3": 3004.4,
+   "k_factor": 1.44,
+   "doctor_cover": 0.99,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 27,
+   "level": 27,
+   "party": 5,
+   "prof": 10,
+   "key_mod": 9,
+   "weapon_die": 23,
+   "rarity": 3,
+   "level_bonus": 0.52,
+   "weapon_cd": 2.15,
+   "avg_hit": 36.5,
+   "attack_bonus": 19,
+   "pool": 490,
+   "stamina": 152,
+   "regen_in_combat": 3.8,
+   "hp": {
+    "Soldier": 336,
+    "Assassin": 252,
+    "Martial Artist": 280,
+    "Doctor": 280,
+    "Occultist": 196
+   },
+   "hero_ac": 22.6,
+   "armor_by_class": {
+    "Soldier": 0.72,
+    "Assassin": 0.57,
+    "Martial Artist": 0.39,
+    "Doctor": 0.72,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.7,
+   "t3_ac": 26,
+   "t3_atk": 15,
+   "t3_hp": 423,
+   "t3_dmg_net": 26.9,
+   "armor_reduction": 0.52,
+   "t3_dmg_raw": 56.5,
+   "xp_t3": 3240.0,
+   "k_factor": 1.459,
+   "doctor_cover": 1.0,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 28,
+   "level": 28,
+   "party": 5,
+   "prof": 11,
+   "key_mod": 9,
+   "weapon_die": 24,
+   "rarity": 4,
+   "level_bonus": 0.54,
+   "weapon_cd": 2.15,
+   "avg_hit": 39.3,
+   "attack_bonus": 20,
+   "pool": 505,
+   "stamina": 154,
+   "regen_in_combat": 3.8,
+   "hp": {
+    "Soldier": 348,
+    "Assassin": 261,
+    "Martial Artist": 290,
+    "Doctor": 290,
+    "Occultist": 203
+   },
+   "hero_ac": 23.6,
+   "armor_by_class": {
+    "Soldier": 0.75,
+    "Assassin": 0.6,
+    "Martial Artist": 0.39,
+    "Doctor": 0.75,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.7,
+   "t3_ac": 27,
+   "t3_atk": 16,
+   "t3_hp": 456,
+   "t3_dmg_net": 27.8,
+   "armor_reduction": 0.54,
+   "t3_dmg_raw": 60.9,
+   "xp_t3": 3484.4,
+   "k_factor": 1.571,
+   "doctor_cover": 1.0,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 29,
+   "level": 29,
+   "party": 5,
+   "prof": 11,
+   "key_mod": 10,
+   "weapon_die": 24,
+   "rarity": 4,
+   "level_bonus": 0.56,
+   "weapon_cd": 2.15,
+   "avg_hit": 41.3,
+   "attack_bonus": 21,
+   "pool": 520,
+   "stamina": 156,
+   "regen_in_combat": 4.0,
+   "hp": {
+    "Soldier": 360,
+    "Assassin": 270,
+    "Martial Artist": 300,
+    "Doctor": 300,
+    "Occultist": 210
+   },
+   "hero_ac": 23.8,
+   "armor_by_class": {
+    "Soldier": 0.78,
+    "Assassin": 0.6,
+    "Martial Artist": 0.39,
+    "Doctor": 0.78,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.7,
+   "t3_ac": 28,
+   "t3_atk": 16,
+   "t3_hp": 480,
+   "t3_dmg_net": 28.8,
+   "armor_reduction": 0.55,
+   "t3_dmg_raw": 64.6,
+   "xp_t3": 3737.8,
+   "k_factor": 1.654,
+   "doctor_cover": 1.0,
+   "boss_hp": null,
+   "boss_dps_raw": null
+  },
+  {
+   "floor": 30,
+   "level": 30,
+   "party": 5,
+   "prof": 11,
+   "key_mod": 10,
+   "weapon_die": 24,
+   "rarity": 4,
+   "level_bonus": 0.58,
+   "weapon_cd": 2.15,
+   "avg_hit": 41.9,
+   "attack_bonus": 21,
+   "pool": 535,
+   "stamina": 158,
+   "regen_in_combat": 4.0,
+   "hp": {
+    "Soldier": 372,
+    "Assassin": 279,
+    "Martial Artist": 310,
+    "Doctor": 310,
+    "Occultist": 217
+   },
+   "hero_ac": 23.8,
+   "armor_by_class": {
+    "Soldier": 0.81,
+    "Assassin": 0.6,
+    "Martial Artist": 0.39,
+    "Doctor": 0.81,
+    "Occultist": 0.0
+   },
+   "potion_heal": 0.8,
+   "t3_ac": 28,
+   "t3_atk": 16,
+   "t3_hp": 486,
+   "t3_dmg_net": 29.8,
+   "armor_reduction": 0.56,
+   "t3_dmg_raw": 68.4,
+   "xp_t3": 4000.0,
+   "k_factor": 1.675,
+   "doctor_cover": 1.0,
+   "boss_hp": 18219,
+   "boss_dps_raw": 38.0
+  }
+ ]
+}

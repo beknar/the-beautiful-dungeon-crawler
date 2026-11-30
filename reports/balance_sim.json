@@ -1,0 +1,3567 @@
+{
+ "careful": [
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 88.6349999999985,
+    "fallen": 0.375,
+    "gross": 1.50061363329433,
+    "n": 4.0,
+    "net": 0.325153406021599,
+    "won": 0.625
+   },
+   "fatigue_at_rest": 52.3888888888889,
+   "floor": 1,
+   "food_eaten": 103.768439716312,
+   "food_end": 62.0975177304965,
+   "food_found": 165.865957446809,
+   "hungry_s": 1501.5,
+   "potions_used": 2.0,
+   "regular": {
+    "dur": 55.7054545454546,
+    "fallen": 0.127272727272727,
+    "gross": 0.74250551807489,
+    "n": 11.0,
+    "net": 0.263906344521171,
+    "won": 0.872727272727273
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 2.4,
+    "hp": 1.2
+   },
+   "rests": 3.6,
+   "satiety_end": 47.268439716312,
+   "satiety_min": 32.518439716312,
+   "short_rests": 0.5,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 1.68888888888889,
+    "Martial Artist": -1.0,
+    "Occultist": -1.0
+   },
+   "starving_s": 49.5,
+   "time_s": 4110.05,
+   "wanderer": {
+    "dur": 33.5833333333335,
+    "fallen": 0.0666666666666667,
+    "gross": 0.313226478102288,
+    "n": 3.0,
+    "net": 0.17574162961744,
+    "won": 0.933333333333333
+   },
+   "wipes": 3.1
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 100.594999999998,
+    "fallen": 0.075,
+    "gross": 1.66714795171301,
+    "n": 4.0,
+    "net": 0.119294029425619,
+    "won": 0.925
+   },
+   "fatigue_at_rest": 63.3387096774194,
+   "floor": 2,
+   "food_eaten": 226.0,
+   "food_end": 102.390602836879,
+   "food_found": 266.293085106383,
+   "hungry_s": 2145.0,
+   "potions_used": 3.4,
+   "regular": {
+    "dur": 63.1900000000003,
+    "fallen": 0.0,
+    "gross": 0.83472816464038,
+    "n": 11.0,
+    "net": 0.0670590097483514,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.1
+   },
+   "rests": 3.1,
+   "satiety_end": 55.768439716312,
+   "satiety_min": 32.4351063829787,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 1.33816425120773,
+    "Martial Artist": -1.0,
+    "Occultist": -1.0
+   },
+   "starving_s": 66.0,
+   "time_s": 4257.43,
+   "wanderer": {
+    "dur": 42.6533333333337,
+    "fallen": 0.0,
+    "gross": 0.393020438954691,
+    "n": 3.0,
+    "net": 0.0396177019067924,
+    "won": 1.0
+   },
+   "wipes": 0.3
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 73.7149999999998,
+    "fallen": 0.15,
+    "gross": 1.10683908897664,
+    "n": 4.0,
+    "net": 0.153397503662546,
+    "won": 0.925
+   },
+   "fatigue_at_rest": 52.0526315789474,
+   "floor": 3,
+   "food_eaten": 339.0,
+   "food_end": 122.854432624113,
+   "food_found": 359.463829787234,
+   "hungry_s": 1056.0,
+   "potions_used": 7.6,
+   "regular": {
+    "dur": 46.8972727272731,
+    "fallen": 0.0272727272727273,
+    "gross": 0.623949608114191,
+    "n": 11.0,
+    "net": 0.0866221888924079,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 0.6,
+    "fatigue": 2.2,
+    "hp": 0.2,
+    "resource": 0.8
+   },
+   "rests": 3.8,
+   "satiety_end": 69.268439716312,
+   "satiety_min": 40.4351063829786,
+   "short_rests": 0.0,
+   "shrine_revives": 0.7,
+   "spent": {
+    "Doctor": 1.07820512820513,
+    "Martial Artist": -1.0,
+    "Occultist": 1.30632478632479
+   },
+   "starving_s": 0.0,
+   "time_s": 3930.7,
+   "wanderer": {
+    "dur": 24.6566666666668,
+    "fallen": 0.0,
+    "gross": 0.190428131522675,
+    "n": 3.0,
+    "net": 0.0219044331638747,
+    "won": 1.0
+   },
+   "wipes": 0.3
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 56.6600000000001,
+    "fallen": 0.65,
+    "gross": 1.10750971529432,
+    "n": 4.0,
+    "net": 0.461670316625435,
+    "won": 0.625
+   },
+   "fatigue_at_rest": 41.8645833333333,
+   "floor": 4,
+   "food_eaten": 453.147695035461,
+   "food_end": 111.850886524823,
+   "food_found": 442.14414893617,
+   "hungry_s": 198.0,
+   "potions_used": 8.0,
+   "regular": {
+    "dur": 39.9481818181821,
+    "fallen": 0.190909090909091,
+    "gross": 0.546064805158599,
+    "n": 11.0,
+    "net": 0.167666550305835,
+    "won": 0.990909090909091
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.8,
+    "fatigue": 1.0,
+    "hp": 0.6,
+    "resource": 0.4
+   },
+   "rests": 4.8,
+   "satiety_end": 83.2996453900709,
+   "satiety_min": 51.3101063829786,
+   "short_rests": 0.6,
+   "shrine_revives": 3.0,
+   "spent": {
+    "Doctor": 0.888505747126437,
+    "Martial Artist": 1.1176245210728,
+    "Occultist": 1.08712643678161
+   },
+   "starving_s": 0.0,
+   "time_s": 3794.03,
+   "wanderer": {
+    "dur": 20.6533333333334,
+    "fallen": 0.0,
+    "gross": 0.170987489830965,
+    "n": 3.0,
+    "net": 0.0541674217265809,
+    "won": 1.0
+   },
+   "wipes": 1.6
+  },
+  {
+   "boss": {
+    "dur": 318.050000000008,
+    "fallen": 1.0,
+    "gross": 2.90266863434324,
+    "n": 1.0,
+    "net": 0.905949884343243,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 57.1500000000001,
+    "fallen": 0.65,
+    "gross": 1.0694938673966,
+    "n": 6.0,
+    "net": 0.45219808386631,
+    "won": 0.683333333333333
+   },
+   "fatigue_at_rest": 43.3990147783251,
+   "floor": 5,
+   "food_eaten": 724.073388708381,
+   "food_end": 74.9026702302345,
+   "food_found": 687.125172413793,
+   "hungry_s": 45.4285714285714,
+   "potions_used": 8.0,
+   "regular": {
+    "dur": 37.5858823529414,
+    "fallen": 0.264705882352941,
+    "gross": 0.554830752638407,
+    "n": 17.0,
+    "net": 0.164906982643259,
+    "won": 0.970588235294118
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 5.4,
+    "fatigue": 1.9,
+    "hp": 1.4
+   },
+   "rests": 8.7,
+   "satiety_end": 88.5144997263273,
+   "satiety_min": 63.9583755488011,
+   "short_rests": 4.0,
+   "shrine_revives": 7.2,
+   "spent": {
+    "Doctor": 0.993318965517241,
+    "Martial Artist": 1.05342672413793,
+    "Occultist": 1.10974137931035
+   },
+   "starving_s": 0.0,
+   "time_s": 5966.78857142859,
+   "wanderer": {
+    "dur": 20.29,
+    "fallen": 0.04,
+    "gross": 0.190591683769602,
+    "n": 5.0,
+    "net": 0.0515459267068491,
+    "won": 1.0
+   },
+   "wipes": 3.4
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 55.5300000000004,
+    "fallen": 0.3,
+    "gross": 0.988867932459569,
+    "n": 4.0,
+    "net": 0.206505581269093,
+    "won": 0.95
+   },
+   "fatigue_at_rest": 50.625,
+   "floor": 6,
+   "food_eaten": 464.290740663103,
+   "food_end": 84.0050146735144,
+   "food_found": 473.393085106383,
+   "hungry_s": 16.5,
+   "potions_used": 8.0,
+   "regular": {
+    "dur": 30.7772727272729,
+    "fallen": 0.0545454545454545,
+    "gross": 0.425056823279045,
+    "n": 11.0,
+    "net": 0.0879759936776592,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 1.7,
+    "fatigue": 1.9,
+    "resource": 1.6
+   },
+   "rests": 5.2,
+   "satiety_end": 93.8650793650794,
+   "satiety_min": 70.9327895981088,
+   "short_rests": 1.6,
+   "shrine_revives": 1.8,
+   "spent": {
+    "Doctor": 0.863619047619048,
+    "Martial Artist": 0.99568253968254,
+    "Occultist": 0.951619047619048
+   },
+   "starving_s": 0.0,
+   "time_s": 3684.81,
+   "wanderer": {
+    "dur": 16.7133333333333,
+    "fallen": 0.0333333333333333,
+    "gross": 0.146693084301465,
+    "n": 3.0,
+    "net": 0.0253409466074785,
+    "won": 1.0
+   },
+   "wipes": 0.2
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 54.6400000000004,
+    "fallen": 0.4,
+    "gross": 0.961965785078926,
+    "n": 4.0,
+    "net": 0.194426080654447,
+    "won": 0.95
+   },
+   "fatigue_at_rest": 45.65625,
+   "floor": 7,
+   "food_eaten": 445.072163120567,
+   "food_end": 110.223808999755,
+   "food_found": 471.290957446808,
+   "hungry_s": 0.0,
+   "potions_used": 7.9,
+   "regular": {
+    "dur": 32.3409090909093,
+    "fallen": 0.0545454545454545,
+    "gross": 0.461456184093326,
+    "n": 11.0,
+    "net": 0.0778655386776868,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.2,
+    "fatigue": 1.7,
+    "hp": 0.2,
+    "resource": 0.7
+   },
+   "rests": 4.8,
+   "satiety_end": 92.218253968254,
+   "satiety_min": 70.8849206349206,
+   "short_rests": 1.2,
+   "shrine_revives": 2.3,
+   "spent": {
+    "Doctor": 0.834502923976608,
+    "Martial Artist": 0.934883040935672,
+    "Occultist": 0.85093567251462
+   },
+   "starving_s": 0.0,
+   "time_s": 3689.19,
+   "wanderer": {
+    "dur": 16.2933333333333,
+    "fallen": 0.0666666666666667,
+    "gross": 0.151749144414677,
+    "n": 3.0,
+    "net": 0.00746752736230955,
+    "won": 1.0
+   },
+   "wipes": 0.2
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 57.6125000000003,
+    "fallen": 0.425,
+    "gross": 1.02630268992554,
+    "n": 4.0,
+    "net": 0.186029567580597,
+    "won": 0.95
+   },
+   "fatigue_at_rest": 49.5697674418605,
+   "floor": 8,
+   "food_eaten": 416.483687943262,
+   "food_end": 167.133206162876,
+   "food_found": 473.393085106383,
+   "hungry_s": 16.5,
+   "potions_used": 8.0,
+   "regular": {
+    "dur": 30.4454545454547,
+    "fallen": 0.0454545454545455,
+    "gross": 0.422676247110873,
+    "n": 11.0,
+    "net": 0.0614843202981017,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 1.9,
+    "fatigue": 1.5,
+    "resource": 0.9
+   },
+   "rests": 4.3,
+   "satiety_end": 88.0833333333334,
+   "satiety_min": 66.3333333333334,
+   "short_rests": 0.4,
+   "shrine_revives": 2.1,
+   "spent": {
+    "Doctor": 0.764119241192412,
+    "Martial Artist": 0.868617886178862,
+    "Occultist": 0.837886178861789
+   },
+   "starving_s": 0.0,
+   "time_s": 3669.3,
+   "wanderer": {
+    "dur": 15.9833333333333,
+    "fallen": 0.0,
+    "gross": 0.144975918992324,
+    "n": 3.0,
+    "net": 0.0236412218594211,
+    "won": 1.0
+   },
+   "wipes": 0.2
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 16.02,
+    "fallen": 0.05,
+    "gross": 0.200174239300618,
+    "n": 4.0,
+    "net": 0.036106915448541,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 62.5,
+   "floor": 9,
+   "food_eaten": 315.0,
+   "food_end": 328.062993396919,
+   "food_found": 475.929787234042,
+   "hungry_s": 99.0,
+   "potions_used": 3.4,
+   "regular": {
+    "dur": 27.0481818181819,
+    "fallen": 0.0363636363636364,
+    "gross": 0.345272255422818,
+    "n": 11.0,
+    "net": 0.058135333647109,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 0.6,
+    "fatigue": 2.4
+   },
+   "rests": 3.0,
+   "satiety_end": 68.4166666666668,
+   "satiety_min": 53.8750000000001,
+   "short_rests": 0.0,
+   "shrine_revives": 0.6,
+   "spent": {
+    "Doctor": 0.426111111111111,
+    "Martial Artist": 0.776212121212121,
+    "Occultist": 0.69459595959596
+   },
+   "starving_s": 0.0,
+   "time_s": 3438.07,
+   "wanderer": {
+    "dur": 15.4866666666667,
+    "fallen": 0.0,
+    "gross": 0.126815262306983,
+    "n": 3.0,
+    "net": 0.0104117900847606,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 346.77000000001,
+    "fallen": 0.2,
+    "gross": 3.30703493362273,
+    "n": 1.0,
+    "net": 0.667828484501806,
+    "won": 1.0
+   },
+   "elite": {
+    "dur": 15.4083333333334,
+    "fallen": 0.0166666666666667,
+    "gross": 0.192837762703035,
+    "n": 6.0,
+    "net": 0.0253228022903244,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 58.3542274052478,
+   "floor": 10,
+   "food_eaten": 580.0,
+   "food_end": 461.663683052091,
+   "food_found": 713.600689655172,
+   "hungry_s": 530.0,
+   "potions_used": 12.7,
+   "regular": {
+    "dur": 26.3476470588236,
+    "fallen": 0.0117647058823529,
+    "gross": 0.355503459195207,
+    "n": 17.0,
+    "net": 0.0618674819139194,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 0.2,
+    "fatigue": 4.4,
+    "hp": 0.3
+   },
+   "rests": 4.9,
+   "satiety_end": 62.4325396825398,
+   "satiety_min": 46.8134920634921,
+   "short_rests": 0.0,
+   "shrine_revives": 0.2,
+   "spent": {
+    "Doctor": 0.576874541452678,
+    "Martial Artist": 0.882920029347029,
+    "Occultist": 0.837564196625092
+   },
+   "starving_s": 0.0,
+   "time_s": 5454.98857142859,
+   "wanderer": {
+    "dur": 15.686,
+    "fallen": 0.0,
+    "gross": 0.141480604646116,
+    "n": 5.0,
+    "net": 0.00601860781389916,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 17.8375000000001,
+    "fallen": 0.125,
+    "gross": 0.252518952034772,
+    "n": 4.0,
+    "net": 0.0171814967911682,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 60.5714285714286,
+   "floor": 11,
+   "food_eaten": 405.0,
+   "food_end": 531.603044754219,
+   "food_found": 474.939361702128,
+   "hungry_s": 544.5,
+   "potions_used": 6.3,
+   "regular": {
+    "dur": 24.6736363636365,
+    "fallen": 0.0181818181818182,
+    "gross": 0.325455455957658,
+    "n": 11.0,
+    "net": 0.0298343244436664,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 2.8,
+    "hp": 0.4,
+    "resource": 0.1
+   },
+   "rests": 3.3,
+   "satiety_end": 60.9325396825397,
+   "satiety_min": 46.5158730158731,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.3764,
+    "Martial Artist": 0.724288888888889,
+    "Occultist": 0.654133333333333
+   },
+   "starving_s": 0.0,
+   "time_s": 3424.57,
+   "wanderer": {
+    "dur": 15.27,
+    "fallen": 0.0,
+    "gross": 0.132415499124837,
+    "n": 3.0,
+    "net": -0.0090266651871119,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 12.74,
+    "fallen": 0.025,
+    "gross": 0.141964290432713,
+    "n": 4.0,
+    "net": 0.00693742406890252,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 64.7333333333333,
+   "floor": 12,
+   "food_eaten": 405.0,
+   "food_end": 602.128576669113,
+   "food_found": 475.525531914894,
+   "hungry_s": 544.5,
+   "potions_used": 3.5,
+   "regular": {
+    "dur": 23.899090909091,
+    "fallen": 0.0272727272727273,
+    "gross": 0.311319241760141,
+    "n": 11.0,
+    "net": 0.0572232126743405,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.0
+   },
+   "rests": 3.0,
+   "satiety_end": 59.4325396825397,
+   "satiety_min": 46.7242063492064,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.306666666666667,
+    "Martial Artist": 0.701551362683438,
+    "Occultist": 0.618784067085954
+   },
+   "starving_s": 0.0,
+   "time_s": 3387.03,
+   "wanderer": {
+    "dur": 14.3933333333333,
+    "fallen": 0.0,
+    "gross": 0.124553605589432,
+    "n": 3.0,
+    "net": 0.0160296463112608,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 10.3775,
+    "fallen": 0.05,
+    "gross": 0.0748936899477714,
+    "n": 4.0,
+    "net": 0.0106758200961194,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 64.3,
+   "floor": 13,
+   "food_eaten": 425.0,
+   "food_end": 652.71474688188,
+   "food_found": 475.586170212766,
+   "hungry_s": 610.5,
+   "potions_used": 2.1,
+   "regular": {
+    "dur": 23.3163636363637,
+    "fallen": 0.0181818181818182,
+    "gross": 0.291005547205182,
+    "n": 11.0,
+    "net": 0.0575555892586559,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.0
+   },
+   "rests": 3.0,
+   "satiety_end": 61.9325396825397,
+   "satiety_min": 46.3075396825397,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.256309523809524,
+    "Martial Artist": 0.679702380952381,
+    "Occultist": 0.601428571428571
+   },
+   "starving_s": 0.0,
+   "time_s": 3363.87,
+   "wanderer": {
+    "dur": 11.96,
+    "fallen": 0.0,
+    "gross": 0.0901773976748744,
+    "n": 3.0,
+    "net": 0.00110807342942493,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 12.2575,
+    "fallen": 0.025,
+    "gross": 0.118735526115547,
+    "n": 4.0,
+    "net": -0.00075099529133809,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 63.9032258064516,
+   "floor": 14,
+   "food_eaten": 415.0,
+   "food_end": 712.987619222307,
+   "food_found": 475.272872340425,
+   "hungry_s": 610.5,
+   "potions_used": 2.0,
+   "regular": {
+    "dur": 23.9063636363637,
+    "fallen": 0.0,
+    "gross": 0.296450330515687,
+    "n": 11.0,
+    "net": 0.0558125839011832,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.1
+   },
+   "rests": 3.1,
+   "satiety_end": 62.4325396825397,
+   "satiety_min": 46.3492063492064,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.260527306967985,
+    "Martial Artist": 0.687080979284369,
+    "Occultist": 0.607627118644068
+   },
+   "starving_s": 0.0,
+   "time_s": 3385.5,
+   "wanderer": {
+    "dur": 13.8333333333333,
+    "fallen": 0.0,
+    "gross": 0.115558287559992,
+    "n": 3.0,
+    "net": 0.0186915856610557,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 295.959999999999,
+    "fallen": 0.0,
+    "gross": 2.65382546936581,
+    "n": 1.0,
+    "net": 0.260022928569069,
+    "won": 1.0
+   },
+   "elite": {
+    "dur": 12.57,
+    "fallen": 0.0,
+    "gross": 0.126399212484917,
+    "n": 6.0,
+    "net": 0.00526551352997459,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 60.6109422492401,
+   "floor": 15,
+   "food_eaten": 595.0,
+   "food_end": 832.217274394719,
+   "food_found": 714.229655172414,
+   "hungry_s": 681.428571428571,
+   "potions_used": 9.8,
+   "regular": {
+    "dur": 24.6982352941177,
+    "fallen": 0.0176470588235294,
+    "gross": 0.316534311500291,
+    "n": 17.0,
+    "net": 0.0528715171598961,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 4.7
+   },
+   "rests": 4.7,
+   "satiety_end": 59.4484126984127,
+   "satiety_min": 47.2023809523809,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.387007786429366,
+    "Martial Artist": 0.780734149054505,
+    "Occultist": 0.742669632925473
+   },
+   "starving_s": 0.0,
+   "time_s": 5340.02857142857,
+   "wanderer": {
+    "dur": 12.67,
+    "fallen": 0.0,
+    "gross": 0.1100176595286,
+    "n": 5.0,
+    "net": 0.018701712389707,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 11.71,
+    "fallen": 0.0,
+    "gross": 0.0927281289473021,
+    "n": 4.0,
+    "net": -0.0153585959834026,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 65.7741935483871,
+   "floor": 16,
+   "food_eaten": 405.0,
+   "food_end": 903.015678650039,
+   "food_found": 475.798404255319,
+   "hungry_s": 511.5,
+   "potions_used": 1.2,
+   "regular": {
+    "dur": 22.9254545454546,
+    "fallen": 0.0,
+    "gross": 0.268156998337224,
+    "n": 11.0,
+    "net": 0.0233460720806751,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.1
+   },
+   "rests": 3.1,
+   "satiety_end": 57.9484126984127,
+   "satiety_min": 46.406746031746,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.270222222222222,
+    "Martial Artist": 0.631145299145299,
+    "Occultist": 0.570991452991453
+   },
+   "starving_s": 0.0,
+   "time_s": 3363.7,
+   "wanderer": {
+    "dur": 10.8933333333333,
+    "fallen": 0.0,
+    "gross": 0.0762809095857219,
+    "n": 3.0,
+    "net": 0.0216414321013248,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 12.9375,
+    "fallen": 0.025,
+    "gross": 0.129621564242538,
+    "n": 4.0,
+    "net": 0.0200504222054149,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 63.0483870967742,
+   "floor": 17,
+   "food_eaten": 425.0,
+   "food_end": 954.127380777699,
+   "food_found": 476.111702127659,
+   "hungry_s": 528.0,
+   "potions_used": 1.5,
+   "regular": {
+    "dur": 23.0181818181819,
+    "fallen": 0.00909090909090909,
+    "gross": 0.276184933167127,
+    "n": 11.0,
+    "net": 0.0379563194864476,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.1
+   },
+   "rests": 3.1,
+   "satiety_end": 60.4484126984126,
+   "satiety_min": 46.6150793650793,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.268529411764706,
+    "Martial Artist": 0.638545751633987,
+    "Occultist": 0.578562091503268
+   },
+   "starving_s": 0.0,
+   "time_s": 3370.66,
+   "wanderer": {
+    "dur": 11.2366666666667,
+    "fallen": 0.0,
+    "gross": 0.0937904908001901,
+    "n": 3.0,
+    "net": 0.0141517930044544,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 8.63750000000003,
+    "fallen": 0.0,
+    "gross": 0.0886071613188652,
+    "n": 4.0,
+    "net": 0.00145912552789472,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 63.2096774193548,
+   "floor": 18,
+   "food_eaten": 415.0,
+   "food_end": 1015.70397652238,
+   "food_found": 476.576595744681,
+   "hungry_s": 544.5,
+   "potions_used": 2.5,
+   "regular": {
+    "dur": 21.189090909091,
+    "fallen": 0.0,
+    "gross": 0.259581079610385,
+    "n": 11.0,
+    "net": 0.0390269987863489,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.0,
+    "hp": 0.1
+   },
+   "rests": 3.1,
+   "satiety_end": 60.9484126984126,
+   "satiety_min": 46.4900793650793,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.220704225352113,
+    "Martial Artist": 0.596635367762128,
+    "Occultist": 0.547809076682316
+   },
+   "starving_s": 0.0,
+   "time_s": 3332.77,
+   "wanderer": {
+    "dur": 11.0466666666666,
+    "fallen": 0.0,
+    "gross": 0.0823602899088747,
+    "n": 3.0,
+    "net": 0.0191658100332633,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 8.10000000000003,
+    "fallen": 0.0,
+    "gross": 0.0610895029298111,
+    "n": 4.0,
+    "net": 0.00606824774375128,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 62.9375,
+   "floor": 19,
+   "food_eaten": 435.0,
+   "food_end": 1056.70450843727,
+   "food_found": 476.000531914893,
+   "hungry_s": 610.5,
+   "potions_used": 0.9,
+   "regular": {
+    "dur": 20.7545454545455,
+    "fallen": 0.0181818181818182,
+    "gross": 0.237457960342315,
+    "n": 11.0,
+    "net": 0.0335099188981449,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.2
+   },
+   "rests": 3.2,
+   "satiety_end": 65.4484126984126,
+   "satiety_min": 46.5317460317459,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.202117117117117,
+    "Martial Artist": 0.561816816816817,
+    "Occultist": 0.528318318318318
+   },
+   "starving_s": 0.0,
+   "time_s": 3325.67,
+   "wanderer": {
+    "dur": 10.3233333333333,
+    "fallen": 0.0,
+    "gross": 0.0813512457014695,
+    "n": 3.0,
+    "net": 0.0281091298870649,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 268.599999999993,
+    "fallen": 0.0,
+    "gross": 1.73513270824968,
+    "n": 1.0,
+    "net": 0.116215305450238,
+    "won": 1.0
+   },
+   "elite": {
+    "dur": 7.56000000000002,
+    "fallen": 0.0,
+    "gross": 0.071796263071608,
+    "n": 6.0,
+    "net": 0.0128576077021568,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 60.2826086956522,
+   "floor": 20,
+   "food_eaten": 575.0,
+   "food_end": 1195.55088774762,
+   "food_found": 713.846379310345,
+   "hungry_s": 681.428571428571,
+   "potions_used": 8.1,
+   "regular": {
+    "dur": 20.23,
+    "fallen": 0.00588235294117647,
+    "gross": 0.223126979932151,
+    "n": 17.0,
+    "net": 0.039815904085251,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 4.6
+   },
+   "rests": 4.6,
+   "satiety_end": 58.4642857142856,
+   "satiety_min": 47.2182539682538,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.325687416032244,
+    "Martial Artist": 0.637554858934169,
+    "Occultist": 0.639247648902821
+   },
+   "starving_s": 0.0,
+   "time_s": 5196.41857142857,
+   "wanderer": {
+    "dur": 11.024,
+    "fallen": 0.0,
+    "gross": 0.0804701075001165,
+    "n": 5.0,
+    "net": 0.00771614474555432,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 7.31500000000001,
+    "fallen": 0.0,
+    "gross": 0.0552773985544234,
+    "n": 4.0,
+    "net": 0.0112190477812792,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 66.5404761904762,
+   "floor": 21,
+   "food_eaten": 410.0,
+   "food_end": 1261.11684519442,
+   "food_found": 475.565957446808,
+   "hungry_s": 577.5,
+   "potions_used": 0.8,
+   "regular": {
+    "dur": 17.8745454545455,
+    "fallen": 0.00909090909090909,
+    "gross": 0.195657884622135,
+    "n": 11.0,
+    "net": 0.0339974917335269,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.0
+   },
+   "rests": 3.0,
+   "satiety_end": 57.9642857142855,
+   "satiety_min": 46.0476190476189,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.154861111111111,
+    "Martial Artist": 0.549472222222222,
+    "Occultist": 0.506263888888889
+   },
+   "starving_s": 0.0,
+   "time_s": 3283.04,
+   "wanderer": {
+    "dur": 9.05333333333332,
+    "fallen": 0.0,
+    "gross": 0.061657164273034,
+    "n": 3.0,
+    "net": 0.00874494141869098,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 6.76250000000002,
+    "fallen": 0.0,
+    "gross": 0.0509016665319483,
+    "n": 4.0,
+    "net": 0.00397708894802762,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 64.5333333333333,
+   "floor": 22,
+   "food_eaten": 410.0,
+   "food_end": 1327.43067498166,
+   "food_found": 476.313829787234,
+   "hungry_s": 594.0,
+   "potions_used": 0.9,
+   "regular": {
+    "dur": 18.9536363636364,
+    "fallen": 0.00909090909090909,
+    "gross": 0.206231952330188,
+    "n": 11.0,
+    "net": 0.029701474486286,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.0
+   },
+   "rests": 3.0,
+   "satiety_end": 57.4642857142855,
+   "satiety_min": 46.5059523809522,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.162382864792503,
+    "Martial Artist": 0.534953145917001,
+    "Occultist": 0.511593038821955
+   },
+   "starving_s": 0.0,
+   "time_s": 3294.42,
+   "wanderer": {
+    "dur": 9.62666666666666,
+    "fallen": 0.0,
+    "gross": 0.0690064612769836,
+    "n": 3.0,
+    "net": 0.0162837928401627,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 6.90000000000002,
+    "fallen": 0.025,
+    "gross": 0.0666105491298595,
+    "n": 4.0,
+    "net": 0.00908020134383533,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 64.9,
+   "floor": 23,
+   "food_eaten": 410.0,
+   "food_end": 1393.52216434336,
+   "food_found": 476.091489361702,
+   "hungry_s": 643.5,
+   "potions_used": 0.6,
+   "regular": {
+    "dur": 17.3154545454546,
+    "fallen": 0.0,
+    "gross": 0.184981389180283,
+    "n": 11.0,
+    "net": 0.0393912579674889,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.0
+   },
+   "rests": 3.0,
+   "satiety_end": 56.9642857142855,
+   "satiety_min": 46.3809523809522,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.135103359173127,
+    "Martial Artist": 0.530167958656331,
+    "Occultist": 0.505439276485788
+   },
+   "starving_s": 0.0,
+   "time_s": 3272.48,
+   "wanderer": {
+    "dur": 8.13666666666665,
+    "fallen": 0.0333333333333333,
+    "gross": 0.0516950815543344,
+    "n": 3.0,
+    "net": 0.0185710203997299,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 4.575,
+    "fallen": 0.0,
+    "gross": 0.0295723107434768,
+    "n": 4.0,
+    "net": 0.00682861001249457,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 63.741935483871,
+   "floor": 24,
+   "food_eaten": 420.0,
+   "food_end": 1450.31099413059,
+   "food_found": 476.788829787234,
+   "hungry_s": 627.0,
+   "potions_used": 0.9,
+   "regular": {
+    "dur": 17.0863636363637,
+    "fallen": 0.00909090909090909,
+    "gross": 0.18654996688184,
+    "n": 11.0,
+    "net": 0.0403269134442896,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.1
+   },
+   "rests": 3.1,
+   "satiety_end": 58.4642857142855,
+   "satiety_min": 46.5476190476188,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.127278401997503,
+    "Martial Artist": 0.512234706616729,
+    "Occultist": 0.490973782771536
+   },
+   "starving_s": 0.0,
+   "time_s": 3265.36,
+   "wanderer": {
+    "dur": 9.03666666666666,
+    "fallen": 0.0,
+    "gross": 0.0580393725778914,
+    "n": 3.0,
+    "net": 0.00657163473518473,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 278.429999999995,
+    "fallen": 0.0,
+    "gross": 1.77467305548135,
+    "n": 1.0,
+    "net": 0.140970794620978,
+    "won": 1.0
+   },
+   "elite": {
+    "dur": 5.78000000000001,
+    "fallen": 0.0,
+    "gross": 0.0385109564368664,
+    "n": 6.0,
+    "net": 0.00311146990005851,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 60.1842857142857,
+   "floor": 25,
+   "food_eaten": 630.0,
+   "food_end": 1535.15978723404,
+   "food_found": 714.848793103448,
+   "hungry_s": 696.571428571428,
+   "potions_used": 2.5,
+   "regular": {
+    "dur": 16.544705882353,
+    "fallen": 0.0,
+    "gross": 0.179688964773053,
+    "n": 17.0,
+    "net": 0.0331037392855127,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 5.0
+   },
+   "rests": 5.0,
+   "satiety_end": 62.4801587301585,
+   "satiety_min": 47.0753968253966,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.239182908545727,
+    "Martial Artist": 0.609647676161919,
+    "Occultist": 0.558335832083958
+   },
+   "starving_s": 0.0,
+   "time_s": 5128.35857142857,
+   "wanderer": {
+    "dur": 8.51199999999999,
+    "fallen": 0.0,
+    "gross": 0.0680009329347297,
+    "n": 5.0,
+    "net": 0.0272288619196959,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 4.225,
+    "fallen": 0.0,
+    "gross": 0.0323213945254968,
+    "n": 4.0,
+    "net": -0.00640669873818954,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 64.6,
+   "floor": 26,
+   "food_eaten": 390.0,
+   "food_end": 1621.0794680851,
+   "food_found": 475.919680851064,
+   "hungry_s": 495.0,
+   "potions_used": 0.3,
+   "regular": {
+    "dur": 13.7463636363636,
+    "fallen": 0.0,
+    "gross": 0.158782238297081,
+    "n": 11.0,
+    "net": 0.00821418788390934,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.0
+   },
+   "rests": 3.0,
+   "satiety_end": 57.9801587301585,
+   "satiety_min": 46.6051587301584,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.171906432748538,
+    "Martial Artist": 0.47727485380117,
+    "Occultist": 0.458748538011696
+   },
+   "starving_s": 0.0,
+   "time_s": 3220.59,
+   "wanderer": {
+    "dur": 7.49333333333332,
+    "fallen": 0.0,
+    "gross": 0.0685776144099602,
+    "n": 3.0,
+    "net": -0.00545326353637828,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 4.1875,
+    "fallen": 0.0,
+    "gross": 0.0239053493304173,
+    "n": 4.0,
+    "net": -0.00701853904841426,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 63.9032258064516,
+   "floor": 27,
+   "food_eaten": 420.0,
+   "food_end": 1676.50393617021,
+   "food_found": 475.424468085106,
+   "hungry_s": 627.0,
+   "potions_used": 0.3,
+   "regular": {
+    "dur": 12.5881818181818,
+    "fallen": 0.00909090909090909,
+    "gross": 0.150981001743508,
+    "n": 11.0,
+    "net": 0.0197785638139336,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.1
+   },
+   "rests": 3.1,
+   "satiety_end": 59.4801587301584,
+   "satiety_min": 46.5218253968251,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.152562358276644,
+    "Martial Artist": 0.476156462585034,
+    "Occultist": 0.461643990929705
+   },
+   "starving_s": 0.0,
+   "time_s": 3206.59,
+   "wanderer": {
+    "dur": 6.45666666666666,
+    "fallen": 0.0,
+    "gross": 0.0512817617779686,
+    "n": 3.0,
+    "net": 0.0122338782869861,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 4.51750000000001,
+    "fallen": 0.0,
+    "gross": 0.0410125751638412,
+    "n": 4.0,
+    "net": -0.0000363352627539935,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 63.85,
+   "floor": 28,
+   "food_eaten": 410.0,
+   "food_end": 1742.5044680851,
+   "food_found": 476.000531914893,
+   "hungry_s": 610.5,
+   "potions_used": 0.5,
+   "regular": {
+    "dur": 12.1963636363636,
+    "fallen": 0.00909090909090909,
+    "gross": 0.149518509157158,
+    "n": 11.0,
+    "net": 0.0208504096021111,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.0
+   },
+   "rests": 3.0,
+   "satiety_end": 58.9801587301584,
+   "satiety_min": 46.5218253968251,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.145918591859186,
+    "Martial Artist": 0.464059405940594,
+    "Occultist": 0.4496699669967
+   },
+   "starving_s": 0.0,
+   "time_s": 3202.07,
+   "wanderer": {
+    "dur": 6.61333333333333,
+    "fallen": 0.0,
+    "gross": 0.0477445993454009,
+    "n": 3.0,
+    "net": -0.0051884938385972,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 5.44250000000001,
+    "fallen": 0.0,
+    "gross": 0.0469928132675253,
+    "n": 4.0,
+    "net": -0.0029434789965253,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 64.5,
+   "floor": 29,
+   "food_eaten": 405.0,
+   "food_end": 1813.51510638297,
+   "food_found": 476.010638297872,
+   "hungry_s": 577.5,
+   "potions_used": 0.7,
+   "regular": {
+    "dur": 12.7036363636364,
+    "fallen": 0.0181818181818182,
+    "gross": 0.148836729566496,
+    "n": 11.0,
+    "net": 0.0189202785147796,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 3.0
+   },
+   "rests": 3.0,
+   "satiety_end": 57.4801587301584,
+   "satiety_min": 46.4384920634917,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.146923076923077,
+    "Martial Artist": 0.459508547008547,
+    "Occultist": 0.451880341880342
+   },
+   "starving_s": 0.0,
+   "time_s": 3210.11,
+   "wanderer": {
+    "dur": 6.19999999999999,
+    "fallen": 0.0,
+    "gross": 0.0641928181452078,
+    "n": 3.0,
+    "net": 0.00438236183950994,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 226.139999999991,
+    "fallen": 0.0,
+    "gross": 1.33868537362283,
+    "n": 1.0,
+    "net": 0.0950065156111044,
+    "won": 1.0
+   },
+   "elite": {
+    "dur": 4.64000000000001,
+    "fallen": 0.0,
+    "gross": 0.0427032052164621,
+    "n": 6.0,
+    "net": -0.00295934528347488,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 60.5583090379009,
+   "floor": 30,
+   "food_eaten": 615.0,
+   "food_end": 1912.68579603814,
+   "food_found": 714.170689655172,
+   "hungry_s": 726.857142857143,
+   "potions_used": 1.7,
+   "regular": {
+    "dur": 12.04,
+    "fallen": 0.00588235294117647,
+    "gross": 0.137923231393206,
+    "n": 17.0,
+    "net": 0.0149988147919757,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 4.9
+   },
+   "rests": 4.9,
+   "satiety_end": 58.4960317460313,
+   "satiety_min": 46.6547619047615,
+   "short_rests": 0.0,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.230970029004189,
+    "Martial Artist": 0.520638092168869,
+    "Occultist": 0.49376087657106
+   },
+   "starving_s": 0.0,
+   "time_s": 4980.33857142856,
+   "wanderer": {
+    "dur": 6.44999999999999,
+    "fallen": 0.0,
+    "gross": 0.0448832581405919,
+    "n": 5.0,
+    "net": 0.00104966776261952,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  }
+ ],
+ "careless": [
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 41.9525000000003,
+    "fallen": 1.0,
+    "gross": 0.961553459385282,
+    "n": 4.0,
+    "net": 0.961553459385282,
+    "won": 0.0
+   },
+   "fatigue_at_rest": 69.8269230769231,
+   "floor": 1,
+   "food_eaten": 74.8207446808511,
+   "food_end": 60.3420212765958,
+   "food_found": 135.162765957447,
+   "hungry_s": 2277.0,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 46.0890909090911,
+    "fallen": 0.663636363636364,
+    "gross": 0.752365688243453,
+    "n": 11.0,
+    "net": 0.752365688243453,
+    "won": 0.336363636363636
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "fatigue": 1.7,
+    "hp": 0.9
+   },
+   "rests": 2.6,
+   "satiety_end": 28.320744680851,
+   "satiety_min": 16.4040780141844,
+   "short_rests": 0.3,
+   "shrine_revives": 0.0,
+   "spent": {
+    "Doctor": 0.615555555555556,
+    "Martial Artist": -1.0,
+    "Occultist": -1.0
+   },
+   "starving_s": 726.0,
+   "time_s": 3813.57,
+   "wanderer": {
+    "dur": 38.9266666666668,
+    "fallen": 0.166666666666667,
+    "gross": 0.393185859250237,
+    "n": 3.0,
+    "net": 0.393185859250237,
+    "won": 0.833333333333333
+   },
+   "wipes": 11.8
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 39.9200000000003,
+    "fallen": 1.0,
+    "gross": 0.933917459368087,
+    "n": 4.0,
+    "net": 0.933917459368087,
+    "won": 0.0
+   },
+   "fatigue_at_rest": 54.4166666666667,
+   "floor": 2,
+   "food_eaten": 182.825531914894,
+   "food_end": 92.9441489361702,
+   "food_found": 215.427659574468,
+   "hungry_s": 2970.0,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 52.4263636363639,
+    "fallen": 0.818181818181818,
+    "gross": 0.837135852056244,
+    "n": 11.0,
+    "net": 0.837135852056244,
+    "won": 0.272727272727273
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 0.8,
+    "fatigue": 1.2,
+    "hp": 1.6
+   },
+   "rests": 3.6,
+   "satiety_end": 24.8728723404255,
+   "satiety_min": 3.01436170212764,
+   "short_rests": 0.2,
+   "shrine_revives": 1.0,
+   "spent": {
+    "Doctor": 0.4743961352657,
+    "Martial Artist": -1.0,
+    "Occultist": -1.0
+   },
+   "starving_s": 2211.0,
+   "time_s": 3932.38,
+   "wanderer": {
+    "dur": 51.3366666666668,
+    "fallen": 0.3,
+    "gross": 0.464322691033021,
+    "n": 3.0,
+    "net": 0.464322691033021,
+    "won": 0.733333333333333
+   },
+   "wipes": 12.8
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 42.7550000000003,
+    "fallen": 1.0,
+    "gross": 0.940597922116068,
+    "n": 4.0,
+    "net": 0.940597922116068,
+    "won": 0.0
+   },
+   "fatigue_at_rest": 58.8787878787879,
+   "floor": 3,
+   "food_eaten": 227.479609929078,
+   "food_end": 171.991134751773,
+   "food_found": 306.526595744681,
+   "hungry_s": 2887.5,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 47.8472727272729,
+    "fallen": 0.672727272727273,
+    "gross": 0.654412426667526,
+    "n": 11.0,
+    "net": 0.654412426667526,
+    "won": 0.463636363636364
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 0.8,
+    "fatigue": 1.5,
+    "hp": 1.0
+   },
+   "rests": 3.3,
+   "satiety_end": 18.0183806146572,
+   "satiety_min": 4.1918439716312,
+   "short_rests": 0.1,
+   "shrine_revives": 1.1,
+   "spent": {
+    "Doctor": 0.360683760683761,
+    "Martial Artist": -1.0,
+    "Occultist": 1.0782905982906
+   },
+   "starving_s": 2194.5,
+   "time_s": 3810.84,
+   "wanderer": {
+    "dur": 25.8333333333334,
+    "fallen": 0.233333333333333,
+    "gross": 0.239800293400928,
+    "n": 3.0,
+    "net": 0.239800293400928,
+    "won": 0.833333333333333
+   },
+   "wipes": 10.4
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 35.5250000000001,
+    "fallen": 1.0,
+    "gross": 0.816079431131511,
+    "n": 4.0,
+    "net": 0.816079431131511,
+    "won": 0.025
+   },
+   "fatigue_at_rest": 57.7727272727273,
+   "floor": 4,
+   "food_eaten": 300.0,
+   "food_end": 266.989007092199,
+   "food_found": 394.997872340426,
+   "hungry_s": 2970.0,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 38.7881818181821,
+    "fallen": 0.618181818181818,
+    "gross": 0.540744180626842,
+    "n": 11.0,
+    "net": 0.540744180626842,
+    "won": 0.581818181818182
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 1.4,
+    "fatigue": 1.1,
+    "hp": 0.8
+   },
+   "rests": 3.3,
+   "satiety_end": 17.9166666666667,
+   "satiety_min": 1.25,
+   "short_rests": 0.0,
+   "shrine_revives": 2.1,
+   "spent": {
+    "Doctor": 0.269731800766283,
+    "Martial Artist": 0.938927203065134,
+    "Occultist": 0.984521072796935
+   },
+   "starving_s": 2458.5,
+   "time_s": 3667.64,
+   "wanderer": {
+    "dur": 20.9566666666667,
+    "fallen": 0.2,
+    "gross": 0.202973920121507,
+    "n": 3.0,
+    "net": 0.202973920121507,
+    "won": 0.9
+   },
+   "wipes": 8.8
+  },
+  {
+   "boss": {
+    "dur": 102.379999999998,
+    "fallen": 1.0,
+    "gross": 0.935089452248609,
+    "n": 1.0,
+    "net": 0.935089452248609,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 33.2200000000002,
+    "fallen": 1.0,
+    "gross": 0.821136939588266,
+    "n": 6.0,
+    "net": 0.821136939588266,
+    "won": 0.0666666666666667
+   },
+   "fatigue_at_rest": 59.2978723404255,
+   "floor": 5,
+   "food_eaten": 470.0,
+   "food_end": 407.223145023233,
+   "food_found": 610.234137931034,
+   "hungry_s": 4391.42857142857,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 32.5011764705884,
+    "fallen": 0.629411764705882,
+    "gross": 0.521824957996402,
+    "n": 17.0,
+    "net": 0.521824957996402,
+    "won": 0.582352941176471
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 1.9,
+    "fatigue": 1.7,
+    "hp": 1.1
+   },
+   "rests": 4.7,
+   "satiety_end": 11.2936507936508,
+   "satiety_min": 0.0,
+   "short_rests": 0.0,
+   "shrine_revives": 3.4,
+   "spent": {
+    "Doctor": 0.231465517241379,
+    "Martial Artist": 0.902262931034483,
+    "Occultist": 0.912284482758621
+   },
+   "starving_s": 3906.85714285714,
+   "time_s": 5462.84857142858,
+   "wanderer": {
+    "dur": 24.6400000000001,
+    "fallen": 0.28,
+    "gross": 0.234969048308404,
+    "n": 5.0,
+    "net": 0.234969048308404,
+    "won": 0.88
+   },
+   "wipes": 14.3
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 38.1325000000002,
+    "fallen": 1.0,
+    "gross": 0.807158129513366,
+    "n": 4.0,
+    "net": 0.807158129513366,
+    "won": 0.2
+   },
+   "fatigue_at_rest": 58.7895752895753,
+   "floor": 6,
+   "food_eaten": 370.0,
+   "food_end": 460.599740767914,
+   "food_found": 423.376595744681,
+   "hungry_s": 2887.5,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 31.8645454545456,
+    "fallen": 0.545454545454545,
+    "gross": 0.452110310805854,
+    "n": 11.0,
+    "net": 0.452110310805854,
+    "won": 0.645454545454546
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 1.2,
+    "fatigue": 1.3,
+    "hp": 1.2
+   },
+   "rests": 3.7,
+   "satiety_end": 18.1428571428571,
+   "satiety_min": 0.726190476190476,
+   "short_rests": 0.0,
+   "shrine_revives": 1.4,
+   "spent": {
+    "Doctor": 0.192063492063492,
+    "Martial Artist": 0.946698412698413,
+    "Occultist": 0.817142857142857
+   },
+   "starving_s": 2524.5,
+   "time_s": 3604.46,
+   "wanderer": {
+    "dur": 19.14,
+    "fallen": 0.133333333333333,
+    "gross": 0.189043396185684,
+    "n": 3.0,
+    "net": 0.189043396185684,
+    "won": 0.9
+   },
+   "wipes": 7.4
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 38.9025000000002,
+    "fallen": 0.95,
+    "gross": 0.820849317701449,
+    "n": 4.0,
+    "net": 0.820849317701449,
+    "won": 0.075
+   },
+   "fatigue_at_rest": 50.7682926829268,
+   "floor": 7,
+   "food_eaten": 410.0,
+   "food_end": 477.351868427489,
+   "food_found": 426.752127659574,
+   "hungry_s": 2821.5,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 30.418181818182,
+    "fallen": 0.518181818181818,
+    "gross": 0.421559005650712,
+    "n": 11.0,
+    "net": 0.421559005650712,
+    "won": 0.736363636363636
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 1.8,
+    "fatigue": 1.0,
+    "hp": 1.3
+   },
+   "rests": 4.1,
+   "satiety_end": 31.5833333333333,
+   "satiety_min": 4.08333333333333,
+   "short_rests": 0.0,
+   "shrine_revives": 2.7,
+   "spent": {
+    "Doctor": 0.16812865497076,
+    "Martial Artist": 0.938040935672515,
+    "Occultist": 0.76233918128655
+   },
+   "starving_s": 2277.0,
+   "time_s": 3589.56,
+   "wanderer": {
+    "dur": 15.7833333333333,
+    "fallen": 0.166666666666667,
+    "gross": 0.13927332018185,
+    "n": 3.0,
+    "net": 0.13927332018185,
+    "won": 1.0
+   },
+   "wipes": 6.6
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 37.0600000000002,
+    "fallen": 0.95,
+    "gross": 0.749543094187238,
+    "n": 4.0,
+    "net": 0.749543094187238,
+    "won": 0.225
+   },
+   "fatigue_at_rest": 45.0263157894737,
+   "floor": 8,
+   "food_eaten": 380.0,
+   "food_end": 527.317825874298,
+   "food_found": 429.965957446808,
+   "hungry_s": 2590.5,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 28.7763636363638,
+    "fallen": 0.490909090909091,
+    "gross": 0.416675250846346,
+    "n": 11.0,
+    "net": 0.416675250846346,
+    "won": 0.727272727272727
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.1,
+    "fatigue": 0.6,
+    "hp": 1.1
+   },
+   "rests": 3.8,
+   "satiety_end": 29.6666666666666,
+   "satiety_min": 11.3333333333333,
+   "short_rests": 0.0,
+   "shrine_revives": 3.2,
+   "spent": {
+    "Doctor": 0.150406504065041,
+    "Martial Artist": 0.861707317073171,
+    "Occultist": 0.705474254742547
+   },
+   "starving_s": 1633.5,
+   "time_s": 3565.41,
+   "wanderer": {
+    "dur": 18.21,
+    "fallen": 0.233333333333333,
+    "gross": 0.167861663542396,
+    "n": 3.0,
+    "net": 0.167861663542396,
+    "won": 0.933333333333333
+   },
+   "wipes": 6.3
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 15.1275,
+    "fallen": 0.225,
+    "gross": 0.177345196147814,
+    "n": 4.0,
+    "net": 0.13307502433655,
+    "won": 0.925
+   },
+   "fatigue_at_rest": 54.4875,
+   "floor": 9,
+   "food_eaten": 400.0,
+   "food_end": 578.234315236,
+   "food_found": 450.916489361702,
+   "hungry_s": 2557.5,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 26.7272727272728,
+    "fallen": 0.445454545454545,
+    "gross": 0.38017568079294,
+    "n": 11.0,
+    "net": 0.38017568079294,
+    "won": 0.690909090909091
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 1.6,
+    "fatigue": 1.1,
+    "hp": 1.3
+   },
+   "rests": 4.0,
+   "satiety_end": 37.6666666666666,
+   "satiety_min": 14.0833333333333,
+   "short_rests": 0.0,
+   "shrine_revives": 3.3,
+   "spent": {
+    "Doctor": 0.116161616161616,
+    "Martial Artist": 0.803308080808081,
+    "Occultist": 0.702171717171717
+   },
+   "starving_s": 1551.0,
+   "time_s": 3459.09,
+   "wanderer": {
+    "dur": 18.1933333333334,
+    "fallen": 0.3,
+    "gross": 0.158886054976886,
+    "n": 3.0,
+    "net": 0.158886054976886,
+    "won": 1.0
+   },
+   "wipes": 3.7
+  },
+  {
+   "boss": {
+    "dur": 118.139999999998,
+    "fallen": 1.0,
+    "gross": 1.0444282706311,
+    "n": 1.0,
+    "net": 0.993268324603333,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 16.5750000000001,
+    "fallen": 0.233333333333333,
+    "gross": 0.221302997802666,
+    "n": 6.0,
+    "net": 0.193351643709867,
+    "won": 0.883333333333333
+   },
+   "fatigue_at_rest": 40.3285714285714,
+   "floor": 10,
+   "food_eaten": 650.0,
+   "food_end": 615.870522132552,
+   "food_found": 687.636206896552,
+   "hungry_s": 2846.85714285714,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 27.4711764705884,
+    "fallen": 0.447058823529412,
+    "gross": 0.379040295597612,
+    "n": 17.0,
+    "net": 0.379040295597612,
+    "won": 0.758823529411765
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.8,
+    "fatigue": 1.0,
+    "hp": 2.7
+   },
+   "rests": 6.5,
+   "satiety_end": 45.2579365079365,
+   "satiety_min": 15.6785714285714,
+   "short_rests": 0.0,
+   "shrine_revives": 4.0,
+   "spent": {
+    "Doctor": 0.126192223037417,
+    "Martial Artist": 0.820190755685987,
+    "Occultist": 0.717505502567865
+   },
+   "starving_s": 1605.14285714286,
+   "time_s": 5285.80857142857,
+   "wanderer": {
+    "dur": 15.956,
+    "fallen": 0.2,
+    "gross": 0.147508643991524,
+    "n": 5.0,
+    "net": 0.147508643991524,
+    "won": 0.94
+   },
+   "wipes": 6.1
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 13.8225,
+    "fallen": 0.15,
+    "gross": 0.154498870158326,
+    "n": 4.0,
+    "net": 0.121480726781924,
+    "won": 0.875
+   },
+   "fatigue_at_rest": 53.581881533101,
+   "floor": 11,
+   "food_eaten": 410.0,
+   "food_end": 663.851373196381,
+   "food_found": 457.98085106383,
+   "hungry_s": 1765.5,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 27.1218181818183,
+    "fallen": 0.472727272727273,
+    "gross": 0.361170777813794,
+    "n": 11.0,
+    "net": 0.361170777813794,
+    "won": 0.772727272727273
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.1,
+    "fatigue": 1.2,
+    "hp": 0.8
+   },
+   "rests": 4.1,
+   "satiety_end": 45.8214285714286,
+   "satiety_min": 26.2222222222222,
+   "short_rests": 0.0,
+   "shrine_revives": 3.0,
+   "spent": {
+    "Doctor": 0.0957777777777778,
+    "Martial Artist": 0.7998,
+    "Occultist": 0.669911111111111
+   },
+   "starving_s": 1122.0,
+   "time_s": 3446.04,
+   "wanderer": {
+    "dur": 13.47,
+    "fallen": 0.1,
+    "gross": 0.12139833959017,
+    "n": 3.0,
+    "net": 0.12139833959017,
+    "won": 1.0
+   },
+   "wipes": 3.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 12.8525,
+    "fallen": 0.075,
+    "gross": 0.119997018254288,
+    "n": 4.0,
+    "net": 0.102695005121793,
+    "won": 0.95
+   },
+   "fatigue_at_rest": 50.4390243902439,
+   "floor": 12,
+   "food_eaten": 410.0,
+   "food_end": 712.95403277085,
+   "food_found": 459.102659574468,
+   "hungry_s": 1782.0,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 24.7245454545456,
+    "fallen": 0.463636363636364,
+    "gross": 0.332061200933729,
+    "n": 11.0,
+    "net": 0.332061200933729,
+    "won": 0.781818181818182
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 1.7,
+    "fatigue": 1.0,
+    "hp": 1.4
+   },
+   "rests": 4.1,
+   "satiety_end": 51.1468253968254,
+   "satiety_min": 20.6468253968254,
+   "short_rests": 0.0,
+   "shrine_revives": 2.4,
+   "spent": {
+    "Doctor": 0.0834381551362683,
+    "Martial Artist": 0.747127882599581,
+    "Occultist": 0.629098532494759
+   },
+   "starving_s": 924.0,
+   "time_s": 3416.96,
+   "wanderer": {
+    "dur": 13.86,
+    "fallen": 0.1,
+    "gross": 0.115556898267186,
+    "n": 3.0,
+    "net": 0.115556898267186,
+    "won": 0.966666666666667
+   },
+   "wipes": 2.7
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 14.965,
+    "fallen": 0.2,
+    "gross": 0.159432594474929,
+    "n": 4.0,
+    "net": 0.13090140861576,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 35.5849056603774,
+   "floor": 13,
+   "food_eaten": 530.0,
+   "food_end": 650.111479579361,
+   "food_found": 467.157446808511,
+   "hungry_s": 1485.0,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 25.0627272727274,
+    "fallen": 0.445454545454545,
+    "gross": 0.296608111751436,
+    "n": 11.0,
+    "net": 0.296608111751436,
+    "won": 0.909090909090909
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 3.6,
+    "fatigue": 0.4,
+    "hp": 1.3
+   },
+   "rests": 5.3,
+   "satiety_end": 68.313492063492,
+   "satiety_min": 33.1468253968254,
+   "short_rests": 0.0,
+   "shrine_revives": 6.0,
+   "spent": {
+    "Doctor": 0.0807539682539682,
+    "Martial Artist": 0.757162698412699,
+    "Occultist": 0.615873015873016
+   },
+   "starving_s": 181.5,
+   "time_s": 3445.63,
+   "wanderer": {
+    "dur": 11.36,
+    "fallen": 0.0333333333333333,
+    "gross": 0.108208550004983,
+    "n": 3.0,
+    "net": 0.108208550004983,
+    "won": 1.0
+   },
+   "wipes": 1.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 13.7875,
+    "fallen": 0.1,
+    "gross": 0.130600196783415,
+    "n": 4.0,
+    "net": 0.100824979887685,
+    "won": 0.95
+   },
+   "fatigue_at_rest": 45.1847826086956,
+   "floor": 14,
+   "food_eaten": 446.936268036195,
+   "food_end": 666.50233920274,
+   "food_found": 463.327127659574,
+   "hungry_s": 858.0,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 23.7354545454546,
+    "fallen": 0.4,
+    "gross": 0.300280428118023,
+    "n": 11.0,
+    "net": 0.300280428118023,
+    "won": 0.863636363636364
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.5,
+    "fatigue": 0.6,
+    "hp": 1.5
+   },
+   "rests": 4.6,
+   "satiety_end": 69.4563492063492,
+   "satiety_min": 44.1878031070584,
+   "short_rests": 0.3,
+   "shrine_revives": 3.2,
+   "spent": {
+    "Doctor": 0.0734463276836158,
+    "Martial Artist": 0.735310734463277,
+    "Occultist": 0.62045197740113
+   },
+   "starving_s": 346.5,
+   "time_s": 3419.78,
+   "wanderer": {
+    "dur": 13.8466666666667,
+    "fallen": 0.333333333333333,
+    "gross": 0.129423413172036,
+    "n": 3.0,
+    "net": 0.129423413172036,
+    "won": 0.9
+   },
+   "wipes": 2.0
+  },
+  {
+   "boss": {
+    "dur": 102.999999999998,
+    "fallen": 1.0,
+    "gross": 0.845102314904407,
+    "n": 1.0,
+    "net": 0.795556658362872,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 11.86,
+    "fallen": 0.0666666666666667,
+    "gross": 0.108869764720002,
+    "n": 6.0,
+    "net": 0.0772022108103409,
+    "won": 0.966666666666667
+   },
+   "fatigue_at_rest": 36.4954212454212,
+   "floor": 15,
+   "food_eaten": 763.095848618244,
+   "food_end": 601.243731963806,
+   "food_found": 697.83724137931,
+   "hungry_s": 651.142857142857,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 22.5476470588236,
+    "fallen": 0.329411764705882,
+    "gross": 0.27877478415842,
+    "n": 17.0,
+    "net": 0.27877478415842,
+    "won": 0.9
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 4.0,
+    "fatigue": 0.7,
+    "hp": 3.1
+   },
+   "rests": 7.8,
+   "satiety_end": 79.6785714285714,
+   "satiety_min": 49.1746031746031,
+   "short_rests": 0.4,
+   "shrine_revives": 5.3,
+   "spent": {
+    "Doctor": 0.0783092324805339,
+    "Martial Artist": 0.751601779755284,
+    "Occultist": 0.629187986651835
+   },
+   "starving_s": 424.0,
+   "time_s": 5170.76857142857,
+   "wanderer": {
+    "dur": 13.174,
+    "fallen": 0.24,
+    "gross": 0.121153963085862,
+    "n": 5.0,
+    "net": 0.121153963085862,
+    "won": 0.98
+   },
+   "wipes": 3.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 11.28,
+    "fallen": 0.1,
+    "gross": 0.119006772373433,
+    "n": 4.0,
+    "net": 0.0534206293143221,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 47.5460317460317,
+   "floor": 16,
+   "food_eaten": 449.648226950355,
+   "food_end": 617.459334800686,
+   "food_found": 465.863829787234,
+   "hungry_s": 363.0,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 21.2318181818182,
+    "fallen": 0.336363636363636,
+    "gross": 0.268840172837917,
+    "n": 11.0,
+    "net": 0.268840172837917,
+    "won": 0.909090909090909
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 1.9,
+    "fatigue": 1.0,
+    "hp": 1.6
+   },
+   "rests": 4.5,
+   "satiety_end": 77.461391421817,
+   "satiety_min": 55.3621850726106,
+   "short_rests": 0.1,
+   "shrine_revives": 3.0,
+   "spent": {
+    "Doctor": 0.0606837606837607,
+    "Martial Artist": 0.701487179487179,
+    "Occultist": 0.586837606837607
+   },
+   "starving_s": 132.0,
+   "time_s": 3370.65,
+   "wanderer": {
+    "dur": 10.66,
+    "fallen": 0.133333333333333,
+    "gross": 0.0883323616618322,
+    "n": 3.0,
+    "net": 0.0883323616618322,
+    "won": 1.0
+   },
+   "wipes": 1.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 10.6125,
+    "fallen": 0.075,
+    "gross": 0.0960931004794082,
+    "n": 4.0,
+    "net": 0.0635366213675947,
+    "won": 0.975
+   },
+   "fatigue_at_rest": 43.53125,
+   "floor": 17,
+   "food_eaten": 466.952127659575,
+   "food_end": 619.584866715579,
+   "food_found": 469.077659574468,
+   "hungry_s": 313.5,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 22.9245454545455,
+    "fallen": 0.390909090909091,
+    "gross": 0.260469741237784,
+    "n": 11.0,
+    "net": 0.260469741237784,
+    "won": 0.918181818181818
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.9,
+    "fatigue": 0.3,
+    "hp": 1.6
+   },
+   "rests": 4.8,
+   "satiety_end": 80.1944444444445,
+   "satiety_min": 53.711391421817,
+   "short_rests": 0.4,
+   "shrine_revives": 4.2,
+   "spent": {
+    "Doctor": 0.0611111111111111,
+    "Martial Artist": 0.722238562091503,
+    "Occultist": 0.571356209150327
+   },
+   "starving_s": 0.0,
+   "time_s": 3395.8,
+   "wanderer": {
+    "dur": 11.7266666666667,
+    "fallen": 0.133333333333333,
+    "gross": 0.107772104990062,
+    "n": 3.0,
+    "net": 0.107772104990062,
+    "won": 1.0
+   },
+   "wipes": 1.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 6.26750000000001,
+    "fallen": 0.05,
+    "gross": 0.0482544957920431,
+    "n": 4.0,
+    "net": -0.0249053130496131,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 42.7065217391304,
+   "floor": 18,
+   "food_eaten": 460.0,
+   "food_end": 627.409334800686,
+   "food_found": 467.824468085106,
+   "hungry_s": 165.0,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 22.0654545454546,
+    "fallen": 0.409090909090909,
+    "gross": 0.243233419765878,
+    "n": 11.0,
+    "net": 0.243233419765878,
+    "won": 0.945454545454545
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.7,
+    "fatigue": 0.5,
+    "hp": 1.4
+   },
+   "rests": 4.6,
+   "satiety_end": 82.5793650793651,
+   "satiety_min": 58.3928571428572,
+   "short_rests": 0.0,
+   "shrine_revives": 4.1,
+   "spent": {
+    "Doctor": 0.0530516431924883,
+    "Martial Artist": 0.673380281690141,
+    "Occultist": 0.506729264475743
+   },
+   "starving_s": 0.0,
+   "time_s": 3361.14,
+   "wanderer": {
+    "dur": 10.45,
+    "fallen": 0.0666666666666667,
+    "gross": 0.0750331012025485,
+    "n": 3.0,
+    "net": 0.0750331012025485,
+    "won": 1.0
+   },
+   "wipes": 0.6
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 4.99,
+    "fallen": 0.0,
+    "gross": 0.0236693030982964,
+    "n": 4.0,
+    "net": -0.00883923556705011,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 41.125,
+   "floor": 19,
+   "food_eaten": 480.0,
+   "food_end": 617.982739056006,
+   "food_found": 470.573404255319,
+   "hungry_s": 280.5,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 21.6081818181819,
+    "fallen": 0.354545454545455,
+    "gross": 0.247103449731854,
+    "n": 11.0,
+    "net": 0.247103449731854,
+    "won": 0.954545454545455
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.8,
+    "fatigue": 0.3,
+    "hp": 1.7
+   },
+   "rests": 4.8,
+   "satiety_end": 84.6626984126985,
+   "satiety_min": 58.8293650793651,
+   "short_rests": 0.0,
+   "shrine_revives": 4.9,
+   "spent": {
+    "Doctor": 0.0493993993993994,
+    "Martial Artist": 0.623408408408408,
+    "Occultist": 0.509429429429429
+   },
+   "starving_s": 0.0,
+   "time_s": 3356.38,
+   "wanderer": {
+    "dur": 10.91,
+    "fallen": 0.1,
+    "gross": 0.0883049377047997,
+    "n": 3.0,
+    "net": 0.0883049377047997,
+    "won": 1.0
+   },
+   "wipes": 0.5
+  },
+  {
+   "boss": {
+    "dur": 168.179999999995,
+    "fallen": 1.0,
+    "gross": 1.07649466798061,
+    "n": 1.0,
+    "net": 0.987092481173649,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 5.65166666666667,
+    "fallen": 0.0666666666666667,
+    "gross": 0.0353797082265687,
+    "n": 6.0,
+    "net": 0.0138330652173434,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 39.1587301587302,
+   "floor": 20,
+   "food_eaten": 720.0,
+   "food_end": 603.514980435315,
+   "food_found": 705.53224137931,
+   "hungry_s": 60.5714285714286,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 21.0270588235295,
+    "fallen": 0.358823529411765,
+    "gross": 0.230648072327632,
+    "n": 17.0,
+    "net": 0.230648072327632,
+    "won": 0.947058823529412
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 4.2,
+    "fatigue": 0.4,
+    "hp": 2.6
+   },
+   "rests": 7.2,
+   "satiety_end": 86.1428571428572,
+   "satiety_min": 60.0476190476191,
+   "short_rests": 0.0,
+   "shrine_revives": 5.8,
+   "spent": {
+    "Doctor": 0.0612628750559785,
+    "Martial Artist": 0.658710255261979,
+    "Occultist": 0.553909538737125
+   },
+   "starving_s": 0.0,
+   "time_s": 5143.25857142857,
+   "wanderer": {
+    "dur": 9.656,
+    "fallen": 0.04,
+    "gross": 0.0735113540404204,
+    "n": 5.0,
+    "net": 0.0735113540404204,
+    "won": 1.0
+   },
+   "wipes": 1.9
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 6.49250000000001,
+    "fallen": 0.075,
+    "gross": 0.0471977224731738,
+    "n": 4.0,
+    "net": -0.00335080441554799,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 52.4304029304029,
+   "floor": 21,
+   "food_eaten": 390.0,
+   "food_end": 685.94795915872,
+   "food_found": 472.432978723404,
+   "hungry_s": 198.0,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 19.2254545454546,
+    "fallen": 0.236363636363636,
+    "gross": 0.189524683410479,
+    "n": 11.0,
+    "net": 0.189524683410479,
+    "won": 0.981818181818182
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 1.8,
+    "fatigue": 0.7,
+    "hp": 1.4
+   },
+   "rests": 3.9,
+   "satiety_end": 76.904761904762,
+   "satiety_min": 57.9801587301588,
+   "short_rests": 0.0,
+   "shrine_revives": 2.9,
+   "spent": {
+    "Doctor": 0.0429166666666667,
+    "Martial Artist": 0.611680555555556,
+    "Occultist": 0.540555555555556
+   },
+   "starving_s": 0.0,
+   "time_s": 3313.17,
+   "wanderer": {
+    "dur": 9.24,
+    "fallen": 0.0666666666666667,
+    "gross": 0.0719908355570792,
+    "n": 3.0,
+    "net": 0.0719908355570792,
+    "won": 1.0
+   },
+   "wipes": 0.2
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 5.36750000000001,
+    "fallen": 0.05,
+    "gross": 0.0339631127138625,
+    "n": 4.0,
+    "net": -0.00305261948374278,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 44.9565217391304,
+   "floor": 22,
+   "food_eaten": 460.0,
+   "food_end": 697.319767669358,
+   "food_found": 471.371808510638,
+   "hungry_s": 313.5,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 19.1972727272728,
+    "fallen": 0.281818181818182,
+    "gross": 0.184847040256755,
+    "n": 11.0,
+    "net": 0.184847040256755,
+    "won": 0.990909090909091
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.3,
+    "fatigue": 0.4,
+    "hp": 1.9
+   },
+   "rests": 4.6,
+   "satiety_end": 81.8888888888889,
+   "satiety_min": 56.0714285714286,
+   "short_rests": 0.0,
+   "shrine_revives": 3.7,
+   "spent": {
+    "Doctor": 0.0397590361445783,
+    "Martial Artist": 0.608862115127175,
+    "Occultist": 0.53091030789826
+   },
+   "starving_s": 33.0,
+   "time_s": 3321.52,
+   "wanderer": {
+    "dur": 8.96,
+    "fallen": 0.1,
+    "gross": 0.0673640104920961,
+    "n": 3.0,
+    "net": 0.0673640104920961,
+    "won": 1.0
+   },
+   "wipes": 0.1
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 7.35500000000002,
+    "fallen": 0.075,
+    "gross": 0.0565316414140857,
+    "n": 4.0,
+    "net": 0.0185025721411401,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 44.5125,
+   "floor": 23,
+   "food_eaten": 400.0,
+   "food_end": 771.824554903401,
+   "food_found": 474.504787234042,
+   "hungry_s": 412.5,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 15.7863636363636,
+    "fallen": 0.172727272727273,
+    "gross": 0.147295482471473,
+    "n": 11.0,
+    "net": 0.147295482471473,
+    "won": 0.990909090909091
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.0,
+    "fatigue": 0.1,
+    "hp": 1.9
+   },
+   "rests": 4.0,
+   "satiety_end": 71.5555555555556,
+   "satiety_min": 53.7222222222223,
+   "short_rests": 0.0,
+   "shrine_revives": 3.0,
+   "spent": {
+    "Doctor": 0.0350129198966408,
+    "Martial Artist": 0.59608527131783,
+    "Occultist": 0.516731266149871
+   },
+   "starving_s": 66.0,
+   "time_s": 3285.73,
+   "wanderer": {
+    "dur": 10.8866666666667,
+    "fallen": 0.133333333333333,
+    "gross": 0.0764031118062307,
+    "n": 3.0,
+    "net": 0.0764031118062307,
+    "won": 1.0
+   },
+   "wipes": 0.1
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 7.50500000000002,
+    "fallen": 0.1,
+    "gross": 0.0587733180773581,
+    "n": 4.0,
+    "net": 0.0383834133897041,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 44.0869565217391,
+   "floor": 24,
+   "food_eaten": 460.0,
+   "food_end": 784.510193201274,
+   "food_found": 472.685638297872,
+   "hungry_s": 577.5,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 18.5809090909091,
+    "fallen": 0.236363636363636,
+    "gross": 0.174794089695627,
+    "n": 11.0,
+    "net": 0.174794089695627,
+    "won": 0.981818181818182
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.6,
+    "fatigue": 0.1,
+    "hp": 1.9
+   },
+   "rests": 4.6,
+   "satiety_end": 72.388888888889,
+   "satiety_min": 52.4722222222223,
+   "short_rests": 0.0,
+   "shrine_revives": 4.1,
+   "spent": {
+    "Doctor": 0.0374531835205993,
+    "Martial Artist": 0.585405742821473,
+    "Occultist": 0.500873907615481
+   },
+   "starving_s": 181.5,
+   "time_s": 3326.01,
+   "wanderer": {
+    "dur": 9.86666666666667,
+    "fallen": 0.2,
+    "gross": 0.0668905995554625,
+    "n": 3.0,
+    "net": 0.0668905995554625,
+    "won": 1.0
+   },
+   "wipes": 0.2
+  },
+  {
+   "boss": {
+    "dur": 189.999999999993,
+    "fallen": 1.0,
+    "gross": 1.00683769786664,
+    "n": 1.0,
+    "net": 0.906666604693805,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 6.14166666666668,
+    "fallen": 0.1,
+    "gross": 0.0643121570444034,
+    "n": 6.0,
+    "net": 0.0267519093303447,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 35.7755102040816,
+   "floor": 25,
+   "food_eaten": 770.0,
+   "food_end": 723.383813890928,
+   "food_found": 708.873620689655,
+   "hungry_s": 620.857142857143,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 16.8429411764706,
+    "fallen": 0.3,
+    "gross": 0.17678833985223,
+    "n": 17.0,
+    "net": 0.17678833985223,
+    "won": 0.982352941176471
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 4.3,
+    "fatigue": 0.3,
+    "hp": 3.1
+   },
+   "rests": 7.7,
+   "satiety_end": 80.5714285714286,
+   "satiety_min": 55.9325396825398,
+   "short_rests": 0.0,
+   "shrine_revives": 5.9,
+   "spent": {
+    "Doctor": 0.047976011994003,
+    "Martial Artist": 0.628125937031484,
+    "Occultist": 0.532736131934033
+   },
+   "starving_s": 318.0,
+   "time_s": 5103.04857142857,
+   "wanderer": {
+    "dur": 8.888,
+    "fallen": 0.12,
+    "gross": 0.0698381408618913,
+    "n": 5.0,
+    "net": 0.0698381408618913,
+    "won": 1.0
+   },
+   "wipes": 1.3
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 6.55750000000001,
+    "fallen": 0.05,
+    "gross": 0.0518970123158429,
+    "n": 4.0,
+    "net": 0.01870308534835,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 52.8048780487805,
+   "floor": 26,
+   "food_eaten": 410.0,
+   "food_end": 787.272111763269,
+   "food_found": 473.88829787234,
+   "hungry_s": 198.0,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 13.6954545454546,
+    "fallen": 0.236363636363636,
+    "gross": 0.153895073780343,
+    "n": 11.0,
+    "net": 0.0940237560253001,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.6,
+    "fatigue": 0.5,
+    "hp": 1.0
+   },
+   "rests": 4.1,
+   "satiety_end": 77.123015873016,
+   "satiety_min": 56.8412698412699,
+   "short_rests": 0.0,
+   "shrine_revives": 3.1,
+   "spent": {
+    "Doctor": 0.11953216374269,
+    "Martial Artist": 0.566374269005848,
+    "Occultist": 0.499052631578947
+   },
+   "starving_s": 0.0,
+   "time_s": 3248.49,
+   "wanderer": {
+    "dur": 6.53666666666666,
+    "fallen": 0.1,
+    "gross": 0.0504060396497087,
+    "n": 3.0,
+    "net": 0.0202886270474433,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 6.2075,
+    "fallen": 0.15,
+    "gross": 0.0591731703312691,
+    "n": 4.0,
+    "net": 0.0190875258883875,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 48.9878048780488,
+   "floor": 27,
+   "food_eaten": 410.0,
+   "food_end": 851.251367082417,
+   "food_found": 473.979255319149,
+   "hungry_s": 148.5,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 13.2390909090909,
+    "fallen": 0.236363636363636,
+    "gross": 0.1559251394269,
+    "n": 11.0,
+    "net": 0.0927393309015484,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.8,
+    "fatigue": 0.3,
+    "hp": 1.0
+   },
+   "rests": 4.1,
+   "satiety_end": 76.623015873016,
+   "satiety_min": 52.5396825396826,
+   "short_rests": 0.0,
+   "shrine_revives": 3.2,
+   "spent": {
+    "Doctor": 0.11530612244898,
+    "Martial Artist": 0.572959183673469,
+    "Occultist": 0.47030612244898
+   },
+   "starving_s": 0.0,
+   "time_s": 3247.24,
+   "wanderer": {
+    "dur": 8.26,
+    "fallen": 0.1,
+    "gross": 0.0755524083264424,
+    "n": 3.0,
+    "net": 0.0283388259308504,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 3.85,
+    "fallen": 0.0,
+    "gross": 0.0245253163259095,
+    "n": 4.0,
+    "net": -0.00713912035212844,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 45.6625,
+   "floor": 28,
+   "food_eaten": 400.0,
+   "food_end": 925.554026656885,
+   "food_found": 474.302659574468,
+   "hungry_s": 478.5,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 12.7918181818182,
+    "fallen": 0.236363636363636,
+    "gross": 0.151103618119004,
+    "n": 11.0,
+    "net": 0.0924290398052552,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.4,
+    "fatigue": 0.3,
+    "hp": 1.3
+   },
+   "rests": 4.0,
+   "satiety_end": 73.4126984126985,
+   "satiety_min": 47.7063492063493,
+   "short_rests": 0.0,
+   "shrine_revives": 2.6,
+   "spent": {
+    "Doctor": 0.101210121012101,
+    "Martial Artist": 0.518822882288229,
+    "Occultist": 0.445500550055006
+   },
+   "starving_s": 0.0,
+   "time_s": 3226.21,
+   "wanderer": {
+    "dur": 6.69999999999999,
+    "fallen": 0.0333333333333333,
+    "gross": 0.053860389183883,
+    "n": 3.0,
+    "net": 0.0207588227838523,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 0.0,
+    "fallen": 0.0,
+    "gross": 0.0,
+    "n": 0.0,
+    "net": 0.0,
+    "won": 0.0
+   },
+   "elite": {
+    "dur": 4.22,
+    "fallen": 0.05,
+    "gross": 0.0514670772008094,
+    "n": 4.0,
+    "net": 0.011043028130218,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 43.9545454545455,
+   "floor": 29,
+   "food_eaten": 440.0,
+   "food_end": 958.896579848374,
+   "food_found": 473.342553191489,
+   "hungry_s": 280.5,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 14.1663636363636,
+    "fallen": 0.263636363636364,
+    "gross": 0.151839794336721,
+    "n": 11.0,
+    "net": 0.0897505991457325,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 2.9,
+    "fatigue": 0.4,
+    "hp": 1.1
+   },
+   "rests": 4.4,
+   "satiety_end": 75.3690476190477,
+   "satiety_min": 50.2460317460318,
+   "short_rests": 0.0,
+   "shrine_revives": 3.4,
+   "spent": {
+    "Doctor": 0.108547008547009,
+    "Martial Artist": 0.530544871794872,
+    "Occultist": 0.463974358974359
+   },
+   "starving_s": 0.0,
+   "time_s": 3252.91,
+   "wanderer": {
+    "dur": 7.39999999999999,
+    "fallen": 0.1,
+    "gross": 0.0620164682995038,
+    "n": 3.0,
+    "net": 0.0352049014812358,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  },
+  {
+   "boss": {
+    "dur": 275.019999999998,
+    "fallen": 1.0,
+    "gross": 1.37359246053302,
+    "n": 1.0,
+    "net": 0.511410409518437,
+    "won": 1.0
+   },
+   "elite": {
+    "dur": 4.22833333333334,
+    "fallen": 0.0833333333333333,
+    "gross": 0.044010597422832,
+    "n": 6.0,
+    "net": 0.0135735038372131,
+    "won": 1.0
+   },
+   "fatigue_at_rest": 45.5092165898618,
+   "floor": 30,
+   "food_eaten": 620.0,
+   "food_end": 1049.93226950355,
+   "food_found": 711.035689655172,
+   "hungry_s": 787.428571428572,
+   "potions_used": 0.0,
+   "regular": {
+    "dur": 12.0488235294118,
+    "fallen": 0.2,
+    "gross": 0.12826908067574,
+    "n": 17.0,
+    "net": 0.0776471983126348,
+    "won": 1.0
+   },
+   "rest_blocked": 0.0,
+   "rest_reasons": {
+    "down": 3.6,
+    "fatigue": 0.6,
+    "hp": 2.0
+   },
+   "rests": 6.2,
+   "satiety_end": 71.7857142857143,
+   "satiety_min": 50.6507936507937,
+   "short_rests": 0.0,
+   "shrine_revives": 4.0,
+   "spent": {
+    "Doctor": 0.176345472123751,
+    "Martial Artist": 0.552194650338382,
+    "Occultist": 0.503486948114728
+   },
+   "starving_s": 75.7142857142857,
+   "time_s": 5051.35857142857,
+   "wanderer": {
+    "dur": 6.14199999999999,
+    "fallen": 0.06,
+    "gross": 0.0443101289276755,
+    "n": 5.0,
+    "net": 0.0202450410999773,
+    "won": 1.0
+   },
+   "wipes": 0.0
+  }
+ ]
+}

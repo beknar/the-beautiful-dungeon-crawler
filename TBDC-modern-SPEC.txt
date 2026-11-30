@@ -1,0 +1,598 @@
+
+Working Title: The Beautiful Dungeon Crawler: That Time We Escaped from Tyrant Island and Got Really Powerful
+
+One-line pitch: A party of five wake up with basic equipment in a dungeon and have to fight their way out.  When they get out, they find a world that moved on without them.  This is a modern day take on the dark fantasy dungeon crawler, so there would be modern equipment and classes and capabilities.
+
+The repo: https://github.com/beknar/the-beautiful-dungeon-crawler
+physical location: E:\code\the-beautiful-dungeon-crawler
+
+Genre: First-person dungeon crawler (RPG)
+
+Platform(s): PC / Web / mobile - Android
+
+Engine: Godot 4.7 (GDScript), with the godot-ai MCP server (https://github.com/hi-godot/godot-ai)
+
+Target audience: old-school PC gamers, casual mobile & web gamers, ages 13+
+
+Session length: 1 hour per floor, about 90 minutes for boss floors
+
+Total playtime: 24 hours
+
+Rating target: ESRB / PEGI rating
+
+Monetization: Free, small charge for DLCs
+
+
+Design Pillars
+
+1. Exploration - finding interesting rooms, items, quests, stories
+2. Manage the Party - their advancement, their items, treasure
+3. Start Weak, Become Powerful
+
+Core Loop and Exploration
+
+1. Explore: find weapons, armor, crafting, usable items, XP, the exit
+2. Fight: encounters happen enough to give the player trouble if he's not careful with resource management, death can easily happen
+3. Loot: enough loot should drop to give the players a small bump in power that's beyond any level advancement
+4. Solve: puzzle to get an optional treasure, floor puzzle, find a key
+5. Rest: camp at safe rooms which consumes food or supplies (a 20-satiety meal per character); resting restores 60% + 5% per CON modifier of max HP, resets fatigue, fully restores Mana, Faith and Ki (outside combat they only trickle back) and is the only way, besides food, potions and healing, to restore HP
+6. Descend: most stairs just need to be found, every 5th stairs are behind a boss 
+
+
+Rules			Value
+Movement		Grid-based, one tile per step
+Turning			90 degrees left/right
+Strafing		Yes
+Time model		Real-Time with pause
+Step Duration		.25s animation
+Tile size		5 feet
+View distance		5 tiles
+Light sources		torches, spells, items
+Wandering monsters	static number of monsters per level, separate from monsters guarding a room
+Hunger / fatigue	Yes / Yes, player should find enough food to keep slightly above starvation (95% of what the party burns), but can use crafting to get more
+Satiety			0-100 per character, start at 60, drains 100 per hour of unpaused time; food restores 10 satiety per point of weight
+Hunger states		Hungry below 50: -25% regen; Starving below 25: also -15% damage dealt, rests restore half the HP; Famished at 0: lose 1% max HP every 10 s, cannot rest until the party eats
+Fatigue			+3 per minute of unpaused time, plus per fight: regular 2, wandering monster 1, elite 5, boss 15; resting resets it to 0
+Fatigue states		Tired at 50: +10% cooldowns; Exhausted at 75: +25% cooldowns, -2 to hit; Collapsing at 100: +50% cooldowns, -2 to hit, no special or ultimate moves
+Resting			safe rooms only, about one per 2 fights' worth of map; each character eats a 20-satiety meal, and without enough food the rest is short (half the HP, fatigue only down to 25)
+Loot per floor		food worth 95 satiety per character per hour (40% monster drops, 40% placed, 20% grass); 1 healing potion per character; 1 mana potion per Mana, Faith or Ki user; 6 equipment pieces, rarer on later floors
+
+Party and Characters
+The Party has 5 members shown left to right in the party bar.  The party bar has two rows, the front row can melee, the back row need to reach the target, use spells or ranged weapons.  The rows are relative to the party's facing: when the party turns, its rows turn with it.
+
+Rule			Value
+Party size		5
+Character Creation	Pre-generated
+Recruitment/Swapping	Start with one character, find the others on floors 1-4 (one per floor), cannot swap with new characters found after 5 are found.  When a new character is found, choose the looks of the character and class, then fire off the cinematic for that character.
+Level cap		30
+XP curve		100 x level^2
+Death			Unconscious, revive at shrine for X gold or revive with scrolls / spells
+	
+Class		Role		Resource Bar	HP per level	Key Stat	Signature Ability
+Soldier		Tank		Stamina		10		STR		Strike
+Doctor		Healer		Faith		9		WIS		Cure
+Assassin	DPS		Stamina		8		DEX		Backstab
+Occultist	Caster		Mana		7		INT		Mana strike
+Martial Artist	DPS		Ki		8		WIS		Ki-strike
+
+Class		Armor			Weapons					Shields
+Soldier		All			All					Any
+Assassin	Light, medium		All					Wood only
+Occultist	None			Daggers only				None
+Martial Artist	Light			Unarmed (hand-wraps, knuckles), short blades	None
+Doctor		All			Daggers, short swords			Any
+
+Class abilities, special moves, spells, tome spells, boss rewards and ultimate moves, with their costs, cooldowns and effects (for example Cure: 10 Faith, 6 s cooldown), are listed in class-abilities.md.  Base balance numbers (cooldowns, hit and damage, HP, monster stats, fight targets) are in balance.md.
+
+
+Attributes
+Attribute	Range		Affects
+Strength	1-30		Melee damage, carry weight, number of special moves, ultimate move
+Dexterity	1-30		Hit chance, trap detection, trap dodge, area effect dodge
+Constitution	1-30		HP, poison resistance, hp regained during a rest, stamina bar recovery
+Intelligence	1-30		Mana recovery, Occultist spell power, speed to learn a spell, speed to learn a special move, speed to learn ultimate moves	
+Wisdom		1-30		Doctor spell power, perception, Faith bar recovery, Ki resource bar recovery, spell resistance
+Charisma	1-30		Store prices, encounter reaction (fight, flight, bargain, parlay), ultimate move cooldown speed
+
+Combat
+Combat happens in the same first person view.  Monsters face the party from the tile ahead, but they can also attack the party from the side and back.  The party has to turn or strafe to face the monsters.  There is a possibility that a party can get attacked all four sides.  The party cannot be attacked from the corners.  Attacks from the front hit the front row, attacks from the sides can hit both the front and back rows, and attacks from the back hit the back row.  If the targeted row is empty or all of its members are down, the hit goes to the other row.
+
+Rule			Value
+Trigger			Monster sees party, Boss monster scripted, negotiation/parlay goes wrong, bump into monster/attack monster
+Turn Order		Real-time cooldowns
+Actions Per Turn	1 action + 1 move (for entire party)
+Action List		Attack, Cast, Use Item, Defend, Swap Row, Flee, Special Move, Ultimate Move
+Hit Formula		d20 + attack bonus + other status effects > target armor class
+Damage formula		(weapon die + STR modifier if melee weapon, weapon die + DEX modifier if ranged, + rarity bonus) x (1 + 2% per level above 1); when dual wielding, the off-hand hit adds no STR/DEX modifier
+Critical Hits		chance is 5% + status modifiers
+Flee Rule		chance is 5% + opposing charisma modifier + status effects
+Enemy Groups		10 maximum enemies per fight, ranked at +1 the party's level at maximum
+Resource regen		Mana, Faith and Ki: in combat 2 + 0.2 x key stat modifier per second; out of combat 0.2% of the pool per second; resting refills fully.  HP does not regenerate on its own
+Mana potions		restore Mana, Faith or Ki, whichever the drinker uses (not Stamina, which always regenerates)
+Boss attacks		apply Wounded (healing received -50%)
+
+
+Status Effects
+Effect		What it Does				Duration	Cure
+Poisoned	lose X HP per turn			X turns		antidote, rest
+Blessed		+X to hit				X turns		n/a
+Hidden		+X to hit, critical damage		1 turns		n/a
+Guarding	takes hits aimed at the back row	1 turns		n/a
+Focused		regains mana at increased rate		1 turns		n/a
+Shielded	-X damage				X turns		n/a
+Slowed		2x cooldown				X turns		wait
+Hasted		.5x cooldown				X turns		n/a
+Grappled	cannot move				X turns		win grapple check
+Prone		2x as long to move			1 turns		wait
+Stun		no action, can move			X turns		wait
+Blinded		X% of its attacks miss			X seconds	wait, antidote, cleanse
+Burning		lose X HP every 0.5 s			X seconds	water, frost, antidote, cleanse, wait
+Bleeding	lose X HP every 0.5 s per stack (3 max)	X seconds	any heal (1 stack), antidote, cleanse, rest
+Cursed		+X% damage taken, -15% damage dealt	X seconds	cleanse, antidote, consecrated shrine, wait
+Knocked Back	pushed N tiles away, stunned while moving	until it stops	n/a
+Pulled		pulled next to the source, stunned while moving	until it stops	n/a
+Wounded		healing received -X%			6 seconds	cannot be cleansed, wait
+Warded		absorbs the next N hits completely	X seconds	n/a
+Barrier		absorbs up to X damage			X seconds	n/a
+Reflecting	X% chance to turn a hit back on the attacker	X seconds	n/a
+Invulnerable	takes no damage, no new negative statuses	X seconds	n/a
+
+Dungeon and World
+
+The game has 30 floors, each procedurally generated.  Boss floors (every 5th floor) are 100x100 tiles; all other floors are 60x60 tiles.  Setting: sewers beneath a modern city, but every boss fight, the aesthetics change.  First 5 levels: sewers.  Second 5 levels: hidden laboratory.  Third 5 levels: sinister datacenter.  Fourth 5 levels: modern office floors + cave w/elevator.  Fifth 5 levels: prison.  Sixth 5 levels: cyberspace.
+
+Rule				Value
+Number of floors		30
+Grid size per floor		60x60
+Grid size boss level		100x100
+Boss floor length		about 90 minutes, with 1.5x the fights and food of a regular floor
+Layout				Procedurally Generated
+Town or hub			Yes: offers to buy and sell the party equipment and supplies
+Backtracking			Free
+Map reveal			auto-map as explored
+
+Floor List
+
+Floor	Name			Theme		Boss or goal		Key mechanism
+1	Sewer Level 1		city sewers	Find stairs down	Guarded by monsters
+2	Sewer Level 2		city sewers	Find stairs down	Guarded by monsters
+3	Sewer Level 3		city sewers	Find stairs down	Guarded by monsters
+4	Sewer Level 4		city sewers	Find stairs down	Guarded by monsters
+5	Sewer Boss Level	city sewers	Fight the Boss		Guarded by Boss
+6	Lab Level 1		chemistry lab	Find stairs down	Find pieces of a chemical formula
+7	Lab Level 2		chemistry lab	Find stairs down	Find a key
+8	Lab Level 3		chemistry lab	Find stairs down	Guarded by monsters
+9	Lab Level 4		chemistry lab	Find stairs down	Guarded by monsters
+10	Lab Boss Level		chemistry lab	Fight the Boss		Guarded by Boss
+11	Datacenter 1		datacenter	Find stairs down	Find the data floppies
+12	Datacenter 2		datacenter	Find stairs down	Find the data floppies
+13	Datacenter 3		datacenter	Find stairs down	Guarded by monsters
+14	Datacenter 4		datacenter	Find stairs down	Find the encryption key and decrypt floppies
+15	Datacenter Boss Level	datacenter	Fight the Boss		Guarded by Boss
+16	Office 1		modern office	Find stairs down	Find the TPS reports	
+17	Office 2		modern office	Find stairs down	Find the TPS report cover
+18	Office 3		modern office	Find stairs down	Find the FAX machine
+19	Office 4		modern office	Find stairs down	Guarded by monsters, FAX the reports
+20	Office Boss Level	modern office	Fight the Boss		Guarded by Boss
+21	Prison 1		modern prison	Find stairs down	Find keycard
+22	Prison 2		modern prison	Find stairs down	Find prison menu
+23	Prison 3		modern prison	Find stairs down	Find hidden escape tunnel
+24	Prison 4		modern prison	Find stairs down	Guarded by monsters, collapse escape tunnel
+25	Prison Boss Level	modern prison	Fight the Boss		Guarded by Boss
+26	Cyberspace 1		cyberspace	Find exit to meatspace	Find Black ICE virus, defeat the encryption on the door
+27	Cyberspace 2		cyberspace	Find exit to meatspace	Find virtual cyberdeck, directs you to find Mr Johnson
+28	Cyberspace 3		cyberspace	Find exit to meatspace	Find Mr Johnson, who tells you where the Fixer is
+29	Cyberspace 4		cyberspace	Find exit to meatspace	Talk to the Fixer, who is a prisoner
+30	Cyberspace Boss Level	cyberspace	Fight the Boss		Guarded by Boss
+
+
+Tile Types
+
+Tile		Blocks Movement		Blocks sight	Interaction
+Floor		No			No		-
+Wall		yes			Yes		Secret Doors, Proximity traps
+Door		Until opened		Until opened	Open, lock, bar, bash, set off trap
+Stairs		No			No		Change Floor
+Elevator	No			No		Change Floor
+Trap		No			No		Detect with skill, disarm, set off
+Water		No			No		Slows, hides items
+Lava		No			No		-X HP per turn
+Teleport	No			No		transports player elsewhere
+Fog		No			Partial		Obscures sight, could hide monsters, must search tile to find object there
+Grass		No			No		Passing through could reveal crafting items, food
+
+
+Items, Inventory, and Economy
+
+The party shares 60 slots with a weight limit of 240.  Each character can also carry up to 25 items of their own, and has 8 equipment slots.
+
+Rule			Value
+Shared slots		60
+Weight limit		240
+Over-encumbered		no running
+Stack size		30 for potions/food/ammunition, 60 for crafting items of the same type
+Equipment slots		Head, Body, Main hand, Off Hand, Ring x2, amulet, cloak
+Item rarity tiers	Common, uncommon, rare, very rare, legendary
+Currency		gold: found and via selling items
+Shops			Shops found the level after a boss fight
+
+Item List
+
+Found Items
+Item				Type			Weight	Value	Cooldown	Effect		Level Found
+Dagger				Weapon / Short Blade	1	1	-8		1 damage	1-29
+Leaf-blade knife		Weapon / Short Blade	2	2	-7		2 damage	6-29
+Obsidian Knife			Weapon / Short Blade	3	3	-6		3 damage	11-29
+Bone Blade			Weapon / Short Blade	4	4	-5		4 damage	16-29
+Survival Knife			Weapon / Short Blade	5	5	-4		5 damage	21-29
+Kukri				Weapon / Short Blade	6	6	-3		6 damage	26-29
+Sniper's Knife			Weapon / Short Blade	7	7	-2		7 damage	27-29
+Wrist Blade			Weapon / Short Blade	8	8	-1		8 damage	28-29
+Viking Short sword		Weapon / Short sword	9	9	0		9 damage	1-29
+Sherwood Sword			Weapon / Short sword	10	10	0		10 damage	8-29
+Orc Cleaver			Weapon / Short sword	11	11	0		11 damage	16-29
+Toothed Bone Sword		Weapon / Short sword	12	12	0		12 damage	24-29
+Arming Sword			Weapon / 1h Sword	13	13	0		13 damage	6-29
+Longsword			Weapon / 1h Sword	14	14	0		14 damage	11-29
+Viking Sword			Weapon / 1h Sword	15	15	0		15 damage	16-29
+Veteran's Sword			Weapon / 1h Sword	16	16	0		16 damage	21-29
+Templar Sword			Weapon / 1h Sword	17	17	0		17 damage	26-29
+Eastern Sabre			Weapon / Eastern Sword	18	18	+1		18 damage	16-29
+Katana				Weapon / Eastern Sword	19	19	+1		19 damage	21-29
+Wakizashi			Weapon / Eastern Sword	20	20	+1		20 damage	26-29
+Plate Knight's Sword		Weapon / 2h Sword	21	21	+2		21 damage	14-29
+Paladin's Sword			Weapon / 2h Sword	22	22	+3		22 damage	16-29
+Dark Knight's Sword		Weapon / 2h Sword	23	23	+3		23 damage	21-29
+Ursag's Horn Blade		Weapon / 2h Sword	24	24	+3		24 damage	26-29
+Shortbow			Weapon / ranged		9	9	0		9 damage	1-29
+Longbow				Weapon / ranged		10	10	0		10 damage	11-29
+Viking Bow			Weapon / ranged		11	11	0		11 damage	16-29
+Crossbow			Weapon / ranged		12	12	0		12 damage	21-29
+Dwarf Crossbow			Weapon / ranged		13	13	0		13 damage	26-29
+
+Item				Type			Weight	Value	Cooldown	Effect		Level Found
+Orc Warrior's Armor		Light Armor		10	10	-11		-10% dmg taken	1-29	 
+Orc Veteran's Armor		Light Armor		11	11	-10		-13% dmg taken	3-29
+Orc Skirmisher's Armor		Light Armor		12	12	-9		-16% dmg taken	4-29
+Orc Bruiser's Armor		Light Armor		13	13	-8		-19% dmg taken	6-29
+Orc Raider's Armor		Light Armor		14	14	-7		-22% dmg taken	11-29
+Gnu'rs Armor			Light Armor		15	15	-6		-24% dmg taken	16-29
+Dardan's Armor			Light Armor		16	16	-5		-27% dmg taken	21-29
+Costalmne's Armor		Light Armor		17	17	-4		-30% dmg taken	26-29
+Orme's Armor			Light Armor		10	12	-11		-33% dmg taken	4-29
+Tiefling's Armor		Light Armor		11	13	-10		-36% dmg taken	6-29		
+Desert Hero's Armor		Light Armor		12	14	-9		-39% dmg taken	8-29
+Templar's Armor			Medium Armor		18	18	-3		-42% dmg taken	1-29
+Eastern Knight's Armor		Medium Armor		19	19	-2		-45% dmg taken	4-29
+Demonic Armor			Medium Armor		20	20	-1		-48% dmg taken	6-29
+Bedvar's Armor			Medium Armor		21	21	0		-51% dmg taken	11-29
+Split Armor			Medium Armor		22	22	0		-54% dmg taken	16-29
+Executioner's Armor		Medium Armor		23	23	0		-57% dmg taken	21-29
+Crocodile Warrior's Armor	Medium Armor		24	24	0		-60% dmg taken	26-29
+Bear Warrior's Armor		Heavy Armor		25	25	+1		-63% dmg taken	16-29
+Elephant Warrior's Armor	Heavy Armor		26	26	+2		-66% dmg taken	18-29
+Plate Armor			Heavy Armor		27	27	+3		-69% dmg taken	21-29
+Paladin's Armor			Heavy Armor		28	28	+4		-72% dmg taken	23-29
+Dark Knight's Armor		Heavy Armor		29	29	+5		-75% dmg taken	26-29
+Broddi's Dwarf Armor		Heavy Armor		30	30	+6		-78% dmg taken	27-29
+Epic Plate			Heavy Armor		31	31	+7		-81% dmg taken	28-29
+
+Item				Type	Weight	Value	Cooldown	Effect				Level Found
+Viking Round Shield		Wood	1	1	0		Using Defense blocks 4% dmg	1
+Heraldic Shield			Wood	2	2	0		Using Defense blocks 6% dmg	3	
+Dock Shield			Wood	3	3	0		Using Defense blocks 8% dmg	5
+Iron-Bound Viking Shield	Wood	4	4	0		Using Defense blocks 10% dmg	7
+Beast Shield			Metal	5	5	0		Using Defense blocks 12% dmg	9
+Eastern Shield			Metal	6	6	0		Using Defense blocks 14% dmg	11
+Heater Shield			Metal	7	7	0		Using Defense blocks 16% dmg	13
+Desert Shield			Metal	8	8	0		Using Defense blocks 18% dmg	15
+Kite Shield			Metal	9	9	0		Using Defense blocks 20% dmg	17
+Lady Knight's shield		Metal	10	10	0		Using Defense blocks 22% dmg	19
+Plate Knight's shield		Metal	11	11	0		Using Defense blocks 24% dmg	21
+Crusader Shield			Wood	12	12	0		Using Defense blocks 26% dmg	23
+War Tower Shield		Metal	13	13	0		Using Defense blocks 28% dmg	25
+Scutum				Wood	14	14	0		Using Defense blocks 30% dmg	27
+Broddi's Shield			Metal	15	15	0		Using Defense blocks 32% dmg	29
+
+
+Unarmed Gear (Martial Artist only; worn in the Main Hand, adds to every unarmed hit, has rarity and one Ki Seal enchantment slot)
+Item				Type			Weight	Value	Cooldown	Effect				Level Found
+Cotton Wraps			Hand-wraps		1	1	-1		+0 per unarmed hit		1-29
+Leather Wraps			Hand-wraps		1	6	-1		+1 per unarmed hit		6-29
+Silk Wraps			Hand-wraps		1	11	-2		+1 per unarmed hit		11-29
+Kevlar Wraps			Hand-wraps		1	16	-2		+1 per unarmed hit		16-29
+Carbon-Fiber Wraps		Hand-wraps		1	21	-2		+2 per unarmed hit		21-29
+Monofilament Wraps		Hand-wraps		1	26	-2		+2 per unarmed hit		26-29
+Brass Knuckles			Knuckles		2	2	+1		+1 per unarmed hit		1-29
+Iron Knuckles			Knuckles		2	7	+1		+2 per unarmed hit		6-29
+Spiked Knuckles			Knuckles		2	12	+1		+2 per unarmed hit		11-29
+Steel Cestus			Knuckles		3	17	+2		+3 per unarmed hit		16-29
+Titanium Knuckles		Knuckles		2	22	+2		+3 per unarmed hit		21-29
+Shock Knuckles			Knuckles		3	27	+2		+4 per unarmed hit, crit stuns 0.5 s	26-29
+
+
+Item				Type			Weight	Value	Cooldown	Effect		Level Found
+Small Healing Potion		Potion			1	1	0		10% heal	1-29
+Medium Healing Potion		Potion			1	2	0		20% heal	5-29
+Large Healing Potion		Potion			1	4	0		30% heal	9-29
+Uncommon Healing Potion		Potion			1	8	0		40% heal	13-29
+Wondrous Healing Potion		Potion			1	16	0		50% heal	17-29
+Rare Healing Potion		Potion			1	32	0		60% heal	20-29
+Very Rare Healing Potion	Potion			1	48	0		70% heal	24-29
+Legendary Healing Potion	Potion			1	75	0		80% heal	28-29
+Small Mana Potion		Potion			1	1	0		10% mana	1-29
+Medium Mana Potion		Potion			1	2	0		20% mana	5-29
+Large Mana Potion		Potion			1	4	0		30% mana	9-29
+Uncommon Mana Potion		Potion			1	8	0		40% mana	13-29
+Wondrous Mana Potion		Potion			1	16	0		50% mana	17-29
+Rare Mana Potion		Potion			1	32	0		60% mana	20-29
+Very Rare Mana Potion		Potion			1	48	0		70% mana	24-29
+Legendary Mana Potion		Potion			1	75	0		80% mana	28-29
+Small Speed Potion		Potion			1	1	-1		-1 cooldown	1-29
+Medium Speed Potion		Potion			1	2	-2		-2 cooldown	5-29
+Large Speed Potion		Potion			1	4	-3		-3 cooldown	9-29
+Uncommon Speed Potion		Potion			1	8	-4		-4 cooldown	13-29
+Wondrous Speed Potion		Potion			1	16	-5		-5 cooldown	17-29
+Rare Speed Potion		Potion			1	32	-6		-6 cooldown	20-29
+Very Rare Speed Potion		Potion			1	48	-7		-7 cooldown	24-29
+Legendary Speed Potion		Potion			1	75	-8		-8 cooldown	24-29
+
+Item				Type			Weight	Value	Cooldown	Effect				Level Found
+Bread				Food			1	1	0		10 % (1 %/s ×10 s) heal		1-29
+Cheese				Food			2	2	0		10 % (1 × 10) heal		3-29
+Fish				Food			3	3	0		20 % (2 × 10) heal		6-29
+Fruit				Food			4	4	0		30 % (3 × 10) heal		9-29
+Nuts and Seeds			Food			5	5	0		40 % (4 × 10) heal		12-29
+Jerky				Food			6	6	0		50 % (5 × 10) heal		15-29
+Hardtack			Food			7	7	0		60 % (6 × 10) heal		18-29
+Travel Cake			Food			8	8	0		70 % (7 × 10) heal		21-29
+Sweet Roll			Food			9	9	0		80 % (8 × 10) heal		24-29
+Well Done Steak			Food			10	10	0		90 % (9 × 10) heal		27-29
+
+
+Found in the Grass
+Item				Type			Weight	Value	Cooldown	Effect			Level Found
+Wild Apples			Food			1	3	0		15 % (1.5 × 10) heal	1-29
+Wild Plums			Food			2	4	0		15 % heal		3-29
+Wild Berries			Food			3	5	0		15 % heal		6-29
+Grapes				Food			4	6	0		15 % heal		9-29
+Field Mushrooms			Food			5	7	0		15 % heal		12-29
+Eggs				Food			6	8	0		15 % heal		15-29
+Bird's Eggs			Food			7	9	0		20 % (2 × 10) heal	18-29
+Morels				Food			8	10	0		20 % (2 × 10) heal	21-29
+Pumpkin				Food			9	11	0		25 % (2.5 × 10)	heal	24-29
+Wild Honey			Food			10	12	0		30 % (3 × 10) heal	27-29
+
+Quest Items
+Item				Type		Weight	Value	Cooldown	Effect			Level Found
+Chemical Formula		Quest		0	0	0		Opens next level	6
+Key				Quest		0	0	0		Opens next level	7
+Data Floppies			Quest		0	0	0		Opens next level	11
+Encryption key			Quest		0	0	0		Opens next level	14
+TPS reports			Quest		0	0	0		Opens next level	16
+TPS reports cover		Quest		0	0	0		Opens next level	17
+Fax machine			Quest		0	0	0		Opens next level	18
+Keycard				Quest		0	0	0		Opens next level	21
+Prison Menu			Quest		0	0	0		Opens next level	22
+Black ICE virus			Quest		0	0	0		Opens next level	26
+Virtual cyberdeck		Quest		0	0	0		Opens next level	27
+
+Magic Items
+Item				Type		Weight	Value	Cooldown	Effect			Level Found
+HP Potency Ring 1		magic ring	0	1	0		+10% HP			1	
+Magic Potency Ring 1		magic ring	0	1	0		+10% Mana		1
+Dexterity Ring 1		magic ring	0	1	0		+10% Dex		1
+HP Potency Ring 2		magic ring	0	2	0		+20% HP			4
+Magic Potency Ring 2		magic ring	0	2	0		+20% Mana		4
+Dexterity Ring 2		magic ring	0	2	0		+20% Dex		4
+HP Potency Ring 3		magic ring	0	3	0		+30% HP			7
+Magic Potency Ring 3		magic ring	0	3	0		+30% Mana		7
+Dexterity Ring 3		magic ring	0	3	0		+30% Dex		7
+HP Potency Ring 4		magic ring	0	4	0		+40% HP			10
+Magic Potency Ring 4		magic ring	0	4	0		+40% Mana		10
+Dexterity Ring 4		magic ring	0	4	0		+40% Dex		10
+HP Potency Ring 5		magic ring	0	5	0		+50% HP			13
+Magic Potency Ring 5		magic ring	0	5	0		+50% Mana		13
+Dexterity Ring 5		magic ring	0	5	0		+50% Dex		13
+HP Potency Ring 6		magic ring	0	6	0		+60% HP			16
+Magic Potency Ring 6		magic ring	0	6	0		+60% Mana		16
+Dexterity Ring 6		magic ring	0	6	0		+60% Dex		16
+HP Potency Ring 7		magic ring	0	7	0		+70% HP			19
+Magic Potency Ring 7		magic ring	0	7	0		+70% Mana		19
+Dexterity Ring 7		magic ring	0	7	0		+70% Dex		19
+HP Potency Ring 8		magic ring	0	8	0		+80% HP			22
+Magic Potency Ring 8		magic ring	0	8	0		+80% Mana		22
+Dexterity Ring 8		magic ring	0	8	0		+80% Dex		22
+HP Potency Ring 9		magic ring	0	9	0		+90% HP			25
+Magic Potency Ring 9		magic ring	0	9	0		+90% Mana		25
+Dexterity Ring 9		magic ring	0	9	0		+90% Dex		25
+HP Potency Ring 10		magic ring	0	10	0		+100% HP		28
+Magic Potency Ring 10		magic ring	0	10	0		+100% Mana		28
+Dexterity Ring 10		magic ring	0	10	0		+100% Dex		28
+
+Quest List
+Quest			Type	Giver		Objectives			Reward
+Find a Way Out		Main	-		Leave the Dungeon		You get to live
+[The Drowned Bell]	Main			Find key; light braziers (3)
+						, each needing fire, a torch 
+						kept dry through water, or 
+						an Occultist spell; ring bell
+
+
+Quest List
+
+Find a Way Out - Main quest 
+Giver - Old Man at the start of dungeon.  
+Objectives - Leave the Dungeon
+Rewards - You get to Live
+
+The Drowned Bell - Main (choice) quest
+Giver - Old Man at the start of dungeon
+Objectives - Choose: ring the bell to silence the curse but drown the trapped ghosts, or free them and let the curse spread
+Rewards - Ending Branch
+
+Drain the Flooded Chapel - Main
+Giver - Woman in distress
+Objectives - Turn valves on 3 floors (3); each lowers the water and opens new map tiles
+Rewards - New areas opened
+
+The Echo Door - Main
+Giver - a book that you discover
+Objectives - Find mural fragments (N); ring bells in the order they show
+Rewards - weapon enhancing item
+
+Two Keys, One Door - Main (choice)	
+Giver - Two factions	
+Objectives - Use one faction’s key; the other faction turns hostile on the next floor	
+Rewards - Faction reward - favorable prices at some stores, armor enhancing item
+
+Chart the Floor	- Side	
+Giver - Cartographer	
+Objectives - Map 100% of the floor’s tiles	
+Rewards - Gold + map item that reveals secret walls
+
+The Missing Patrol - Side	
+Giver - Note found on the floor	
+Objectives - Follow clues (helmet, scratch marks, blood trail) to a hidden door; find the squad	
+Rewards - Gold
+
+The Shifting Corridor - Side
+Giver - Sign on wall
+Objectives - Learn how the corridor rearranges after each rest; reach the sealed vault
+Rewards - Vault Loot
+
+Escort the Survivor - Side
+Giver - Troop commander
+Objectives - Bring a wounded NPC to safety; they use up rations, slow movement and draw wandering monsters
+Rewards - Gold and rations
+
+The Dying Torch - Side
+Giver - n/a
+Objectives - Cross a pitch-black level before your torches (N) run out
+Rewards - opens new map tiles
+
+The Poisoned Well - Side
+Giver - a sick person asks to find the antidoe
+Objectives - Find the antidote ingredient before the poison wears everyone in an NPC group down or kills them
+Rewards - gold, rations
+
+A Letter for Odran - side
+Giver - A grieving widow
+Objectives - Deliver letter (1)
+Rewards - Gold
+
+The Commander’s Sword - class
+Giver - Soldier Class quest
+Objectives - Defeat the miniboss wearing it; retrieve the sword
+Rewards - magical sword with boosted to hit and damage
+
+Consecrate the Shrines - class
+Giver - Doctor Class quest
+Objectives - Consecrate defiled shrines (3); only the Doctor can banish their undead guards
+Rewards - new Doctor spells or boosts to current abilities
+
+The Rival Thief - class
+Giver - Assassin Class quest
+Objectives - Catch the rival before they reach the treasure room, or team up with them
+Rewards - new Assassin abilities or boosts to current abilities
+
+The Scattered Spellbook - class
+Giver - Occultist Class quest
+Objectives - Collect spellbook pages from wall bookshelves (4-6)
+Rewards - A new spell per page
+
+The Manual of Techniques
+Giver - Martial Artist Class quest
+Objectives - Find the martial arts manual, fighting through one tournament after another
+Rewards -new martial arts techniques
+
+Rats Below the Granary - bounty
+Giver - shop keeper
+Objectives - Clear nests (6); defeat the rat king
+Rewards - Gold, magic item
+
+The Mimic Hunt - bounty
+Giver - shop keeper
+Objectives - Track a mimic chest that moves between rooms using the map; defeat it
+Rewards - Gold, magic item
+
+The Champion’s Challenge - bounty
+Giver - shop keeper
+Objectives - Win fights under rules (3), e.g. no healing, back row only
+Rewards - Unique item
+
+
+Progression:
+•	Leveling: what improves each level: HP, stat points, new abilities
+•	Skill trees: No
+•	Difficulty curve: expected party level per floor, e.g. floor N = level 1N
+
+
+Assets to use: everything in drives I and F.
+
+UI and HUD
+
+The main screen is laid out like the mockup at 1440 × 900: the first-person view on the left, the party bar below it, and the map, quests and inventory stacked in a right-hand column.  The interface should look like this in this artifact: https://claude.ai/artifact/3gtLZB5ivJfb72NfmiHHHt#page-dcb81aee8d83 but with 5 characters
+
+Element			Position & size			Shows							Interactions
+First-person view	Top left, 1052 × 642		Corridor 10 tiles deep, monsters, items on floor	Click wall objects, drag items onto it, drag items from it
+Compass & location	Top of the view			Facing direction, floor name				-
+Message log		Bottom left of the view		Last 10 events						Scroll for history
+Movement pad		Bottom right of the view	6 buttons: turn, step, strafe				Click or keys
+Party bar		Bottom, 5 cards			Portrait, name, class, level, HP, resource, status tags	Click to select; drag to reorder
+Minimap			Top right			Explored tiles, doors, stairs, quest star, party arrow	Click to open full map, Click to walk to that spot 
+Quest list		Right, middle			Tracked quest expanded, others collapsed		Click to track, or get details
+Inventory		Right, bottom			5 × 3 slots, stack counts, weight, gold			Drag to equip / use / drop
+
+
+Controls
+Action			Keyboard		Gamepad
+Move forward / back	W / S			LS forward / back 
+Turn left / right	Q / E			LS left / right 
+Strafe left / right	A / D			D pad left / right 
+Interact		Space			button A 
+Select party member	1–5			D pad up / down 
+Open full map		M			Back 
+Menu			Esc			Start 
+Other screens: [title, character sheet, full map, shop, rest/camp, game over].
+
+Art, audio, tech
+Area				Value
+Art style			full 3d models, texturing, animations for monsters, 3d environments for walls, ceiling and tiles
+				animated 2d art for character portraits, reacting to the action.  Grimacing when taking 
+				damage and their boxes flashing red.
+Wall sets per floor		for 60x60 and 100x100 boss floors, 1-2 main sets split by area with 3-4 variants, 15+ decorations  
+Portrait style & size		96x118 animated 2d busts - animated 2d art for character portraits, reacting to the action.  
+				Grimacing when taking
+UI palette & fonts		dependent on the theme of the floor and area
+Music				2-3 tracks per floor, combat music for general combat, boss combat music for the boss
+Sound effects			Footsteps, doors, drips, spells, hits
+Save system			Save anywhere 
+Target performance		60 fps at 1080p, 30 fps at 4k
+Resolution & scaling		Base 1440 × 900; scale rules; full screen and windowed modes available
+Accessibility			Rebindable keys, text size, colorblind-safe bars
+
+Scope and Milestones
+Milestone			Contents
+Prototype			1 floor, movement, minimap, 1 fight
+Vertical slice			1 full floor, 4 classes, quests, inventory
+Alpha				All floors playable
+Beta				Content complete, balancing
+Release				
+
+Other Considerations:
+
+This should be real-time combat with pause.
+
+Party is fixed, the game starts with only one party member, gaining the others in-game on the other floors.
+
+Take art direction for the portraits of the classes from this directory: "I:\game assets\3d unity samples\the beautiful dungeon crawler"
+The portraits of the classes should be animated, reacting to the action.  Grimacing when taking damage and their boxes flashing red.
+
+The art should be stylized 3d art, taking 3d assets available from "I:\game assets for graphical assets" as well as 2d assets and sound / music assets.  If appropriate isn't found in these directories, use the image server here: http://192.168.1.35:9090.  Use the blender mcp server if something needs to be modeled.
+
+Use the godot-ai MCP server (https://github.com/hi-godot/godot-ai) to drive the Godot editor and running game.
+
+Monsters: use the monster lists from https://github.com/beknar/claude-ue5 (docs/monsters.md and docs/humanoid_enemies.md).  The roster and boss picks are in bestiary.md.
+
+

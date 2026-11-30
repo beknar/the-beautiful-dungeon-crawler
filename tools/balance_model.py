@@ -1,0 +1,255 @@
+"""Balance model for The Beautiful Dungeon Crawler.
+
+Derives the per-floor base numbers in balance.md from a small set of constants.
+Run:  python -I tools/balance_model.py            -> prints the markdown tables
+      python -I tools/balance_model.py --json     -> also writes data/balance.json
+
+Every constant here is proposed (requirements.md Q-11, Q-12, Q-13, Q-42, Q-43, Q-45, Q-60).
+Change a constant, rerun, and paste the tables back into balance.md.
+"""
+import json
+import pathlib
+import sys
+
+# ---- Item 1: time and cooldowns ---------------------------------------------
+TURN_S = 2.0                 # 1 "turn" of status durations (Q-11)
+BASE_ACTION_CD_S = 2.0       # every action (attack, cast, item, defend...) starts this per-character cooldown
+CD_POINT = 0.025             # 1 cooldown-modifier point = 2.5% of base (Q-13)
+CD_SUM_CLAMP = (-0.50, 0.50) # summed weapon + armor + potion points are clamped to +/-50%
+MIN_ACTION_CD_S = 0.5        # absolute floor after Hasted/Slowed
+STEP_CD_S = 0.25             # party step and turn (spec: 0.25 s animation)
+
+# ---- Item 2: to-hit, damage, AC ---------------------------------------------
+HIT_TARGET = 0.65            # on-level key-stat attack vs a tier-3 monster
+CRIT_CHANCE = 0.05           # natural 20 (spec: 5% + status)
+CRIT_MULT = 2.0              # Q-37
+LAG_FLOORS = 2               # gear is assumed found 2 floors after it starts dropping
+
+DAMAGE_PER_LEVEL = 0.02      # +2% to all hero damage per level above 1 (+58% at level 30) (Q-75)
+
+MELEE = [  # (die, first floor, cooldown points)  GDD 11.2
+    (1, 1, -8), (2, 6, -7), (3, 11, -6), (4, 16, -5), (5, 21, -4), (6, 26, -3), (7, 27, -2), (8, 28, -1),
+    (9, 1, 0), (10, 8, 0), (11, 16, 0), (12, 24, 0), (13, 6, 0), (14, 11, 0), (15, 16, 0), (16, 21, 0), (17, 26, 0),
+    (18, 16, 1), (19, 21, 1), (20, 26, 1),
+    (21, 14, 2),   # Plate Knight's Sword: moved from floor 11 to 14 (2026-11-29)
+    (22, 16, 3),
+    (23, 21, 3),   # Dark Knight's Sword: cooldown +4 -> +3 (2026-11-29, Q-76)
+    (24, 26, 3)]   # Ursag's Horn Blade: cooldown +5 -> +3 (2026-11-29, Q-76)
+LIGHT = [(10, 1), (13, 3), (16, 4), (19, 6), (22, 11), (24, 16), (27, 21), (30, 26), (33, 4), (36, 6), (39, 8)]
+MEDIUM = [(42, 1), (45, 4), (48, 6), (51, 11), (54, 16), (57, 21), (60, 26)]
+HEAVY = [(63, 16), (66, 18), (69, 21), (72, 23), (75, 26), (78, 27), (81, 28)]
+
+def rarity_bonus(f):         # expected rarity bonus added to each weapon hit
+    return 0 if f <= 5 else 1 if f <= 12 else 2 if f <= 20 else 3 if f <= 27 else 4
+
+# ---- Item 3: heroes ---------------------------------------------------------
+CLASSES = {  # hp/level (spec), CON, DEX at start; key stat starts at 16
+    "Soldier":        {"hp": 10, "con": 14, "dex": 12, "key": "STR", "armor": ["light", "medium", "heavy"], "row": "front"},
+    "Assassin":       {"hp": 8,  "con": 12, "dex": None, "key": "DEX", "armor": ["light", "medium"], "row": "front"},
+    "Martial Artist": {"hp": 8,  "con": 14, "dex": 14, "key": "WIS", "armor": ["light"], "row": "front"},
+    "Doctor":         {"hp": 9,  "con": 12, "dex": 10, "key": "WIS", "armor": ["light", "medium", "heavy"], "row": "back"},
+    "Occultist":      {"hp": 7,  "con": 10, "dex": 12, "key": "INT", "armor": [], "row": "back"},
+}
+KEY_START = 16               # +1 every 2 levels -> 30 at level 29
+POOL_BASE, POOL_PER_LEVEL = 100, 15      # Mana / Faith / Ki
+STAMINA_BASE, STAMINA_PER_LEVEL = 100, 2
+ABILITY_UPLIFT = 1.5         # abilities add ~50% over basic attacks across a fight
+DOCTOR_DAMAGE_SHARE = 0.4    # the Doctor spends most actions healing
+# Rows are relative to the party's facing (Q-78): attacks from the front hit the front row,
+# attacks from a side hit any member, attacks from behind hit the back row.
+ATTACK_DIRECTION_MIX = {"front": 0.70, "side": 0.20, "rear": 0.10}   # proposed; the simulation measures it
+FRONT_ROW_SIZE, BACK_ROW_SIZE = 3, 2
+FRONT_HIT_SHARE = ATTACK_DIRECTION_MIX["front"] + ATTACK_DIRECTION_MIX["side"] * FRONT_ROW_SIZE / (FRONT_ROW_SIZE + BACK_ROW_SIZE)
+IN_COMBAT_REGEN_BASE = 2.0   # Mana/Faith/Ki per second in combat: base + per key-stat mod point, a flat rate (Q-82)
+IN_COMBAT_REGEN_PER_MOD = 0.2
+OUT_OF_COMBAT_REGEN = 0.002  # Mana/Faith/Ki per second out of combat, as a share of the pool; resting refills fully (Q-77)
+WOUNDED_HEALING_CUT = 0.50   # boss attacks apply Wounded: healing received -50% (Q-81)
+OFFHAND_ADDS_STAT_MOD = False  # dual wielding: the off-hand hit adds no stat modifier (Q-80)
+
+UNARMED_GEAR = [  # (name, first floor, cooldown points, flat bonus per hit); Martial Artist only (Q-79)
+    ("Cotton Wraps", 1, -1, 0), ("Leather Wraps", 6, -1, 1), ("Silk Wraps", 11, -2, 1),
+    ("Kevlar Wraps", 16, -2, 1), ("Carbon-Fiber Wraps", 21, -2, 2), ("Monofilament Wraps", 26, -2, 2),
+    ("Brass Knuckles", 1, 1, 1), ("Iron Knuckles", 6, 1, 2), ("Spiked Knuckles", 11, 1, 2),
+    ("Steel Cestus", 16, 2, 3), ("Titanium Knuckles", 21, 2, 3), ("Shock Knuckles", 26, 2, 4)]
+
+RECRUIT_FLOORS = [1, 2, 3, 4]  # one recruit found on each of floors 1-4 (decided 2026-11-29, Q-27)
+
+def party_size(f):           # party size after that floor's recruit has joined
+    return min(5, 1 + sum(1 for r in RECRUIT_FLOORS if r <= f))
+
+# ---- Survival: hunger and fatigue (Q-26, approved). All rates are per minute of unpaused game time. ----
+SATIETY_MAX = 100
+SATIETY_START = 60              # the party wakes up hungry
+SATIETY_DRAIN_PER_MIN = 100 / 60  # a full stomach empties in one floor-hour
+SATIETY_PER_FOOD_WEIGHT = 10    # Bread (wt 1) = 10 satiety ... Well Done Steak (wt 10) = 100
+HUNGRY_BELOW, STARVING_BELOW = 50, 25
+HUNGRY_REGEN_CUT = 0.25         # Hungry: in-combat Mana/Faith/Ki and Stamina regeneration -25%
+STARVING_DAMAGE_CUT = 0.15      # Starving: also -15% damage dealt, and resting restores half as much HP
+FAMISHED_HP_LOSS_PER_10S = 0.01 # Famished (0): lose 1% max HP every 10 s, and can't rest
+REST_MEAL_SATIETY = 20          # every rest, each member eats a meal of 20 satiety from the party's food
+REST_HP_BASE, REST_HP_PER_CON_MOD = 0.60, 0.05  # rest restores 60% + 5% per CON mod of max HP
+REST_DURATION_S = 20
+FATIGUE_PER_MIN = 3.0
+FATIGUE_PER_FIGHT = {"regular": 2.0, "wanderer": 1.0, "elite": 5.0, "boss": 15.0}
+TIRED_AT, EXHAUSTED_AT, COLLAPSE_AT = 50, 75, 100
+FATIGUE_COOLDOWN_PENALTY = {"tired": 0.10, "exhausted": 0.25, "collapsing": 0.50}
+EXHAUSTED_HIT_PENALTY = -2      # Exhausted and Collapsing: -2 to hit; Collapsing: no special moves or ultimates
+
+# ---- Floor pacing and loot (Q-26, Q-58) ----
+FLOOR_MINUTES = {"regular": 60, "boss": 90}      # boss floors are 100 x 100 and take about 90 minutes (Q-58)
+FIGHT_MIX = {"regular": 11, "elite": 4, "wanderer": 3}   # 18 fights per regular floor
+BOSS_FLOOR_FIGHT_SCALE = 1.5                      # boss floors: 1.5x the fights, plus the boss
+SAFE_ROOM_EVERY_FIGHTS = 2                        # about one safe room per 2 fights' worth of map
+FOOD_BUDGET_PER_MEMBER = 95     # satiety placed per member per floor-hour: 5% less than a member burns (crafting makes up the rest, Q-44)
+SNACK_BELOW = 50                # careful players eat a 10-satiety snack below this, if the next two rests' meals are covered
+REST_WHEN = {"hp_below": 0.40, "resource_below": 0.25}   # careful players rest at a safe room below these, or when Tired or someone is down
+FOOD_SOURCES = {"kills": 0.4, "placed": 0.4, "grass": 0.2}
+FOODS = [(1, 1), (2, 3), (3, 6), (4, 9), (5, 12), (6, 15), (7, 18), (8, 21), (9, 24), (10, 27)]  # (weight, first floor)
+HEAL_POTIONS_PER_MEMBER = 1     # per floor, of the best potion tier found 2 floors after it starts dropping
+RESOURCE_POTIONS_PER_CASTER = 1 # per floor for each Mana, Faith or Ki user (mana potions restore any of them, Q-48)
+POTION_TIERS = [(1, 0.10), (5, 0.20), (9, 0.30), (13, 0.40), (17, 0.50), (20, 0.60), (24, 0.70), (28, 0.80)]
+EQUIPMENT_DROPS_PER_FLOOR = 6
+RARITY_WEIGHTS = {  # floor band -> weights for Common, Uncommon, Rare, Very Rare, Legendary
+    "1-5": [85, 15, 0, 0, 0], "6-12": [40, 45, 15, 0, 0], "13-20": [15, 40, 35, 10, 0],
+    "21-27": [0, 25, 40, 30, 5], "28-30": [0, 0, 35, 45, 20]}
+
+# ---- Item 4: fight targets --------------------------------------------------
+REGULAR_FIGHT_S = 30         # unpaused seconds, full-strength encounter
+OVERKILL_EFF = 0.9
+REGULAR_ATTRITION = 0.45     # gross share of party HP lost per regular fight, before healing (raised from 0.30, Q-74)
+CURE_CD_S = 6.0              # Doctor's Cure cooldown (raised from 3 s, Q-74)
+HITS_PER_T3 = 4.5            # a T3 lives ~15 s on average: 7.5 attacks x 60% hit
+MONSTER_HIT_TARGET = 0.60    # T3 monster vs average hero AC
+BOSS_FIGHT_S = 180
+BOSS_HP_ALLOWANCE = 1.25     # room for ultimates and burst
+BOSS_GROSS_ATTRITION = 2.0   # boss deals 2x party HP over the fight; healing must cover the gap
+FIGHTS_PER_FLOOR = 18
+XP_FROM_FIGHTS = 0.8         # the rest comes from quests
+
+TIERS = {  # hp, damage, attack bonus, AC adjustments by tier (bestiary.md)
+    1: {"hp": 0.35, "dmg": 0.5, "atk": -2, "ac": -2},
+    2: {"hp": 0.65, "dmg": 0.8, "atk": -1, "ac": -1},
+    3: {"hp": 1.0,  "dmg": 1.0, "atk": 0,  "ac": 0},
+    4: {"hp": 2.2,  "dmg": 1.5, "atk": 1,  "ac": 1},
+    5: {"hp": 6.0,  "dmg": 2.0, "atk": 2,  "ac": 2},   # miniboss; floor bosses use the boss formula
+}
+
+# ---------------------------------------------------------------------------
+def mod(score): return (score - 10) // 2
+def prof(level): return 2 + (level - 1) // 3
+def key_stat(level): return min(30, KEY_START + (level - 1) // 2)
+def best(items, f):
+    cutoff = max(1, f - LAG_FLOORS)
+    vals = [v for v, start in items if start <= cutoff]
+    return max(vals) if vals else 0
+
+def best_weapon(f, km):
+    """The found melee weapon with the best damage per second (die, rarity, level bonus, cooldown)."""
+    cutoff = max(1, f - LAG_FLOORS)
+    level_mult = 1 + DAMAGE_PER_LEVEL * (f - 1)
+    pick = None
+    for die, start, cd_pts in MELEE:
+        if start > cutoff:
+            continue
+        hit = ((die + 1) / 2 + km + rarity_bonus(f)) * level_mult
+        cd = BASE_ACTION_CD_S * (1 + max(CD_SUM_CLAMP[0], min(CD_SUM_CLAMP[1], CD_POINT * cd_pts)))
+        if pick is None or hit / cd > pick[1] / pick[2]:
+            pick = (die, hit, cd)
+    return pick
+
+def floor_row(f):
+    L = f
+    km = mod(key_stat(L))
+    die, avg_hit, weapon_cd = best_weapon(f, km)
+    bonus = prof(L) + km
+    t3_ac = round(bonus + 20 * (1 - HIT_TARGET))           # gives HIT_TARGET by construction
+    per_action = (HIT_TARGET + CRIT_CHANCE * (CRIT_MULT - 1)) * avg_hit
+    class_factor = (4 + DOCTOR_DAMAGE_SHARE) / 5
+    member_dps = per_action * ABILITY_UPLIFT * class_factor / weapon_cd
+    t3_hp = member_dps * REGULAR_FIGHT_S * OVERKILL_EFF
+
+    hp = {}
+    dexmods = []
+    for name, c in CLASSES.items():
+        hp[name] = (c["hp"] + mod(c["con"])) * (L + 1)
+        dexmods.append(km if c["dex"] is None else mod(c["dex"]))
+    avg_member_hp = sum(hp.values()) / len(hp)
+    hero_ac = 10 + sum(dexmods) / len(dexmods) + prof(L)
+    t3_atk = round(hero_ac - 20 * (1 - MONSTER_HIT_TARGET))
+
+    def armor_for(c):
+        pick = 0
+        for kind, table in (("light", LIGHT), ("medium", MEDIUM), ("heavy", HEAVY)):
+            if kind in c["armor"]:
+                pick = max(pick, best(table, f))
+        return pick / 100
+    armor_by_class = {name: armor_for(c) for name, c in CLASSES.items()}
+    front = [armor_for(c) for c in CLASSES.values() if c["row"] == "front"]
+    back = [armor_for(c) for c in CLASSES.values() if c["row"] == "back"]
+    reduction = FRONT_HIT_SHARE * sum(front) / len(front) + (1 - FRONT_HIT_SHARE) * sum(back) / len(back)
+
+    t3_net = REGULAR_ATTRITION * avg_member_hp / HITS_PER_T3
+    t3_raw = t3_net / (1 - reduction)
+    p = party_size(f)
+    # A fight holds `party` T3-equivalents, and each monster's XP is split across the party,
+    # so XP per T3 doesn't depend on party size.
+    xp_t3 = 100 * L * L * XP_FROM_FIGHTS / FIGHTS_PER_FLOOR
+    # Healing check: share of a regular fight's gross damage the Doctor can undo with Cure alone.
+    cure_pct = min(0.45, 0.15 + 0.01 * L)
+    cure_hp = cure_pct * avg_member_hp + km
+    pool = POOL_BASE + POOL_PER_LEVEL * (L - 1)
+    regen_per_s = IN_COMBAT_REGEN_BASE + IN_COMBAT_REGEN_PER_MOD * km
+    faith_for_fight = pool + regen_per_s * REGULAR_FIGHT_S
+    casts = min(REGULAR_FIGHT_S / CURE_CD_S, faith_for_fight / 10)  # Cure: 10 Faith
+    incoming = REGULAR_ATTRITION * avg_member_hp * p
+    doctor_cover = min(1.0, casts * cure_hp / incoming) if f >= 9 else 0.0   # Doctor assumed recruited by floor 9
+    party_hp = avg_member_hp * p
+    return {
+        "floor": f, "level": L, "party": p, "prof": prof(L), "key_mod": km, "weapon_die": die,
+        "rarity": rarity_bonus(f), "level_bonus": round(DAMAGE_PER_LEVEL * (L - 1), 2), "weapon_cd": round(weapon_cd, 2),
+        "avg_hit": round(avg_hit, 1), "attack_bonus": bonus,
+        "pool": POOL_BASE + POOL_PER_LEVEL * (L - 1), "stamina": STAMINA_BASE + STAMINA_PER_LEVEL * (L - 1),
+        "regen_in_combat": round(IN_COMBAT_REGEN_BASE + IN_COMBAT_REGEN_PER_MOD * km, 2),
+        "hp": hp, "hero_ac": round(hero_ac, 1), "armor_by_class": armor_by_class,
+        "potion_heal": max(pct for start, pct in POTION_TIERS if start <= max(1, f - LAG_FLOORS)),
+        "t3_ac": t3_ac, "t3_atk": t3_atk, "t3_hp": round(t3_hp), "t3_dmg_net": round(t3_net, 1),
+        "armor_reduction": round(reduction, 2), "t3_dmg_raw": round(t3_raw, 1), "xp_t3": round(xp_t3, 1),
+        "k_factor": round(avg_hit / 25, 3), "doctor_cover": round(doctor_cover, 2),
+        "boss_hp": round(t3_hp * p * (BOSS_FIGHT_S / REGULAR_FIGHT_S) * BOSS_HP_ALLOWANCE) if f % 5 == 0 else None,
+        "boss_dps_raw": round(BOSS_GROSS_ATTRITION * party_hp / BOSS_FIGHT_S / (1 - reduction), 1) if f % 5 == 0 else None,
+    }
+
+def main():
+    rows = [floor_row(f) for f in range(1, 31)]
+    out = []
+    out.append("| Floor | Lvl | Party | Prof | Key mod | Weapon (cooldown) | Rarity | Level bonus | Avg hit | Atk bonus | Pool | Stamina | Hero AC | K |")
+    out.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for r in rows:
+        out.append(f"| {r['floor']} | {r['level']} | {r['party']} | +{r['prof']} | +{r['key_mod']} | d{r['weapon_die']} ({r['weapon_cd']} s) | +{r['rarity']} | +{int(round(r['level_bonus']*100))}% | {r['avg_hit']} | +{r['attack_bonus']} | {r['pool']} | {r['stamina']} | {r['hero_ac']} | {r['k_factor']} |")
+    out.append("")
+    out.append("| Floor | Soldier | Assassin | Martial Artist | Doctor | Occultist |")
+    out.append("|---|---|---|---|---|---|")
+    for r in rows:
+        h = r["hp"]
+        out.append(f"| {r['floor']} | {h['Soldier']} | {h['Assassin']} | {h['Martial Artist']} | {h['Doctor']} | {h['Occultist']} |")
+    out.append("")
+    out.append("| Floor | T3 AC | T3 atk | T3 HP | Armor cut | T3 dmg (net) | T3 dmg (raw) | T3 XP (split) | Doctor covers |")
+    out.append("|---|---|---|---|---|---|---|---|---|")
+    for r in rows:
+        cover = f"{int(r['doctor_cover']*100)}%" if r['floor'] >= 9 else "n/a"
+        out.append(f"| {r['floor']} | {r['t3_ac']} | +{r['t3_atk']} | {r['t3_hp']} | {int(r['armor_reduction']*100)}% | {r['t3_dmg_net']} | {r['t3_dmg_raw']} | {round(r['xp_t3'])} | {cover} |")
+    out.append("")
+    out.append("| Boss floor | Party | Boss HP | Boss damage per second (raw) |")
+    out.append("|---|---|---|---|")
+    for r in rows:
+        if r["boss_hp"]:
+            out.append(f"| {r['floor']} | {r['party']} | {r['boss_hp']} | {r['boss_dps_raw']} |")
+    print("\n".join(out))
+    if "--json" in sys.argv:
+        path = pathlib.Path(__file__).resolve().parent.parent / "data" / "balance.json"
+        path.parent.mkdir(exist_ok=True)
+        constants = {k: v for k, v in globals().items() if k.isupper()}
+        path.write_text(json.dumps({"constants": constants, "floors": rows}, indent=1), encoding="utf-8")
+
+if __name__ == "__main__":
+    main()
