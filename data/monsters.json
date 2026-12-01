@@ -1,9 +1,101 @@
 {
-  "_about": "Monster types (MON-02, Q-45 open). Stats come from the tier and the floor's row in balance.json; these records add what the floor needs: name, act, tier, how fast it walks. Attack speed is the balance model's (2 s), so the game and the simulation agree. Prototype: one Act I type.",
+  "_about": "Monster types (MON-02, Q-45). Stats come from the tier and the floor's row in balance.json; these records add the name, act, tier and walking speed (move_cd_s, seconds per step). Attack speed is the balance model's (2 s). Records with an 'ai' are the approved Act I roster (bestiary.md, 2026-11-30): 'ai' is swarm, brute, ambusher, hunter or guard, and 'abilities' is read by CombatSim (on_hit, on_death, damage_taken, melee_taken, reflect_melee, curl_up, ambush_crit, flee_below, pounce, immune, timed). gut_crawler is the Prototype's tier-3 placeholder; the balance simulation doesn't use it.",
   "gut_crawler": {
     "name": "Gut Crawler",
     "act": "I",
     "tier": 3,
     "move_cd_s": 0.6
+  },
+  "rat": {
+    "name": "Rat", "act": "I", "tier": 1, "move_cd_s": 0.6, "ai": "swarm",
+    "abilities": {
+      "on_hit": [{"status": "bleeding", "chance": 0.1, "stacks": 1, "duration_s": 4.0}],
+      "flee_below": 0.25
+    }
+  },
+  "half_creature_04": {
+    "name": "Half Creature 04", "act": "I", "tier": 1, "move_cd_s": 1.2, "ai": "ambusher",
+    "abilities": {
+      "on_hit": [{"status": "grappled", "chance": 0.15, "duration_s": 2.0}]
+    }
+  },
+  "parasite_slider": {
+    "name": "Parasite Slider", "act": "I", "tier": 1, "move_cd_s": 0.3, "ai": "hunter",
+    "abilities": {
+      "on_hit": [{"status": "slowed", "chance": 0.2, "duration_s": 2.0}]
+    }
+  },
+  "half_creature_05": {
+    "name": "Half Creature 05", "act": "I", "tier": 1, "move_cd_s": 0.6, "ai": "swarm",
+    "abilities": {
+      "on_hit": [{"status": "bleeding", "chance": 0.2, "stacks": 1, "duration_s": 4.0}]
+    }
+  },
+  "half_creature_01": {
+    "name": "Half Creature 01", "act": "I", "tier": 1, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {
+      "on_death": {"status": "poisoned", "pct_max_hp_per_turn": 0.01, "turns": 2}
+    }
+  },
+  "half_creature_02": {
+    "name": "Half Creature 02", "act": "I", "tier": 1, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {
+      "damage_taken": 0.9
+    }
+  },
+  "monster_underwater_04": {
+    "name": "Monster Underwater 04", "act": "I", "tier": 2, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {
+      "on_hit": [{"status": "slowed", "chance": 0.3, "duration_s": 4.0}]
+    }
+  },
+  "creepy": {
+    "name": "Creepy", "act": "I", "tier": 3, "move_cd_s": 0.6, "ai": "ambusher",
+    "abilities": {
+      "ambush_crit": true
+    }
+  },
+  "pangolin": {
+    "name": "Pangolin", "act": "I", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {
+      "curl_up": {"below_hp": 0.5, "duration_s": 4.0, "taken": 0.5},
+      "on_hit": [{"status": "bleeding", "chance": 0.2, "stacks": 1, "duration_s": 4.0}]
+    }
+  },
+  "monster_underwater_02": {
+    "name": "Monster Underwater 02", "act": "I", "tier": 3, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {
+      "on_hit": [{"status": "bleeding", "chance": 0.3, "stacks": 1, "duration_s": 6.0}]
+    }
+  },
+  "monster_underwater_03": {
+    "name": "Monster Underwater 03", "act": "I", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {
+      "timed": {"name": "Headbutt", "every_s": 12.0, "windup_s": 0.0, "mult": 1.0, "target": "reach", "knockback": 1}
+    }
+  },
+  "monster_underwater_01": {
+    "name": "Monster Underwater 01", "act": "I", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {
+      "timed": {"name": "Impale", "every_s": 10.0, "windup_s": 1.5, "mult": 2.0, "target": "front",
+        "on_hit": [{"status": "bleeding", "chance": 1.0, "stacks": 2, "duration_s": 4.0}]},
+      "reflect_melee": 0.15
+    }
+  },
+  "ripper_dog": {
+    "name": "Ripper Dog", "act": "I", "tier": 4, "move_cd_s": 0.4, "ai": "hunter",
+    "abilities": {
+      "pounce": true,
+      "timed": {"name": "Quill Shake", "every_s": 15.0, "windup_s": 0.0, "mult": 0.5, "target": "party",
+        "on_hit": [{"status": "bleeding", "chance": 0.2, "stacks": 1, "duration_s": 4.0}]}
+    }
+  },
+  "monster_underwater_05": {
+    "name": "Monster Underwater 05", "act": "I", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {
+      "melee_taken": 0.75,
+      "on_hit": [{"status": "grappled", "chance": 0.25, "duration_s": 3.0}],
+      "immune": ["knocked_back", "pulled"]
+    }
   }
 }

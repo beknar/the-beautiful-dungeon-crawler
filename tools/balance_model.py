@@ -66,6 +66,23 @@ OUT_OF_COMBAT_REGEN = 0.002  # Mana/Faith/Ki per second out of combat, as a shar
 WOUNDED_HEALING_CUT = 0.50   # boss attacks apply Wounded: healing received -50% (Q-81)
 OFFHAND_ADDS_STAT_MOD = False  # dual wielding: the off-hand hit adds no stat modifier (Q-80)
 
+# Monster abilities (Q-45; the monster types and their abilities are in data/monsters.json)
+MONSTER_BLEED_TICK_SHARE = 0.05  # a monster's Bleeding stack takes this share of its raw hit every 0.5 s
+BLEED_MAX_STACKS = 3             # GDD 8.4
+COLLISION_HP_PER_TILE = 0.05     # forced movement into a blocker: 5% of max HP per tile not travelled (GDD 8.4)
+COLLISION_STUN_S = 0.5
+KNOCKBACK_WALL_CHANCE = 0.5      # simulation only: how often a wall is right behind a knocked-back party
+# Simulation only: where monsters attack from, by AI profile. "mix" = ATTACK_DIRECTION_MIX;
+# swarm monsters take whichever side has the fewest monsters so far.
+SIM_AI_DIRECTIONS = {
+    "brute": "mix",
+    "guard": {"front": 1.0, "side": 0.0, "rear": 0.0},
+    "ambusher": {"front": 0.0, "side": 0.6, "rear": 0.4},
+    "hunter": {"front": 0.0, "side": 0.6, "rear": 0.4},
+    "swarm": "spread",
+}
+ACT_FLOORS = 5                   # floors per act: act I is floors 1-5 (bestiary.md)
+
 UNARMED_GEAR = [  # (name, first floor, cooldown points, flat bonus per hit); Martial Artist only (Q-79)
     ("Cotton Wraps", 1, -1, 0), ("Leather Wraps", 6, -1, 1), ("Silk Wraps", 11, -2, 1),
     ("Kevlar Wraps", 16, -2, 1), ("Carbon-Fiber Wraps", 21, -2, 2), ("Monofilament Wraps", 26, -2, 2),

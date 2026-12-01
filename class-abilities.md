@@ -322,7 +322,7 @@ Each class has one ultimate: a fight-turning move on a long cooldown. The source
 | Scaling | Spec: STR affects ultimates. *Proposed:* the class's **key stat** sets the ultimate's power, and STR adds +2% power per STR modifier point for every class (Q-69) |
 | Bosses and minibosses | Stuns and holds last half as long. Execution's instant kill doesn't work on them (it deals bonus damage instead) |
 | Presentation | **0.75 s ultimate beat:** the simulation pauses while the user's portrait plays its ultimate reaction, the camera pushes in, and the class's sting plays. Then the effect resolves. Pausing the simulation keeps the beat from affecting the fight |
-| Controls | **F8** (or its on-screen button) fires the selected member's ultimate (Q-29). *Proposed:* **Shift + 1–5** fires that party member's ultimate. On gamepad, **LB + RB** fires the selected member's. The card's ultimate pip glows when it's ready |
+| Controls | **F8**, its on-screen button, or **LB + RB** on a gamepad fires the selected member's ultimate (Q-29). *Proposed:* **Shift + 1–5** fires that party member's ultimate. The card's ultimate pip glows when it's ready |
 
 ### The five ultimates
 

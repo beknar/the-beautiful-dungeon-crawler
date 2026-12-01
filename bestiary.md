@@ -239,7 +239,7 @@ Drafted and **approved 2026-11-30** for the floor-1 vertical slice and the rest 
 
 **Not drafted yet:** Man In Gut (#4) is set dressing and doesn't fight. The humanoid list's Act I names are mostly these models under other names. Sea Captain, Deep-Sea Diver, Walker and Bloated Horror may be separate models; they get entries once that's checked.
 
-**Still to check:** the balance simulation models only basic attacks for regular monsters, so these abilities need adding to it, and floors 1–5 re-checking against the fight targets in `balance.md` §4. Any changes that check needs come back as a new decision. The prototype's `gut_crawler` record in `data/monsters.json` is a tier-3 placeholder; this draft makes the Gut Crawler tier 1.
+**In the balance simulation** since 2026-11-30 (`data/monsters.json`): floors 3–5 come out far harder than the targets in `balance.md` §4, mostly because hunters and ambushers attack the back row from the sides and rear and hunters go for the weakest member. The options are in Q-92. Not simulated: Grappled (the simulated party never steps), walking speed, Rat packs, and The Commander. The prototype's `gut_crawler` record in `data/monsters.json` is a tier-3 placeholder; this draft makes the Gut Crawler tier 1.
 
 ## Gaps
 

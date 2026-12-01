@@ -186,8 +186,8 @@ Source: `reports/balance_sim.md`, 80 seeds per play style, 30 floors each. The p
 
 | Survival target | Careful | Typical | Careless |
 |---|---|---|---|
-| Rest every 4–6 fights | **5.3 fights per rest** (5.7 from floor 9), mostly from fatigue | 5.4 (5.7 from floor 9) | 3.1, mostly because members fall |
-| Food tight but survivable | Satiety ends each floor around **58–63** from floor 11 (lowest 39). Hungry 13% of the time (8–17% per floor from floor 10), **never Starving** | Hungry 12%, never Starving | Rests so often that it's rarely hungry (6%), Starving 2% |
+| Rest every 4–6 fights | **4.9 fights per rest** (5.7 from floor 9), mostly from fatigue; only 2.3–3.4 on floors 3–5 since the Act I abilities (Q-92) | 5.0 (5.7 from floor 9) | 3.0, mostly because members fall |
+| Food tight but survivable | Satiety ends each floor around **58–63** from floor 11 (lowest 36). Hungry 13% of the time (8–17% per floor from floor 10), **never Starving** | Hungry 11%, never Starving | Rests so often that it's rarely hungry (5%), Starving 1% |
 | Floor time about 60 / 90 minutes | 58–63 min on regular floors, 91–97 min on boss floors | 58–63 / 93–97 min | 61–68 / 94–101 min |
 | Caster use 40–60% of pool per regular fight | Occultist 60–75% from floor 11, Doctor 29–56% from floor 9 | Occultist 59–76%, Doctor 24–53% | Occultist 56–66%, Doctor 7–33% |
 | Potions | 7–9 per floor on floors 3–8, 3–4 per regular floor from floor 16 (6 drop) | 2–3 per regular floor from floor 16 | none |
@@ -375,6 +375,16 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 
 7. **Careless play is too punishing (Q-86).** A member falls in 44–73% of regular fights (target 20–30%), careless play wipes about 180 times per campaign (counting failed replays), and it wins 0–2% of bosses at the first attempt (target 10–25%). It never heals or drinks potions, so a boss built for parties that do is out of its reach. Either make the careless model heal a little, or lower its boss target to 0–10%.
 8. **Late fights hit softly (Q-91).** From floor 13, careful regular fights deal 31–37% of party HP (target 40–50%). From floor 9, elite fights take 28–39 s (target 45–60 s), shorter since the ultimate cooldowns were cut (Q-90). The Occultist spends 60–75% of her Mana per regular fight (target 40–60%).
+9. **Act I abilities make floors 3–5 too hard (Q-92).** With the approved Act I abilities and AI in the simulation (2026-11-30), careful regular fights on floors 3–5 deal 53–77% of party HP and down a member in 26–77% of them, elite fights down a member 67–99% of the time, and careful wipes rose from about 11 to 40 per campaign. Floors 6–30 are unchanged. A test with one ability group off at a time shows the cause is where the monsters attack from: hunters and ambushers come from the sides and rear, reaching the back row, and hunters go for the weakest member, usually the Occultist. Bleeding and the timed attacks add little. Careful play now beats the floor-5 boss 91% of the time at the first attempt (was 73%).
+
+   | Floors 1–5, careful, 24 seeds: members fall in regular fights | F1 | F2 | F3 | F4 | F5 |
+   |---|---|---|---|---|---|
+   | All Act I abilities and AI | 12% | 3% | 28% | 60% | 76% |
+   | Generic directions and targets (abilities still on) | 7% | 0% | 7% | 13% | 31% |
+   | Hunters pick random targets | 11% | 0% | 12% | 26% | 50% |
+   | No bleeding | 10% | 1% | 27% | 59% | 72% |
+   | No timed attacks | 8% | 3% | 30% | 63% | 77% |
+   | No abilities at all (as before) | 8% | 0% | 2% | 9% | 17% |
 
 **What the simulation simplifies.** Only the main abilities are modelled:
 - Soldier: Shield Bash.
@@ -384,9 +394,12 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 - Doctor: Cure, Regenerate, Triage, Mass Cure, Defibrillate, Sanctuary, Purifying Light, Sedative Dart.
 - Ultimates: all five.
 
-The only statuses modelled are stun, curse, damage over time and Wounded. Also:
+The statuses modelled are stun, curse, damage over time and Wounded, plus, from the Act I monsters, Bleeding, Poisoned, Slowed, Shielded (Curl Up), Reflecting and Knocked Back. Also:
 - Party level is set to the floor number.
-- Monsters attack from front, side or rear in the assumed 70/20/10 mix.
+- On floors 1–5, each monster is a random Act I type of its tier (`data/monsters.json`), with its abilities and AI. Other floors have generic monsters with basic attacks only.
+- Generic monsters and Act I brutes attack from front, side or rear in the assumed 70/20/10 mix. Guards come from the front, ambushers and hunters from a side (60%) or the rear (40%), swarms spread over the open sides, and a pouncer lands on a side (`SIM_AI_DIRECTIONS`).
+- A monster's Bleeding stack takes 5% of its raw hit every 0.5 s (`MONSTER_BLEED_TICK_SHARE`). A knocked-back party hits a wall half the time (`KNOCKBACK_WALL_CHANCE`). Statuses end with the fight.
+- Not modelled: Grappled (the simulated party never steps, it only turns), walking speed, Rat packs and dogs hunting with Rats (types are drawn one monster at a time), bleeding doubling when moved, and quest minibosses such as The Commander.
 - The party turns to face the largest group when nothing is in front. A careful party also turns to face a boss's summoned helpers.
 - Three play styles stand in for real players (§4). Real players mix them.
 - After a wipe the party reloads at full strength and replays the fight against new monsters, up to 2 times (`WIPE_RETRIES`). Only the winning attempt drops food. The per-fight figures describe first attempts. A boss still lost after the replays counts as beaten so the campaign can go on.
@@ -395,5 +408,5 @@ The only statuses modelled are stun, curse, damage over time and Wounded. Also:
 **Still open:** these numbers depend on systems not designed yet.
 - Crafting (Q-44). It's meant to cover the 5% food gap.
 - Shrine revive cost: decided as 20% of the floor's earnable gold, meaning all the gold found there plus the sale value of all its loot (Q-19). It needs a gold budget and item sale prices per floor, which aren't modelled yet, so a revive costs a flat 20 gold until then.
-- Monster abilities, AI and loot (Q-45). Floor bosses have the abilities in §3 (Q-88). Other monsters only make basic attacks. Act I abilities are approved in `bestiary.md` (2026-11-30) and still need adding here, with floors 1–5 re-checked against §4.
+- Monster abilities, AI and loot (Q-45). Floor bosses have the abilities in §3 (Q-88). The Act I monsters' abilities and AI are simulated (finding 9, Q-92). Monsters on floors 6–30 only make basic attacks until their acts are designed.
 - Ammunition and revive scrolls (Q-47, Q-71). The simulated party has no ranged users, so ammunition doesn't affect it yet.

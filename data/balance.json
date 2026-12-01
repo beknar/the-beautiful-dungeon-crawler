@@ -317,6 +317,31 @@
   "OUT_OF_COMBAT_REGEN": 0.002,
   "WOUNDED_HEALING_CUT": 0.5,
   "OFFHAND_ADDS_STAT_MOD": false,
+  "MONSTER_BLEED_TICK_SHARE": 0.05,
+  "BLEED_MAX_STACKS": 3,
+  "COLLISION_HP_PER_TILE": 0.05,
+  "COLLISION_STUN_S": 0.5,
+  "KNOCKBACK_WALL_CHANCE": 0.5,
+  "SIM_AI_DIRECTIONS": {
+   "brute": "mix",
+   "guard": {
+    "front": 1.0,
+    "side": 0.0,
+    "rear": 0.0
+   },
+   "ambusher": {
+    "front": 0.0,
+    "side": 0.6,
+    "rear": 0.4
+   },
+   "hunter": {
+    "front": 0.0,
+    "side": 0.6,
+    "rear": 0.4
+   },
+   "swarm": "spread"
+  },
+  "ACT_FLOORS": 5,
   "UNARMED_GEAR": [
    [
     "Cotton Wraps",

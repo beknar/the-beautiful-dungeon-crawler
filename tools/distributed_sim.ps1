@@ -7,7 +7,7 @@
   Seeds 0..Seeds-1 are split evenly over every process slot (local_jobs here plus each host's
   jobs). Each slot runs one Godot process over its own seed range and writes a part file. Host
   parts are copied back and merged with tools/merge_balance_sim.gd or tools/boss_grid.gd --merge.
-  The merge refuses parts made from different data/balance.json or src/sim/ code, so run with
+  The merge refuses parts made from different data/balance.json, data/monsters.json or src/sim/ code, so run with
   -Sync (or tools/remote_setup.ps1) after any change.
   Linux and Windows agree to about 15 significant digits, so a merged report from mixed machines
   matches a single-machine run in every count, but not byte for byte.

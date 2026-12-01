@@ -726,12 +726,22 @@ Title, character sheet, full map, shop, rest/camp, game over. Also needed *(prop
 | Menu (UI-13; closes the full map first if it's open) | Esc | Start |
 | Back out of a menu | Esc | B |
 | **Pause** (Q-29) | P | Y |
-| **Run** on / off (Q-46) | R | *(open)* |
-| **Combat actions** for the selected member, in §8.2 order (Q-29) | F1–F8 | *(open; proposed RB plus face buttons)* |
-| **Inventory**: every character's (Q-54) | I | *(open)* |
-| **Character sheets** | C | *(open)* |
+| **Run** on / off (Q-46) | R | Left-stick click (L3) |
+| **Inventory**: every character's (Q-54) | I | X |
+| **Character sheets** | C | Right-stick click (R3) |
+| **Combat actions** for the selected member (Q-29): | F1–F8, in §8.2 order | |
+| Attack | F1 | RT |
+| Cast | F2 | RB + X |
+| Use Item | F3 | RB + Y |
+| Defend | F4 | LT |
+| Swap Row | F5 | RB + B |
+| Flee | F6 | LB + B |
+| Special Move | F7 | RB + A |
+| Ultimate Move | F8 | LB + RB |
 
-All keys must be rebindable. **Touch** (Android and mobile web): the movement pad, the combat action buttons, and the Inventory and Character buttons are all on screen. Touch buttons for pause and the menu are still open, as are the gamepad bindings marked above (Q-29). Browsers keep some function keys for themselves (F5 reloads the page, F11 goes fullscreen), so F1–F8 must be checked in the Web build.
+The gamepad layout follows the usual Xbox 360 conventions (decided 2026-11-30, Q-29): the triggers attack and block, holding RB (or LB) turns the face buttons into the other actions, and clicking the left stick toggles running. Without a shoulder button held, the face buttons keep their own jobs (A interact, B back, X inventory, Y pause).
+
+All keys must be rebindable. **Touch** (Android and mobile web): the movement pad, the combat action buttons, and the Inventory and Character buttons are all on screen. Touch buttons for pause and the menu are still open (Q-29). Browsers keep some function keys for themselves (F5 reloads the page, F11 goes fullscreen), so F1–F8 must be checked in the Web build.
 
 ## 16. Art Direction
 
@@ -778,4 +788,4 @@ All keys must be rebindable. **Touch** (Android and mobile web): the movement pa
 ## 20. Not Yet Designed
 
 These systems are referenced but have no spec yet. Each is tracked in `requirements.md`:
-crafting (Q-44), monster abilities, AI and loot beyond Act I (Q-45; base stats are in `balance.md`, the roster and Act I in `bestiary.md`), the rest of the touch and gamepad controls (Q-29), and post-escape content and DLC (Q-20, Q-30).
+crafting (Q-44), monster abilities, AI and loot beyond Act I (Q-45; base stats are in `balance.md`, the roster and Act I in `bestiary.md`), touch buttons for pause and the menu (Q-29), and post-escape content and DLC (Q-20, Q-30).

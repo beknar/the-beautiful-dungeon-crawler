@@ -260,10 +260,6 @@ func _modifiers(ctx: CombatSim.Context) -> void:
 
 # ---- fights -----------------------------------------------------------------
 
-func _monster(row: Dictionary, t: int) -> CombatSim.Monster:
-	return CombatSim.make_monster(data, row, t)
-
-
 func _make_monsters(f: int, kind: String, alive_n: int) -> Array:
 	var row := data.row(f)
 	var list: Array = []
@@ -284,25 +280,45 @@ func _make_monsters(f: int, kind: String, alive_n: int) -> Array:
 	var budget: float = float(c("SIM_FIGHT_BUDGET_T3")[kind]) * alive_n
 	var total := 0.0
 	if kind == "elite":
-		list.append(_monster(row, 4))
+		list.append(CombatSim.make_for_floor(data, row, f, 4, rng))
 		total += float(data.tier(4)["hp"])
 	while total < budget - 0.15 and list.size() < 10:
 		var roll := rng.randf()
 		var t := 1 if roll < 0.30 else (2 if roll < 0.65 else 3)
 		if total + float(data.tier(t)["hp"]) > budget + 0.3:
 			t = 1
-		list.append(_monster(row, t))
+		list.append(CombatSim.make_for_floor(data, row, f, t, rng))   # an act's monster types, if it has any (Q-45)
 		total += float(data.tier(t)["hp"])
-	var mix: Dictionary = c("ATTACK_DIRECTION_MIX")
+	var counts := [0, 0, 0, 0]
 	for m in list:
-		var r := rng.randf()
-		if r < float(mix["front"]):
-			m.dir = 0
-		elif r < float(mix["front"]) + float(mix["side"]):
-			m.dir = 1 if rng.randf() < 0.5 else 3
-		else:
-			m.dir = 2
+		m.dir = _attack_dir(m, counts)
+		counts[m.dir] += 1
 	return list
+
+
+## Where a monster attacks from (relative to the party facing north): generic monsters and brutes use
+## ATTACK_DIRECTION_MIX; other AI profiles use SIM_AI_DIRECTIONS; swarm monsters take the side with
+## the fewest monsters so far (`counts`); a pouncer always lands on a side.
+func _attack_dir(m: CombatSim.Monster, counts: Array) -> int:
+	if bool(m.ab.get("pounce", false)):
+		return 1 if rng.randf() < 0.5 else 3
+	var how: Variant = "mix"
+	if m.ai != "":
+		how = c("SIM_AI_DIRECTIONS")[m.ai]
+	if how is String and String(how) == "spread":
+		var fewest: int = counts.min()
+		var dirs: Array[int] = []
+		for d in range(4):
+			if counts[d] == fewest:
+				dirs.append(d)
+		return dirs[rng.randi() % dirs.size()]
+	var mix: Dictionary = c("ATTACK_DIRECTION_MIX") if how is String else how
+	var r := rng.randf()
+	if r < float(mix["front"]):
+		return 0
+	if r < float(mix["front"]) + float(mix["side"]):
+		return 1 if rng.randf() < 0.5 else 3
+	return 2
 
 
 ## Plays one fight. After a wipe the party reloads at full strength and replays the fight against
