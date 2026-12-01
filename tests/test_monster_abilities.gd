@@ -148,12 +148,63 @@ func test_a_heal_removes_one_bleed_stack_but_a_regen_tick_does_not() -> void:
 	assert_eq(h.bleeds.size(), 1)
 
 
-func test_slowed_doubles_cooldowns() -> void:
+func test_regenerate_removes_one_bleed_stack_when_applied() -> void:   # GDD §8.4: any heal
+	var h := _hero("front", 50.0)
+	var m := _typed("rat")
+	var sim := _sim_with([h], [m])
+	sim._add_bleed(h, m, 2, 4.0)
+	sim._strip_bleed(h)
+	assert_eq(h.bleeds.size(), 1)
+
+
+func test_slowed_doubles_cooldowns_only_while_it_lasts() -> void:   # GDD §8.4
 	var h := _hero()
 	var sim := _sim_with([h])
-	assert_almost_eq(sim._action_cd(h, 2.0), 2.0, 0.001)
-	h.slowed = 1.0
-	assert_almost_eq(sim._action_cd(h, 2.0), 4.0, 0.001)
+	assert_almost_eq(sim._action_cd(h, 2.0), 2.0, 0.001, "the cooldown itself isn't changed")
+	h.cd = 2.0
+	h.slowed = 0.95   # just under 1 s, so float rounding can't add an 11th slowed tick
+	for i in 10:   # 1 s slowed: the cooldown runs at half speed
+		sim._tick_timers()
+	assert_almost_eq(h.cd, 1.5, 0.001)
+	for i in 10:   # 1 s more, no longer slowed
+		sim._tick_timers()
+	assert_almost_eq(h.cd, 0.5, 0.001)
+
+
+func test_a_fallen_member_loses_their_statuses() -> void:
+	var h := _hero("front", 5.0)
+	var m := _typed("rat")
+	var sim := _sim_with([h], [m])
+	sim._add_bleed(h, m, 2, 4.0)
+	h.poison_left = 4.0
+	h.poison_dps = 1.0
+	h.slowed = 2.0
+	sim._apply_damage(h, 10.0)
+	assert_true(h.down)
+	assert_true(h.bleeds.is_empty())
+	assert_eq(h.poison_left, 0.0)
+	assert_eq(h.slowed, 0.0)
+
+
+func test_reflected_blows_do_no_harm_to_the_monster() -> void:
+	var h := _hero()
+	var spiny := _typed("monster_underwater_01")
+	spiny.ab["reflect_melee"] = 1.0
+	var sim := _sim_with([h], [spiny])
+	assert_false(sim._melee_blow(h, spiny, 10.0))
+	assert_eq(spiny.hp, 100.0)
+	assert_almost_eq(h.hp, 90.0, 0.001, "the attacker takes it")
+	spiny.ab["reflect_melee"] = 0.0
+	assert_true(sim._melee_blow(h, spiny, 10.0))
+	assert_lt(spiny.hp, 100.0)
+
+
+func test_monster_types_get_their_own_abilities() -> void:
+	var a := CombatSim.make_typed(data, data.row(1), "monster_underwater_01")
+	var b := CombatSim.make_typed(data, data.row(1), "monster_underwater_01")
+	a.ab["reflect_melee"] = 0.0
+	assert_gt(float(b.ab["reflect_melee"]), 0.0)
+	assert_gt(float(data.monster_types["monster_underwater_01"]["abilities"]["reflect_melee"]), 0.0)
 
 
 func test_on_hit_statuses() -> void:
@@ -287,14 +338,33 @@ func test_quill_shake_hits_the_whole_party() -> void:
 func test_knockback_into_a_wall_or_open_floor() -> void:
 	var h := _hero()
 	var m := _typed("monster_underwater_03")
-	var sim := _sim_with([h], [m])
+	var spiny := _typed("monster_underwater_01", 1)
+	var sim := _sim_with([h], [m, spiny])
 	var chance: float = data.constants["KNOCKBACK_WALL_CHANCE"]
 	data.constants["KNOCKBACK_WALL_CHANCE"] = 1.0
-	sim._knock_back_party(1)
+	sim._knock_back_party(1, m)
 	assert_almost_eq(h.hp, 95.0, 0.001, "5% of max HP per tile not travelled")
 	assert_gte(h.cd, 0.5)
 	data.constants["KNOCKBACK_WALL_CHANCE"] = 0.0
 	m.cd = 0.0
-	sim._knock_back_party(1)
+	spiny.timed_cd = 0.0
+	spiny.timed_windup = 0.2
+	sim._knock_back_party(1, m)
 	assert_almost_eq(m.cd, m.move_cd, 0.001, "monsters need a step to close in again")
+	assert_almost_eq(spiny.timed_cd, spiny.move_cd, 0.001, "timed attacks wait too")
+	assert_almost_eq(spiny.timed_windup, spiny.move_cd, 0.001)
+	data.constants["KNOCKBACK_WALL_CHANCE"] = chance
+
+
+func test_knockback_into_a_monster_behind_is_a_collision() -> void:   # GDD §8.4
+	var h := _hero()
+	var m := _typed("monster_underwater_03", 0)
+	var rat := _typed("rat", 2)
+	var sim := _sim_with([h], [m, rat])
+	var chance: float = data.constants["KNOCKBACK_WALL_CHANCE"]
+	data.constants["KNOCKBACK_WALL_CHANCE"] = 0.0
+	rat.cd = 0.0
+	sim._knock_back_party(1, m)
+	assert_almost_eq(h.hp, 95.0, 0.001, "the Rat behind stops the party")
+	assert_eq(rat.cd, 0.0, "and gets no free delay")
 	data.constants["KNOCKBACK_WALL_CHANCE"] = chance

@@ -155,7 +155,7 @@ static func make_typed(data: BalanceData, row: Dictionary, id: String) -> Monste
 	var m := make_monster(data, row, int(rec["tier"]))
 	m.type_id = id
 	m.ai = String(rec.get("ai", ""))
-	m.ab = rec.get("abilities", {})
+	m.ab = (rec.get("abilities", {}) as Dictionary).duplicate(true)   # its own copy, not the shared data
 	m.move_cd = float(rec.get("move_cd_s", 0.6))
 	if m.ab.has("timed"):
 		m.timed_cd = float(m.ab["timed"]["every_s"])
@@ -282,9 +282,8 @@ func _rank() -> int:
 	return r
 
 
-func _action_cd(h: Hero, base: float) -> float:
-	var mult := ctx.cd_mult * (2.0 if h.slowed > 0.0 else 1.0)   # Slowed: ×2 (GDD §8.4)
-	return Rules.action_cooldown(base, mult, float(ctx.data.c("MIN_ACTION_CD_S")))
+func _action_cd(h: Hero, base: float) -> float:   # Slowed is in _tick_timers: cooldowns run at half speed
+	return Rules.action_cooldown(base, ctx.cd_mult, float(ctx.data.c("MIN_ACTION_CD_S")))
 
 
 func _ult_cooldown(cls: String) -> float:   # seconds of combat (ULT_COOLDOWNS, Q-90)
@@ -315,12 +314,20 @@ func _heal(target: Hero, amount: float, single: bool = true) -> void:
 	var before := target.hp
 	target.hp = minf(target.max_hp, target.hp + amount * mult)
 	healed += target.hp - before
-	if single and not target.bleeds.is_empty():
-		var shortest := 0
-		for i in range(1, target.bleeds.size()):
-			if float(target.bleeds[i][0]) < float(target.bleeds[shortest][0]):
-				shortest = i
-		target.bleeds.remove_at(shortest)
+	if single:
+		_strip_bleed(target)
+
+
+## Any heal removes one Bleeding stack, the one closest to running out (GDD §8.4). A heal over time
+## removes one when it's applied, not on every tick.
+func _strip_bleed(target: Hero) -> void:
+	if target.bleeds.is_empty():
+		return
+	var shortest := 0
+	for i in range(1, target.bleeds.size()):
+		if float(target.bleeds[i][0]) < float(target.bleeds[shortest][0]):
+			shortest = i
+	target.bleeds.remove_at(shortest)
 
 
 func _revive(target: Hero, pct: float) -> void:
@@ -404,16 +411,24 @@ func _weapon_hit(h: Hero, mult: float, use_mod: bool = true) -> float:
 	return Rules.weapon_damage(ctx.rng, h.die, mod, float(ctx.row["rarity"]), h.flat, _lvl_mult()) * mult
 
 
-func _attack(h: Hero, target: Monster, mult: float = 1.0) -> void:
+## A weapon attack. Returns true if it landed on the monster (not a miss, not reflected).
+func _attack(h: Hero, target: Monster, mult: float = 1.0) -> bool:
 	var dmg := Rules.hero_weapon_attack(ctx.rng, h, h.atk + ctx.hit_pen, target.ac, float(ctx.row["rarity"]),
 			_lvl_mult(), mult, _crit_chance(), _crit_mult(), bool(ctx.data.c("OFFHAND_ADDS_STAT_MOD")))
 	if dmg == 0.0:
-		return
+		return false
+	return _melee_blow(h, target, dmg)
+
+
+## A melee blow that has hit: Reflecting may turn it back on the attacker (GDD §8.4), otherwise
+## it lands as melee damage. Returns true if it landed on the monster.
+func _melee_blow(h: Hero, target: Monster, dmg: float) -> bool:
 	var reflect := float(target.ab.get("reflect_melee", 0.0))
 	if reflect > 0.0 and ctx.rng.randf() < reflect:
-		_apply_damage(h, dmg)   # Reflecting: the attacker takes the hit as it was rolled (GDD §8.4)
-		return
+		_apply_damage(h, dmg)   # the attacker takes the hit as it was rolled
+		return false
 	_damage_monster(target, dmg, true)
+	return true
 
 
 ## Returns the primary target if the spell hit it, else null.
@@ -484,7 +499,7 @@ func _tick_timers() -> void:
 	for h in heroes:
 		if h.down:
 			continue
-		h.cd -= TICK
+		h.cd -= TICK * (0.5 if h.slowed > 0.0 else 1.0)   # Slowed: ×2 cooldowns while it lasts (GDD §8.4)
 		h.ult_cd -= TICK   # ultimate cooldowns tick only in combat (Q-84)
 		h.wounded -= TICK
 		h.defending -= TICK
@@ -582,7 +597,7 @@ func _act_assassin(h: Hero) -> void:
 		if not target.boss and target.hp <= threshold * target.max_hp:
 			_kill_monster(target)   # Execution kills outright; Starving's damage cut doesn't apply
 		else:
-			_damage_monster(target, _weapon_hit(h, 5.0 if ctx.level >= 18 else 4.0) * 2.0, true)
+			_melee_blow(h, target, _weapon_hit(h, 5.0 if ctx.level >= 18 else 4.0) * 2.0)
 		h.ult_cd = _ult_cooldown("Assassin")
 		h.cd = _action_cd(h, h.weapon_cd)
 		return
@@ -599,9 +614,9 @@ func _act_assassin(h: Hero) -> void:
 		h.cd = _action_cd(h, h.weapon_cd)
 		return
 	if h.abil.get("hamstring", 0.0) <= 0.0 and h.stamina >= 20.0:
-		_attack(h, target)
-		target.dot_dps = 0.15 * float(ctx.row["avg_hit"])
-		target.dot_left = 4.0
+		if _attack(h, target):   # the bleed needs the blow to land
+			target.dot_dps = 0.15 * float(ctx.row["avg_hit"])
+			target.dot_left = 4.0
 		h.stamina -= 20.0
 		h.abil["hamstring"] = 12.0
 		h.cd = _action_cd(h, h.weapon_cd)
@@ -739,6 +754,7 @@ func _act_doctor(h: Hero) -> void:
 			_spend(h, 18.0)
 			low.regen_left = 10.0
 			low.regen_rate = 0.02 * low.max_hp
+			_strip_bleed(low)
 			h.abil["regen"] = 8.0
 			h.cd = _action_cd(h, 2.0)
 			return
@@ -811,6 +827,10 @@ func _apply_damage(target: Hero, dmg: float) -> void:
 		target.hp = 0.0
 		target.down = true
 		fallen[target] = true
+		target.bleeds = []   # a fallen member's statuses end, so a revive doesn't restart them
+		target.poison_left = 0.0
+		target.poison_dps = 0.0
+		target.slowed = 0.0
 
 
 ## A boss's abilities (balance.md §3, BOSS_DAMAGE_SPLIT): an area attack, a telegraphed Crushing
@@ -986,18 +1006,25 @@ func _land_timed(m: Monster, t: Dictionary) -> void:
 	_hit_hero(target, raw, r == Rules.Roll.CRIT, false)
 	_apply_on_hit(m, target, effects)
 	if int(t.get("knockback", 0)) > 0:
-		_knock_back_party(int(t["knockback"]))
+		_knock_back_party(int(t["knockback"]), m)
 
 
-## The party is Knocked Back (GDD §8.4). The simulation has no map, so a wall is right behind it
-## KNOCKBACK_WALL_CHANCE of the time: then every member takes collision damage and loses
-## COLLISION_STUN_S. Otherwise the party slides back and every monster needs a step per tile to close in.
-func _knock_back_party(tiles: int) -> void:
+## The party is Knocked Back away from `source` (GDD §8.4). A monster on the far side blocks it; the
+## simulation has no map, so otherwise a wall is right behind it KNOCKBACK_WALL_CHANCE of the time.
+## Blocked: every member takes collision damage and loses COLLISION_STUN_S. Not blocked: the party
+## slides back and every monster needs a step per tile to close in, for its basic and timed attacks.
+func _knock_back_party(tiles: int, source: Monster) -> void:
 	knockbacks += 1
-	if ctx.rng.randf() < float(ctx.data.c("KNOCKBACK_WALL_CHANCE")):
+	var behind := (_rel(source) + 2) % 4
+	var blocked := _alive_monsters().any(func(o): return _rel(o) == behind)
+	if blocked or ctx.rng.randf() < float(ctx.data.c("KNOCKBACK_WALL_CHANCE")):
 		for x in _alive_heroes():
 			_apply_damage(x, float(ctx.data.c("COLLISION_HP_PER_TILE")) * tiles * x.max_hp)
 			x.cd = maxf(x.cd, float(ctx.data.c("COLLISION_STUN_S")))
 		return
-	for o in _alive_monsters():
-		o.cd = maxf(o.cd, o.move_cd * tiles)
+	for o: Monster in _alive_monsters():
+		var closing := o.move_cd * tiles
+		o.cd = maxf(o.cd, closing)
+		o.timed_cd = maxf(o.timed_cd, closing)
+		if o.timed_windup > 0.0:
+			o.timed_windup = maxf(o.timed_windup, closing)
