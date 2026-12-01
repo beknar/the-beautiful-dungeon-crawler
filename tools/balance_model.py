@@ -72,6 +72,7 @@ BLEED_MAX_STACKS = 3             # GDD 8.4
 COLLISION_HP_PER_TILE = 0.05     # forced movement into a blocker: 5% of max HP per tile not travelled (GDD 8.4)
 COLLISION_STUN_S = 0.5
 KNOCKBACK_WALL_CHANCE = 0.5      # simulation only: how often a wall is right behind a knocked-back party
+HUNTER_FOCUS_CHANCE = 0.5        # a hunter goes for the weakest member it can reach this often, else anyone (Q-92 option b)
 # Simulation only: where monsters attack from, by AI profile. "mix" = ATTACK_DIRECTION_MIX;
 # swarm monsters take whichever side has the fewest monsters so far.
 SIM_AI_DIRECTIONS = {
@@ -137,21 +138,19 @@ SNACK_SATIETY = 10              # a snack between fights, per member
 #          below SNACK_BELOW while there's food; "none" = eat only when resting
 #   rest_before_boss: rest at the arena's safe room if the rest rules say so
 #   defib_out: the Doctor revives fallen members with Defibrillate after a fight
-#   face_flankers: when a monster at a side or the rear hits the back row, turn to face it and stay
-#                  on that side until it's clear (Q-92)
 SIM_POLICIES = {
     "careful": {"heal_scale": 1.0, "potion_hp": 0.30, "potion_res": 0.15, "reserves": True, "ults": "save",
-                "defend": True, "face_adds": True, "face_flankers": True, "sanctuary": True,
+                "defend": True, "face_adds": True, "sanctuary": True,
                 "rest": {"hp_below": 0.40, "resource_below": 0.25, "fatigue": "tired"},
                 "snack": "reserve", "rest_before_boss": True, "defib_out": True},
     "typical": {"heal_scale": 0.8, "potion_hp": 0.20, "potion_res": 0.10, "reserves": False, "ults": "ready",   # heals earlier (Q-90; was 0.6 / 0.15 / 0.08)
-                "defend": False, "face_adds": True, "face_flankers": True, "sanctuary": False,   # turns when hit from behind (Q-90, Q-92)
+                "defend": False, "face_adds": True, "sanctuary": False,   # turns when hit from behind (Q-90)
                 "rest": {"hp_below": 0.30, "resource_below": 0.10, "fatigue": "tired"},
                 "snack": "any", "rest_before_boss": True, "defib_out": True,
                 # More careful late (Q-90): from this floor these settings replace the ones above.
                 "late": {"from_floor": 15, "ults": "save", "reserves": True}},
     "careless": {"heal_scale": 0.0, "potion_hp": 0.0, "potion_res": 0.0, "reserves": False, "ults": "big",
-                 "defend": False, "face_adds": False, "face_flankers": False, "sanctuary": False,
+                 "defend": False, "face_adds": False, "sanctuary": False,
                  "rest": {"hp_below": 0.25, "resource_below": -1.0, "fatigue": "exhausted"},
                  "snack": "none", "rest_before_boss": False, "defib_out": False},
 }
@@ -199,10 +198,12 @@ BOSS_GROSS_ATTRITION = 2.0   # boss deals 2x party HP over the fight; healing mu
 
 # Per-floor monster HP multiplier (Q-83, Q-85), calibrated with the simulation so a careful party's
 # regular fights take about REGULAR_FIGHT_S on every floor. Applies to all monsters and to bosses.
-MONSTER_HP_SCALE = [0.51, 0.45, 0.64, 0.77, 0.85, 0.95, 0.96, 0.96, 1.04, 1.07, 1.11, 1.11, 1.11, 1.11, 1.11, 1.15, 1.17, 1.21, 1.27, 1.29, 1.39, 1.39, 1.37, 1.45, 1.4, 1.68, 1.71, 1.75, 1.74, 1.84]   # index 0 = floor 1
+# Floors 1-5 recalibrated with the Act I abilities on (Q-92; were 0.51, 0.45, 0.64, 0.77, 0.85).
+MONSTER_HP_SCALE = [0.47, 0.41, 0.52, 0.62, 0.62, 0.95, 0.96, 0.96, 1.04, 1.07, 1.11, 1.11, 1.11, 1.11, 1.11, 1.15, 1.17, 1.21, 1.27, 1.29, 1.39, 1.39, 1.37, 1.45, 1.4, 1.68, 1.71, 1.75, 1.74, 1.84]   # index 0 = floor 1
 
 # Per-boss tuning (balance.md §4 boss targets), calibrated with tools/boss_grid.gd.
-BOSS_HP_MULT = {5: 0.44, 10: 0.44, 15: 0.41, 20: 0.4, 25: 0.35, 30: 0.29}
+# Floor 5: 0.44 -> 0.60 keeps the boss's HP as it was when floor 5's HP scale went 0.85 -> 0.62 (Q-92).
+BOSS_HP_MULT = {5: 0.60, 10: 0.44, 15: 0.41, 20: 0.4, 25: 0.35, 30: 0.29}
 BOSS_DMG_MULT = {5: 1.13, 10: 1.41, 15: 1.96, 20: 2.94, 25: 3.2, 30: 4.51}
 # How a boss's damage budget is split (Q-88). The shares add up to 1. Mostly burst (Crushing Blow)
 # rather than steady damage, so late healing matters less (Q-90; was 0.4 / 0.3 / 0.3).

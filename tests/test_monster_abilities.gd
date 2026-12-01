@@ -194,8 +194,18 @@ func test_hunter_hits_the_weakest_member_it_can_reach() -> void:
 	var weak := _hero("back", 30.0)
 	var slider := _typed("parasite_slider", 1)
 	var sim := _sim_with([strong, weak], [slider])
+	var focus: float = data.constants["HUNTER_FOCUS_CHANCE"]
+	data.constants["HUNTER_FOCUS_CHANCE"] = 1.0
 	assert_eq(sim._pick_target(1, slider), weak)
 	assert_eq(sim._pick_target(0, slider), strong, "from ahead it can only reach the front row")
+	data.constants["HUNTER_FOCUS_CHANCE"] = 0.5
+	var weak_hits := 0
+	for i in 400:
+		if sim._pick_target(1, slider) == weak:
+			weak_hits += 1
+	# Half the time the weakest, the other half either member: about 75% on the weaker one.
+	assert_between(weak_hits, 260, 340, "focuses only part of the time (Q-92 option b)")
+	data.constants["HUNTER_FOCUS_CHANCE"] = focus
 
 
 func test_death_burst_poisons_the_row_facing_it() -> void:
@@ -237,57 +247,6 @@ func test_quill_shake_hits_the_whole_party() -> void:
 	sim._monsters_act()
 	assert_lt(a.hp, 100.0)
 	assert_lt(b.hp, 100.0)
-
-
-func _policy(name: String) -> Dictionary:
-	return data.c("SIM_POLICIES")[name]
-
-
-func test_careful_party_turns_to_a_flanker_hitting_the_back_row() -> void:   # Q-92 option (a)
-	var front := _hero("front")
-	var back := _hero("back")
-	var side := _typed("parasite_slider", 1)
-	var ahead := _typed("rat", 0)
-	var sim := _sim_with([front, back], [ahead, side])
-	sim.ctx.pol = _policy("careful")
-	sim._note_flanker(side, front)
-	assert_eq(sim.flank_dir, -1, "a hit on the front row doesn't make the party turn")
-	sim._note_flanker(ahead, back)
-	assert_eq(sim.flank_dir, -1, "nor does a monster already ahead")
-	sim._note_flanker(side, back)
-	assert_eq(sim.flank_dir, 1)
-
-
-func test_careless_party_ignores_flankers() -> void:
-	var back := _hero("back")
-	var side := _typed("parasite_slider", 3)
-	var sim := _sim_with([_hero("front"), back], [side])
-	sim.ctx.pol = _policy("careless")
-	sim._note_flanker(side, back)
-	assert_eq(sim.flank_dir, -1)
-
-
-func test_the_party_holds_the_flanker_side_until_it_is_clear() -> void:
-	var front := _hero("front")
-	front.die = 1
-	var back := _hero("back")
-	var ahead := _typed("rat", 0)
-	ahead.hp = 1e6
-	ahead.max_hp = 1e6
-	ahead.ab = {}
-	var side := _typed("parasite_slider", 1)
-	side.hp = 1e6
-	side.max_hp = 1e6
-	var sim := _sim_with([front, back], [ahead, side])
-	sim.ctx.pol = _policy("careful")
-	sim.ctx.kind = "regular"
-	sim.flank_dir = 1
-	front.cd = 100.0
-	back.cd = 100.0
-	ahead.cd = 100.0
-	side.cd = 100.0
-	sim.run(sim.heroes, sim.monsters, sim.ctx)   # nobody acts; the fight times out
-	assert_eq(sim.facing, 1, "turned to the flanker and stayed")
 
 
 func test_knockback_into_a_wall_or_open_floor() -> void:
