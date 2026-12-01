@@ -294,6 +294,52 @@ func test_hunter_hits_the_weakest_member_it_can_reach() -> void:
 	data.constants["HUNTER_FOCUS_CHANCE"] = focus
 
 
+## Damage a member of `row` takes from one 40-point hit coming from `rel`, with the same random roll.
+func _hit_from(row: String, rel: int) -> float:
+	var h := _hero(row)
+	var sim := _sim_with([h])
+	sim._hit_hero(h, 40.0, false, false, rel)
+	return 100.0 - h.hp
+
+
+func test_back_row_takes_less_from_a_side_or_the_rear() -> void:   # Q-92 test
+	var cut := float(data.c("BACK_ROW_FLANK_TAKEN"))
+	var full := _hit_from("back", 0)
+	assert_gt(full, 0.0)
+	assert_almost_eq(_hit_from("back", 1), full * cut, 0.001, "from a side")
+	assert_almost_eq(_hit_from("back", 2), full * cut, 0.001, "from the rear")
+	assert_almost_eq(_hit_from("back", 3), full * cut, 0.001, "from the other side")
+	assert_almost_eq(_hit_from("back", -1), full, 0.001, "a hit with no direction (a boss's area attack)")
+	assert_almost_eq(_hit_from("front", 1), full, 0.001, "the front row takes it all")
+
+
+func test_fewer_hunters_and_ambushers_on_floors_three_to_five() -> void:   # Q-92 test
+	var w := float(data.c("FLANKER_TYPE_WEIGHT"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var flankers := 0
+	for i in 2000:
+		var m := CombatSim.make_for_floor(data, data.row(4), 4, 3, rng)
+		if m.ai in ["hunter", "ambusher"]:
+			flankers += 1
+	# Tier 3 has two flanker types and two others.
+	var expected := 2000.0 * 2.0 * w / (2.0 * w + 2.0)
+	assert_between(flankers, int(expected) - 80, int(expected) + 80)
+	for i in 50:
+		assert_eq(CombatSim.make_for_floor(data, data.row(4), 4, 2, rng).type_id, "monster_underwater_04",
+			"a tier with only a hunter keeps it")
+
+
+func test_floors_one_and_two_draw_types_as_before() -> void:   # Q-92 test: only floors 3-5 are weighted
+	var a := RandomNumberGenerator.new()
+	a.seed = 5
+	var b := RandomNumberGenerator.new()
+	b.seed = 5
+	var ids := data.act_types("I", 1)
+	for i in 50:
+		assert_eq(CombatSim.make_for_floor(data, data.row(2), 2, 1, a).type_id, ids[b.randi() % ids.size()])
+
+
 func test_death_burst_poisons_the_row_facing_it() -> void:
 	var front := _hero("front")
 	var back := _hero("back")

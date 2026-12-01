@@ -163,12 +163,32 @@ static func make_typed(data: BalanceData, row: Dictionary, id: String) -> Monste
 
 
 ## A random monster type of tier t for floor f's act, or a generic monster if the act has none.
-## Draws from rng only when there's a type to pick.
+## Draws from rng only when there's a type to pick. On FLANKER_WEIGHT_FLOORS, hunter and ambusher
+## types are drawn FLANKER_TYPE_WEIGHT as often as the others of their tier (Q-92 test).
 static func make_for_floor(data: BalanceData, row: Dictionary, f: int, t: int, rng: RandomNumberGenerator) -> Monster:
 	var ids := data.act_types(data.act_of(f), t)
 	if ids.is_empty():
 		return make_monster(data, row, t)
-	return make_typed(data, row, ids[rng.randi() % ids.size()])
+	var weighted := (data.c("FLANKER_WEIGHT_FLOORS") as Array).any(func(x): return int(x) == f)   # JSON numbers are floats
+	var weights: Array[float] = []
+	var total := 0.0
+	var mixed := false
+	for id in ids:
+		var w := 1.0
+		if weighted and String(data.monster_types[id].get("ai", "")) in ["hunter", "ambusher"]:
+			w = float(data.c("FLANKER_TYPE_WEIGHT"))
+		if not weights.is_empty() and w != weights[0]:
+			mixed = true
+		weights.append(w)
+		total += w
+	if not mixed:   # all weights equal: the plain draw, so other floors' random streams don't change
+		return make_typed(data, row, ids[rng.randi() % ids.size()])
+	var r := rng.randf() * total
+	for i in ids.size():
+		r -= weights[i]
+		if r < 0.0:
+			return make_typed(data, row, ids[i])
+	return make_typed(data, row, ids[ids.size() - 1])
 
 
 func run(p_heroes: Array, p_monsters: Array, p_ctx: Context) -> Dictionary:
@@ -802,8 +822,11 @@ func _pick_target(rel: int, m: Monster = null) -> Hero:
 	return target
 
 
-func _hit_hero(target: Hero, raw: float, crit: bool, wound: bool) -> void:
+## `from_rel`: the direction the hit comes from, relative to the party's facing (-1 = no direction).
+## A back-row member hit from a side or the rear takes BACK_ROW_FLANK_TAKEN of it (CMB-15, Q-92).
+func _hit_hero(target: Hero, raw: float, crit: bool, wound: bool, from_rel: int = -1) -> void:
 	var dmg := Rules.monster_damage(ctx.rng, raw, target.armor, _crit_mult() if crit else 1.0)
+	dmg *= Rules.flank_taken(target.row, from_rel, float(ctx.data.c("BACK_ROW_FLANK_TAKEN")))
 	if guard_left > 0.0 and target.cls == "Soldier":
 		dmg *= 0.5
 	if sanct_left > 0.0:
@@ -911,7 +934,7 @@ func _monsters_act() -> void:
 		_after_first_strike(m)
 		if r == Rules.Roll.MISS:
 			continue
-		_hit_hero(target, m.dmg, r == Rules.Roll.CRIT, m.boss)
+		_hit_hero(target, m.dmg, r == Rules.Roll.CRIT, m.boss, _rel(m))
 		_apply_on_hit(m, target, m.ab.get("on_hit", []))
 	monsters.append_array(summons)
 
@@ -984,7 +1007,7 @@ func _land_timed(m: Monster, t: Dictionary) -> void:
 	var effects: Array = t.get("on_hit", [])
 	if String(t["target"]) == "party":   # an area hit: no roll
 		for x in _alive_heroes():
-			_hit_hero(x, raw, false, false)
+			_hit_hero(x, raw, false, false, _rel(m))
 			_apply_on_hit(m, x, effects)
 		return
 	var target: Hero
@@ -1003,7 +1026,7 @@ func _land_timed(m: Monster, t: Dictionary) -> void:
 	var r := Rules.roll_hit(ctx.rng, m.atk, int(round(target.ac)), _crit_chance())
 	if r == Rules.Roll.MISS:
 		return
-	_hit_hero(target, raw, r == Rules.Roll.CRIT, false)
+	_hit_hero(target, raw, r == Rules.Roll.CRIT, false, _rel(m))
 	_apply_on_hit(m, target, effects)
 	if int(t.get("knockback", 0)) > 0:
 		_knock_back_party(int(t["knockback"]), m)

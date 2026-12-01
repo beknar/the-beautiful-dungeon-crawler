@@ -51,9 +51,9 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | **Release** | PC, Web, Android |
 
 **Next decisions** (see `requirements.md` §5):
-- **Q-92:** with the Act I monsters, gentler hunters, fewer flank attacks, recalibrated HP and a retuned floor-5 boss, floors 1–5 hit their fight-length, damage and boss targets, but members still fall too often on floors 3–5 (9–47% of careful regular fights, target under 5%).
-- **Q-86:** careless play still loses a member in 44–73% of regular fights and wins 0–2% of bosses (careful and typical play are now within 5 points of their boss targets). Make the careless model heal a little, or lower its targets.
-- **Q-91:** late fights deal too little damage, and late elite fights are short (28–39 s).
+- **Q-92:** with the Act I monsters, gentler hunters, fewer flankers, a sturdier back row (75% damage from side and rear hits, proposed), recalibrated HP and retuned bosses, floors 1–5 hit their fight-length and damage targets and floor 3 its falls target. Members still fall too often on floors 4–5 (13% and 21% of careful regular fights, target under 5%).
+- **Q-86:** careless play still loses a member in 43–78% of regular fights and wins 0–3% of bosses (careful and typical play are within 5 points of their boss targets, except typical play on floor 10). Make the careless model heal a little, or lower its targets.
+- **Q-91:** late fights deal too little damage, and late elite fights are short (26–37 s).
 - **Q-44:** design crafting (meant to cover the 5% food gap).
 - **Q-45:** design abilities, AI and loot for Acts II–VI (Act I is approved and in the balance simulation).
 - **Q-29:** touch buttons for pause and the menu.

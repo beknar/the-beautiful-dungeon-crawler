@@ -176,7 +176,8 @@ func _monster_attack(m: FloorMonster, world_dir: int) -> void:
 		messages.append("The %s misses the %s." % [m.name, target.cls])
 		return
 	var crit := float(balance.c("CRIT_MULT")) if r == Rules.Roll.CRIT else 1.0
-	var dmg := Rules.monster_damage(rng, m.stats.dmg, target.armor, crit)
+	var dmg := Rules.monster_damage(rng, m.stats.dmg, target.armor, crit) \
+		* Rules.flank_taken(target.row, rel, float(balance.c("BACK_ROW_FLANK_TAKEN")))   # CMB-15, Q-92
 	target.hp -= dmg
 	messages.append("The %s %s the %s for %d." % [m.name, "crits" if r == Rules.Roll.CRIT else "hits", target.cls, ceili(dmg)])
 	if target.hp <= 0.0:

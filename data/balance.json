@@ -322,7 +322,14 @@
   "COLLISION_HP_PER_TILE": 0.05,
   "COLLISION_STUN_S": 0.5,
   "KNOCKBACK_WALL_CHANCE": 0.5,
-  "HUNTER_FOCUS_CHANCE": 0.5,
+  "HUNTER_FOCUS_CHANCE": 0.25,
+  "FLANKER_TYPE_WEIGHT": 0.5,
+  "FLANKER_WEIGHT_FLOORS": [
+   3,
+   4,
+   5
+  ],
+  "BACK_ROW_FLANK_TAKEN": 0.75,
   "SIM_AI_DIRECTIONS": {
    "brute": "mix",
    "guard": {
@@ -741,20 +748,20 @@
    1.84
   ],
   "BOSS_HP_MULT": {
-   "5": 0.58,
-   "10": 0.44,
-   "15": 0.41,
-   "20": 0.4,
+   "5": 0.61,
+   "10": 0.46,
+   "15": 0.48,
+   "20": 0.42,
    "25": 0.35,
-   "30": 0.29
+   "30": 0.28
   },
   "BOSS_DMG_MULT": {
    "5": 1.13,
    "10": 1.41,
    "15": 1.96,
-   "20": 2.94,
-   "25": 3.2,
-   "30": 4.51
+   "20": 3.07,
+   "25": 3.52,
+   "30": 5.19
   },
   "BOSS_DAMAGE_SPLIT": {
    "basic": 0.3,
@@ -1027,7 +1034,7 @@
    "k_factor": 0.389,
    "doctor_cover": 0.6,
    "hp_scale": 0.69,
-   "boss_hp": 1820,
+   "boss_hp": 1914,
    "boss_dps_raw": 5.2
   },
   {
@@ -1247,7 +1254,7 @@
    "k_factor": 0.614,
    "doctor_cover": 0.66,
    "hp_scale": 1.07,
-   "boss_hp": 3378,
+   "boss_hp": 3532,
    "boss_dps_raw": 14.1
   },
   {
@@ -1467,7 +1474,7 @@
    "k_factor": 0.794,
    "doctor_cover": 0.75,
    "hp_scale": 1.11,
-   "boss_hp": 4224,
+   "boss_hp": 4945,
    "boss_dps_raw": 29.4
   },
   {
@@ -1687,8 +1694,8 @@
    "k_factor": 1.132,
    "doctor_cover": 0.74,
    "hp_scale": 1.29,
-   "boss_hp": 6352,
-   "boss_dps_raw": 65.1
+   "boss_hp": 6670,
+   "boss_dps_raw": 68.0
   },
   {
    "floor": 21,
@@ -1908,7 +1915,7 @@
    "doctor_cover": 0.75,
    "hp_scale": 1.4,
    "boss_hp": 7574,
-   "boss_dps_raw": 93.2
+   "boss_dps_raw": 102.5
   },
   {
    "floor": 26,
@@ -2127,8 +2134,8 @@
    "k_factor": 1.675,
    "doctor_cover": 0.74,
    "hp_scale": 1.84,
-   "boss_hp": 9722,
-   "boss_dps_raw": 171.4
+   "boss_hp": 9387,
+   "boss_dps_raw": 197.2
   }
  ]
 }
