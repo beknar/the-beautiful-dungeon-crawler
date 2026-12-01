@@ -78,7 +78,7 @@ A slash goes on a weapon. Its bonus damage and effect apply on every hit. Each b
 
 **Ultimate:** **Hold the Line** ([Ultimate moves](#ultimate-moves)).
 
-**Class quest:** *The Commander's Sword* (the Dark Knight miniboss, `bestiary.md`) gives a magic sword that can also take a slash.
+**Class quest:** *The Commander's Sword* (floor 1, The Commander miniboss, `bestiary.md`) gives the Commander's dress sabre, a magic sword that can also take a slash.
 
 ---
 
