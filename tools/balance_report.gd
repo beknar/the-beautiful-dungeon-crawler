@@ -23,10 +23,12 @@ static func run_seeds(data: BalanceData, seed_start: int, seeds: int) -> Diction
 	return runs
 
 
-## Fingerprint of everything that changes results: data/balance.json plus every script in src/sim/.
-## Parts with different fingerprints must not be merged.
+## Fingerprint of everything that changes results: data/balance.json, data/monsters.json (the monster
+## types and their abilities) and every script in src/sim/. Parts with different fingerprints must
+## not be merged.
 static func sim_fingerprint() -> String:
-	var parts: Array[String] = [FileAccess.get_md5("res://data/balance.json")]
+	var parts: Array[String] = [FileAccess.get_md5("res://data/balance.json"),
+		"monsters:%s" % FileAccess.get_md5("res://data/monsters.json")]
 	var files := Array(DirAccess.get_files_at("res://src/sim"))
 	files.sort()
 	for f in files:

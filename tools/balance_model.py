@@ -66,6 +66,25 @@ OUT_OF_COMBAT_REGEN = 0.002  # Mana/Faith/Ki per second out of combat, as a shar
 WOUNDED_HEALING_CUT = 0.50   # boss attacks apply Wounded: healing received -50% (Q-81)
 OFFHAND_ADDS_STAT_MOD = False  # dual wielding: the off-hand hit adds no stat modifier (Q-80)
 
+# Monster abilities (Q-45; the monster types and their abilities are in data/monsters.json)
+MONSTER_BLEED_TICK_SHARE = 0.05  # a monster's Bleeding stack takes this share of its raw hit every 0.5 s
+BLEED_MAX_STACKS = 3             # GDD 8.4
+COLLISION_HP_PER_TILE = 0.05     # forced movement into a blocker: 5% of max HP per tile not travelled (GDD 8.4)
+COLLISION_STUN_S = 0.5
+KNOCKBACK_WALL_CHANCE = 0.5      # simulation only: how often a wall is right behind a knocked-back party
+HUNTER_FOCUS_CHANCE = 0.5        # a hunter goes for the weakest member it can reach this often, else anyone (Q-92 option b)
+# Simulation only: where monsters attack from, by AI profile. "mix" = ATTACK_DIRECTION_MIX;
+# swarm monsters take whichever side has the fewest monsters so far.
+SIM_AI_DIRECTIONS = {
+    "brute": "mix",
+    "guard": {"front": 1.0, "side": 0.0, "rear": 0.0},
+    "ambusher": {"front": 0.0, "side": 0.6, "rear": 0.4},
+    "hunter": {"front": 0.6, "side": 0.3, "rear": 0.1},   # was side 0.6, rear 0.4 (Q-92 option c)
+    "swarm": "spread",
+}
+AMBUSHER_THEN_FRONT = True       # an ambusher flanks for its first attack, then comes round to the front (Q-92 option c)
+ACT_FLOORS = 5                   # floors per act: act I is floors 1-5 (bestiary.md)
+
 UNARMED_GEAR = [  # (name, first floor, cooldown points, flat bonus per hit); Martial Artist only (Q-79)
     ("Cotton Wraps", 1, -1, 0), ("Leather Wraps", 6, -1, 1), ("Silk Wraps", 11, -2, 1),
     ("Kevlar Wraps", 16, -2, 1), ("Carbon-Fiber Wraps", 21, -2, 2), ("Monofilament Wraps", 26, -2, 2),
@@ -180,10 +199,12 @@ BOSS_GROSS_ATTRITION = 2.0   # boss deals 2x party HP over the fight; healing mu
 
 # Per-floor monster HP multiplier (Q-83, Q-85), calibrated with the simulation so a careful party's
 # regular fights take about REGULAR_FIGHT_S on every floor. Applies to all monsters and to bosses.
-MONSTER_HP_SCALE = [0.51, 0.45, 0.64, 0.77, 0.85, 0.95, 0.96, 0.96, 1.04, 1.07, 1.11, 1.11, 1.11, 1.11, 1.11, 1.15, 1.17, 1.21, 1.27, 1.29, 1.39, 1.39, 1.37, 1.45, 1.4, 1.68, 1.71, 1.75, 1.74, 1.84]   # index 0 = floor 1
+# Floors 1-5 recalibrated with the Act I abilities and Q-92 options (b)-(d) on (were 0.51, 0.45, 0.64, 0.77, 0.85).
+MONSTER_HP_SCALE = [0.47, 0.41, 0.59, 0.69, 0.69, 0.95, 0.96, 0.96, 1.04, 1.07, 1.11, 1.11, 1.11, 1.11, 1.11, 1.15, 1.17, 1.21, 1.27, 1.29, 1.39, 1.39, 1.37, 1.45, 1.4, 1.68, 1.71, 1.75, 1.74, 1.84]   # index 0 = floor 1
 
 # Per-boss tuning (balance.md §4 boss targets), calibrated with tools/boss_grid.gd.
-BOSS_HP_MULT = {5: 0.44, 10: 0.44, 15: 0.41, 20: 0.4, 25: 0.35, 30: 0.29}
+# Floor 5 retuned with tools/boss_grid.gd after its HP scale changed (Q-92; was 0.44 at HP scale 0.85).
+BOSS_HP_MULT = {5: 0.58, 10: 0.44, 15: 0.41, 20: 0.4, 25: 0.35, 30: 0.29}
 BOSS_DMG_MULT = {5: 1.13, 10: 1.41, 15: 1.96, 20: 2.94, 25: 3.2, 30: 4.51}
 # How a boss's damage budget is split (Q-88). The shares add up to 1. Mostly burst (Crushing Blow)
 # rather than steady damage, so late healing matters less (Q-90; was 0.4 / 0.3 / 0.3).

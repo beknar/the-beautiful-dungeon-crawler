@@ -4,7 +4,7 @@ Monster roster for **The Beautiful Dungeon Crawler**. See [`game-design-doc.md`]
 
 | | |
 |---|---|
-| Status | Draft 1. Only the roster is drafted. Stats, AI and abilities are not designed yet (Q-45) |
+| Status | Draft 1: the roster. Base stats per tier are in `balance.md` §3. **Act I abilities, AI and loot are approved** ([below](#act-i-abilities-ai-and-loot-q-45), 2026-11-30). Other acts are not designed yet (Q-45) |
 | Source | [beknar/claude-ue5](https://github.com/beknar/claude-ue5): `docs/monsters.md` (107 creatures ranked by looks) and `docs/humanoid_enemies.md` (140 humanoid enemies). Those pages have a picture of every model |
 | Asset location | `I:\game assets\3d epicgames media packs\VaultCache\FabLibrary` (Fab library cache, in Unreal format). The *Creatures Insects Pack* and *Humanoids Monsters Pack* exist only in Unity format |
 
@@ -46,7 +46,7 @@ The source ranks each model by **how tough it looks** (1 = pushover, 5 = boss). 
 | Quest | Miniboss |
 |---|---|
 | Rats Below the Granary | Rat King: the Rat (#1) at about 2.5× scale |
-| The Commander's Sword | Dark Knight (humanoid) |
+| The Commander's Sword (floor 1) | **The Commander**: Half Creature 02 (#13, the legless torso in a tactical vest) at about 1.4× scale. Was the Dark Knight before the quest moved to floor 1 (Q-18) |
 | The Rival Thief | Ninja or Shadow Operative (humanoid) |
 | The Manual of Techniques (tournaments) | Demon Brawler, Mutant Brawler, Ninja |
 | Consecrate the Shrines (undead guards) | Wraith, Walker |
@@ -202,9 +202,48 @@ These are the 140 humanoids, grouped by proposed act. Some overlap with the crea
 | VI Cyberspace | Cyber Hunter, Cyber Convict, Spire Guard, Dystopian Trooper, Dystopian General, Future Soldier, Future Heavy, Power Armour, Skull Valkyrie, Wraith, Ninja, Dark Knight, Demonic Warrior, Demon Brawler, Lava Devil, Befouler, Horned Fiend, Ram Fiend, Tendril Fiend, Scythe Fiend, Blade Fiend, Bloated Fiend, Crowned Fiend, Medusa Fiend, Skull Fiend, Horned Devil |
 | Unassigned | Viking, Ulf, Skull Tribesman, Shaman (fantasy-tribal, a poor fit for a modern act). Zombie Kid (child enemy, excluded for rating) |
 
+## Act I: abilities, AI and loot (Q-45)
+
+Drafted and **approved 2026-11-30** for the floor-1 vertical slice and the rest of the sewers (floors 1–5). Stats come from the tier (`balance.md` §3); ability numbers are relative to the monster's own basic hit. Statuses are the ones in GDD §8.4.
+
+**AI profiles** (one per monster, a data field):
+
+| Profile | Behaviour |
+|---|---|
+| **swarm** | Spreads out to fill the open sides around the party. Attacks a random member it can reach |
+| **brute** | Comes straight at the party. Attacks a random member it can reach |
+| **ambusher** | Waits, unmoving, outside the light until the party passes, then makes its first attack from a side or the rear. After that it comes round to the party's front (Q-92) |
+| **hunter** | Usually comes at the front, sometimes circles to a side or the rear (60/30/10 in the simulation, *proposed*). Half the time it attacks the member with the lowest HP that it can reach, otherwise anyone (Q-92) |
+| **guard** | Never leaves its room and holds the doorway. Doesn't give up the chase while the party is in its room |
+
+**Loot.** Every monster carries its share of the floor's food budget (40% of a floor's food comes from monsters, in proportion to tier, `balance.md` §5). The table lists only what comes on top of that. Gold purses (small, medium, large) get amounts when floors have a gold budget (Q-19). Crafting materials wait for the crafting design (Q-44). Equipment comes only from tier-4 monsters, minibosses, bosses and chests, all out of the floor's 6 pieces.
+
+| # | Monster | Tier | Abilities | AI | Extra loot |
+|---|---|---|---|---|---|
+| 1 | Rat | 1 | **Gnaw:** 10% chance on hit of Bleeding (1 stack, 4 s). Comes in packs of 3–5 and runs away below 25% HP | swarm | — |
+| 2 | Half Creature 04 | 1 | **Grab:** 15% chance on hit to Grapple the party for 2 s (it can't step). Moves at half speed | ambusher | — |
+| 3 | Parasite Slider | 1 | Moves twice as fast. **Slime:** 20% chance on hit of Slowed for 2 s | hunter | — |
+| 5 | Half Creature 05 | 1 | **Rake:** 20% chance on hit of Bleeding (1 stack, 4 s) | swarm | — |
+| 11 | Half Creature 01 (the Gut Crawler) | 1 | **Burst:** when it dies, the row facing it is Poisoned (1% of max HP per turn, 2 turns) | brute | — |
+| 13 | Half Creature 02 (the Soldier Crawler) | 1 | **Vest:** takes 10% less damage | brute | 25%: 5–10 Nails or Arrows. 10%: small gold |
+| 24 | Monster Underwater 04 (the Crested Fish-man) | 2 | **Slime Slap:** 30% chance on hit of Slowed for 4 s. Lies in wait in water tiles | hunter | 10%: small gold. 10%: crafting material |
+| 40 | Creepy | 3 | **Ambush Bite:** its first attack from hiding is a critical hit | ambusher | — |
+| 41 | Pangolin | 3 | **Curl Up:** once per fight, below 50% HP, it curls up for 4 s: Shielded (−50% damage), no attacks. **Tail Spike:** 20% chance on hit of Bleeding (1 stack, 4 s) | brute | 10%: crafting material |
+| 42 | Monster Underwater 02 | 3 | **Lamprey Bite:** 30% chance on hit of Bleeding (1 stack, 6 s) | hunter | 15%: small gold |
+| 43 | Monster Underwater 03 (the Hammerhead) | 3 | **Headbutt:** every 12 s, a hit that Knocks the party Back 1 tile (a wall behind it means collision damage, GDD §8.4) | brute | 15%: small gold |
+| 74 | Monster Underwater 01 | 4 | **Impale:** every 10 s it winds up for 1.5 s, then hits one front-row member for 2× damage plus 2 Bleeding stacks. **Spines:** Reflecting (melee) 15% | guard | 50%: equipment. 10%: Ki Seal (tier 1). Small gold |
+| 87 | Ripper Dog | 4 | **Pounce:** starts a fight by leaping from up to 3 tiles away onto a side tile. **Quill Shake:** every 15 s, hits the whole party for half a basic hit, with a 20% chance each of Bleeding. Fast. Often hunts with 2–3 Rats | hunter | 10%: crafting material |
+| 91 | Monster Underwater 05 (the Crab Knight) | 4 | **Hard Shell:** takes 25% less melee damage (ranged and spells hit normally). **Pinch:** 25% chance on hit to Grapple the party for 3 s. Can't be Knocked Back or Pulled | guard | 50%: equipment. 10%: Ki Seal (tier 1). Medium gold |
+| — | **The Commander** (miniboss, *The Commander's Sword*, floor 1) | 5 | **Sabre Lunge:** every 12 s it winds up for 1.5 s, then hits one front-row member for 2× damage plus 2 Bleeding stacks. **Call the Squad:** once, at 50% HP, 2 Half Creature 02 crawl in from the rear | brute | The Commander's Sword (GDD §12), a Ki Seal (tier 1), medium gold |
+| 101 | Rock (floor-5 boss) | boss | Unchanged: the floor-boss kit (GDD §8.2a, Q-88) | — | 2 equipment pieces (at least one Uncommon), a Ki Seal (tier 1), large gold |
+
+**Not drafted yet:** Man In Gut (#4) is set dressing and doesn't fight. The humanoid list's Act I names are mostly these models under other names. Sea Captain, Deep-Sea Diver, Walker and Bloated Horror may be separate models; they get entries once that's checked.
+
+**In the balance simulation** since 2026-11-30 (`data/monsters.json`): floors 3–5 came out far harder than the targets in `balance.md` §4, mostly because hunters and ambushers attack the back row from the sides and rear and hunters go for the weakest member. Since then hunters focus the weakest member only half the time and mostly come from the front, ambushers flank only for their first attack, floor 1–5 HP was recalibrated, and the Rock's HP was retuned. Fight length, damage and the floor-5 boss are now on target, but members still fall too often on floors 3–5 (Q-92). Not simulated: Grappled (the simulated party never steps), walking speed, Rat packs, and The Commander. The prototype's `gut_crawler` record in `data/monsters.json` is a tier-3 placeholder; this draft makes the Gut Crawler tier 1.
+
 ## Gaps
 
 - **No mimic model.** *The Mimic Hunt* needs a chest that moves and attacks (Q-52).
 - **Nothing digital for cyberspace.** No model looks like a program or ICE. Cyberspace relies on demons and futuristic soldiers, plus a new glitch variant (Q-51).
 - **Missing animations.** The fish-men (Monsters Underwater) and many UE4-mannequin models have no fighting clips of their own. claude-ue5 borrows the Fantasy Pack's clips, so Godot needs retargeting (Q-53).
-- **Stats.** No HP, damage, AC, abilities, AI behavior or loot table exists for any monster (Q-45).
+- **Abilities, AI and loot** exist only for Act I (above). Acts II–VI are still to do (Q-45).

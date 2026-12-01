@@ -4,7 +4,7 @@ Abilities for all five classes. Four are mapped from [beknar/claude-ue5](https:/
 
 | | |
 |---|---|
-| Status | **Approved 2026-11-29**: all five kits and the ultimates (Q-41, Q-65), including the movement rework (Q-62), class gear limits (Q-66) and the support spells moved to the Doctor (Q-67). Gear and shield limits were set by the project lead, and the Assassin's special moves and the new status effects were approved, all on 2026-11-29 (Q-61, Q-64, Q-66, Q-73). Warded, Barrier, Reflecting and Invulnerable (Q-72) and the number conversion and base numbers in `balance.md` (Q-60) are approved too. Still open: summons (Q-63), late tomes (Q-68), STR vs. key stat (Q-69). See [`requirements.md`](requirements.md) |
+| Status | **Approved 2026-11-29**: all five kits and the ultimates (Q-41, Q-65), including the movement rework (Q-62), class gear limits (Q-66) and the support spells moved to the Doctor (Q-67). Gear and shield limits were set by the project lead, and the Assassin's special moves and the new status effects were approved, all on 2026-11-29 (Q-61, Q-64, Q-66, Q-73). Warded, Barrier, Reflecting and Invulnerable (Q-72) and the number conversion and base numbers in `balance.md` (Q-60) are approved too. The number of special moves comes from the key stat (Q-69, decided 2026-11-30). Still open: summons (Q-63), late tomes (Q-68), and whether STR adds to ultimates (the rest of Q-69). See [`requirements.md`](requirements.md) |
 | Rules context | [`game-design-doc.md`](game-design-doc.md) §7 (classes), §8 (combat and status effects) |
 
 ## Source → class map
@@ -31,7 +31,7 @@ claude-ue5 is a free-moving action RPG measured in metres, seconds and raw damag
 | Mana and energy costs | Paid from the class resource: Mana (Occultist), Ki (Martial Artist), Stamina (Soldier, Assassin) |
 | Base damage | **Source damage × K**, where K = this floor's average weapon hit ÷ 25 (0.32 on floor 1 up to 1.68 on floor 30, including the +2% per level damage bonus). The table is in [`balance.md`](balance.md) §2 (Q-60) |
 | Growth by "tier opened" | Replaced by this game's levels and attributes. Spells and Ki attacks scale with INT or WIS, weapon moves with STR or DEX |
-| Secondary-ability ranks 1–6 (Angel Tokens) | Special-move ranks 1–6. *Proposed:* a rank is earned at levels 1, 6, 12, 18, 24 and 30. Ranks aren't a skill tree, so PRG-03 still holds |
+| Secondary-ability ranks 1–6 (Angel Tokens) | Special-move ranks 1–6. *Proposed:* a rank is earned at levels 1, 6, 12, 18, 24 and 30. Ranks aren't a skill tree, so PRG-03 still holds. **How many** of the class's 6 special moves a character can have is set by the key stat: its modifier, at least 1 and at most 6 (a 16 gives 3, a 22 or more gives all 6; Q-69, CLS-04) |
 | Boss rewards ("one per tier boss") | Rewards from this game's 6 bosses (floors 5, 10, 15, 20, 25, 30). A character recruited later gets the rewards of bosses the party has already beaten |
 | Status effects | Every effect uses a GDD §8.4 status. Stun, slow, poison, prone, grapple and haste are the spec's. Blinded, Burning, Bleeding, Cursed, Knocked Back and Pulled were added (Q-61). Warded, Barrier, Reflecting and Invulnerable cover absorb, reflect and immune (Q-72) |
 | Movement moves (teleport, dash, wall run, roll) | The party moves as one unit, so one character can't dash off alone. Each move is rewritten below or flagged (Q-62) |
@@ -78,7 +78,7 @@ A slash goes on a weapon. Its bonus damage and effect apply on every hit. Each b
 
 **Ultimate:** **Hold the Line** ([Ultimate moves](#ultimate-moves)).
 
-**Class quest:** *The Commander's Sword* (the Dark Knight miniboss, `bestiary.md`) gives a magic sword that can also take a slash.
+**Class quest:** *The Commander's Sword* (floor 1, The Commander miniboss, `bestiary.md`) gives the Commander's dress sabre, a magic sword that can also take a slash.
 
 ---
 
@@ -322,7 +322,7 @@ Each class has one ultimate: a fight-turning move on a long cooldown. The source
 | Scaling | Spec: STR affects ultimates. *Proposed:* the class's **key stat** sets the ultimate's power, and STR adds +2% power per STR modifier point for every class (Q-69) |
 | Bosses and minibosses | Stuns and holds last half as long. Execution's instant kill doesn't work on them (it deals bonus damage instead) |
 | Presentation | **0.75 s ultimate beat:** the simulation pauses while the user's portrait plays its ultimate reaction, the camera pushes in, and the class's sting plays. Then the effect resolves. Pausing the simulation keeps the beat from affecting the fight |
-| Controls *(proposed, Q-29)* | **Shift + 1–5** fires that party member's ultimate. On gamepad, **LB + RB** fires the selected member's. The card's ultimate pip glows when it's ready |
+| Controls | **F8**, its on-screen button, or **LB + RB** on a gamepad fires the selected member's ultimate (Q-29). *Proposed:* **Shift + 1–5** fires that party member's ultimate. The card's ultimate pip glows when it's ready |
 
 ### The five ultimates
 

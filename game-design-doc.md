@@ -70,11 +70,12 @@ When a design decision is in doubt, pick the option that serves these pillars be
 | Turning | 90° left or right |
 | Strafing | Yes |
 | Step duration | 0.25 s animation |
+| Running | **R** toggles running, which halves the step duration (0.125 s). An over-encumbered party can't run (§11.1, Q-46) |
 | Tile size | 5 ft |
 | View distance | 5 tiles (lit and visible). Walls and corridors are drawn up to 10 tiles deep, as in the mockup, and fade into darkness beyond the light radius (default 5). Monsters and auto-map reveal stop at the light radius (Q-04) |
 | Light sources | Torches, spells, items. Light radius limits what can be seen |
 | Map | Auto-map fills in as tiles are explored. Backtracking is free |
-| Wandering monsters | A fixed number per floor (count TBD, Q-36), separate from monsters guarding rooms |
+| Wandering monsters | A fixed number per floor, separate from monsters guarding rooms. The number is set per floor in data and tuned through testing (Q-36). Killed wanderers don't come back (Q-40) |
 
 **Facing matters.** The party faces one of four cardinal directions. Interactions such as doors, wall objects, searching and attacks target the tile ahead.
 
@@ -93,13 +94,13 @@ When a design decision is in doubt, pick the option that serves these pillars be
 | Rule | Value |
 |---|---|
 | Party size | 5, shown left to right in the party bar |
-| Rows | Front row can melee. Back row needs reach weapons, spells or ranged weapons. **Rows are relative to the party's facing:** turning the party turns its rows with it (§8.1). Row split TBD (Q-22) |
+| Rows | Front row can melee. Back row needs reach weapons, spells or ranged weapons. **Rows are relative to the party's facing:** turning the party turns its rows with it (§8.1). The party bar shows the front row above the back row (§14.1, Q-22) |
 | Character creation | Pre-generated |
-| Recruitment | Start with **one** character. The other four are found **one per floor on floors 1–4**, so the party is full from floor 4 (Q-27). When one is found, the player picks their **looks and class**, then their recruitment cinematic plays |
+| Recruitment | Start with **one** character. The other four are found **one per floor on floors 1–4**, so the party is full from floor 4 (Q-27). When one is found, the player picks their **looks and class**, then their recruitment cinematic plays. A class can be picked again, but each member needs **different looks and a different name** (Q-27) |
 | Swapping | Not allowed once all 5 members are found. The party is fixed |
 | Level cap | 30 |
 | XP curve | 100 × level² (Q-31). *Proposed:* XP needed to go from level L to L+1 = 100 × L² |
-| Death | A character at 0 HP falls **unconscious**. They can be revived at a **shrine** for X gold (X TBD) or with revive scrolls or spells. *Proposed:* game over when all five are unconscious at once (Q-19) |
+| Death | A character at 0 HP falls **unconscious**. They can be revived at a **shrine** for gold, or with revive scrolls or spells. Reviving one member at a floor's shrine costs **20% of that floor's earnable gold**: all the gold that can be found there plus the sale value of all its loot. Until floors have a gold budget, a revive costs a flat **20 gold**. **Game over** when all five are unconscious at once (Q-19) |
 
 ### 7.2 Classes
 
@@ -119,7 +120,7 @@ All attributes range from 1 to 30. *Proposed* modifier: `mod = floor((score − 
 
 | Attribute | Affects |
 |---|---|
-| Strength | Melee damage, carry weight, number of special moves, ultimate move |
+| Strength | Melee damage, carry weight, ultimate move. *(The spec also gave STR the number of special moves. That now comes from each class's key stat: its modifier, from 1 to 6, Q-69)* |
 | Dexterity | Hit chance, trap detection, trap dodge, area-effect dodge |
 | Constitution | HP, poison resistance, HP regained during a rest, Stamina recovery |
 | Intelligence | Mana recovery, Occultist spell power, how fast spells, special moves and ultimate moves are learned |
@@ -158,6 +159,8 @@ Combat happens in the same first-person view, without switching to a separate ba
 
 Attack, Cast, Use Item, Defend, Swap Row, Flee, Special Move, Ultimate Move.
 
+**Action buttons (Q-49).** Each action is a button the player presses, for the selected party member. Its cooldown is shown as a **bar that grows**; when the bar is full, the action can be used again. On the keyboard, **F1–F8** press the eight actions in the order above. *Proposed:* Cast and Special Move open that member's list of spells or special moves, each a button with its own bar. Where the buttons sit on the screen is settled when the combat HUD is built.
+
 Ultimate cooldowns count down **only during combat** (Q-84), so a party can't walk around until every ultimate is ready.
 
 ### 8.2a Floor bosses
@@ -183,7 +186,7 @@ Each boss's HP and damage are tuned so a careful party wins about 75–80% of fi
 | Shield | While the character is **Defending**, blocks the listed percentage of damage |
 | Critical chance | 5% + status modifiers. *Proposed:* crits deal ×2 damage |
 | Dual wielding | The **off-hand hit adds no stat modifier**. It still gets the weapon die, rarity bonus and level bonus (Q-80) |
-| Flee chance | 5% + opposing CHA modifier + status effects. "Opposing" is ambiguous (Q-24) |
+| Flee chance | 5% + 5% × (the party's best CHA mod − the strongest enemy's CHA mod) + status effects, clamped to 0–100%. The strongest enemy is the highest tier, then the highest level. An over-encumbered party can't flee (Q-24, Q-46) |
 | Cooldown modifiers | Weapons, armor and speed potions carry signed cooldown modifiers with no stated unit (Q-13). The base action cooldown is 2.0 s. 1 point = 2.5% of the base, and the summed points are clamped to ±50%. Hasted and Slowed apply after the clamp, with a 0.5 s minimum ([`balance.md`](balance.md) §1, Q-13) |
 
 ### 8.4 Status effects
@@ -258,8 +261,8 @@ The X values come from the source of the effect (spell, item or monster) and are
     - **Exhausted** at 75: +25% and −2 to hit.
     - **Collapsing** at 100: +50%, and no special moves or ultimates.
 - **Food** heals over time (for example, Bread heals 1% per second for 10 s) and restores **10 satiety per point of weight**.
-- **Rest** happens at **safe rooms** (about one per 2 fights' worth of map). Each member eats a **20-satiety meal**, or the rest is short. Resting recovers 60% + 5% per CON mod of max HP, **refills Mana, Faith and Ki completely**, resets fatigue, cures Poisoned, and revives unconscious members at the room's shrine.
-- **Treasure budget per floor** (`balance.md` §5): 95 satiety of food per member per floor-hour, 1 healing potion per member (from floor 16, 1 per 2 members except on boss floors, Q-87), 1 mana potion per Mana, Faith or Ki user, and 6 equipment drops with rarity weighted by floor band.
+- **Rest** happens at **safe rooms** (about one per 2 fights' worth of map). Each member eats a **20-satiety meal**, or the rest is short. Resting recovers 60% + 5% per CON mod of max HP, **refills Mana, Faith and Ki completely**, resets fatigue, cures Poisoned, and revives unconscious members at the room's shrine. **Every safe room has a shrine**, so every floor, including floors 1–7 before the Doctor's revives, has at least one (Q-71).
+- **Treasure budget per floor** (`balance.md` §5): 95 satiety of food per member per floor-hour, 1 healing potion per member (from floor 16, 1 per 2 members except on boss floors, Q-87), 1 mana potion per Mana, Faith or Ki user, and 6 equipment drops with rarity weighted by floor band. A **revive scroll** on every odd floor (1, 3 … 29, Q-71). Ammunition for about 90% of the shots each ranged user fires (§11.2b).
 - **Regeneration** (Q-77):
   - **In combat:** Mana, Faith and Ki regenerate at a flat **2 + 0.2 × key-stat modifier per second** (Q-82).
   - **Out of combat:** they only trickle back, at 0.2% of the pool per second (about 8 minutes from empty).
@@ -320,7 +323,7 @@ Procedural generation has to place the hand-authored pieces each floor needs: qu
 | 29 | Cyberspace 4 | Cyberspace | Find exit to meatspace | Talk to the Fixer, who is a prisoner |
 | 30 | Cyberspace Boss Level | Cyberspace | Fight the boss | Guarded by boss |
 
-The monster roster, per-act assignments and boss picks are in [`bestiary.md`](bestiary.md): Rock (F5), Titan (F10), Nasty (F15), Devil (F20), Troll the Warden (F25) and the Fantasy Dragon (F30). Monster stats, abilities and AI are not designed yet (Q-45).
+The monster roster, per-act assignments and boss picks are in [`bestiary.md`](bestiary.md): Rock (F5), Titan (F10), Nasty (F15), Devil (F20), Troll the Warden (F25) and the Fantasy Dragon (F30). Base stats are in `balance.md` §3. Abilities, AI and loot are designed for Act I only (`bestiary.md`, approved 2026-11-30, Q-45).
 
 ### 10.3 Tile types
 
@@ -344,12 +347,14 @@ The monster roster, per-act assignments and boss picks are in [`bestiary.md`](be
 
 | Rule | Value |
 |---|---|
-| Shared inventory | 60 slots, weight limit 240 |
-| Over-encumbered | "No running" (no run action exists yet, Q-46). *Proposed:* step duration ×2 and Flee is disabled |
+| Shared equipment slots | 60 slots for the whole party, separate from the characters' packs. They hold only equipment (weapons, armor, shields, rings, amulets, cloaks), and items there have no weight. Equipment moves between the shared slots and the characters only out of combat (Q-54) |
+| Over-encumbered | A character over their 240 weight limit is over-encumbered. The party moves as one, so if any member is, the party can't run (§5), its steps take twice as long (0.5 s), and it can't Flee (Q-46) |
 | Stack size | 30 for potions, food and ammunition. 60 for crafting items of the same type |
+| Ammunition | Ranged weapons use one round per shot from the wielder's pack. With no matching ammunition, the weapon can't attack (§11.2b, Q-47) |
 | Equipment per character | 8 slots: Head, Body, Main Hand, Off Hand, Ring ×2, Amulet, Cloak |
 | Class gear limits | Soldier: all armor, all weapons. Assassin: light and medium armor, all weapons. Occultist: no armor, daggers only. Martial Artist: light armor, unarmed (with hand-wraps or knuckles, §11.2a) or short blades. Doctor: all armor, daggers and short swords. **Shields:** Soldier and Doctor any shield, Assassin wood shields only, Occultist and Martial Artist none |
-| Personal carry | Each character can carry up to 25 items of their own. How this relates to the 60 shared slots and the 240 weight limit is open (Q-54) |
+| Personal carry | Each character has a pack of up to 25 items, apart from their 8 equipment slots, and a **weight limit of 240** for the pack. Worn equipment doesn't count toward it (Q-54) |
+| Inventory screen | **I** (or the on-screen Inventory button) opens every character's inventory at once: the five packs and the shared equipment slots |
 | Rarity tiers | Common, Uncommon, Rare, Very Rare, Legendary. Each adds a damage bonus per hit: +0, +1, +2, +3, +5 (Q-06) |
 | Currency | Gold, found in the dungeon and earned by selling items |
 | Shops | On the floor after each boss (6, 11, 16, 21, 26). CHA changes prices |
@@ -392,7 +397,40 @@ The monster roster, per-act assignments and boss picks are in [`bestiary.md`](be
 | Crossbow | Ranged | 12 | 12 | 0 | 12 | 21–29 |
 | Dwarf Crossbow | Ranged | 13 | 13 | 0 | 13 | 26–29 |
 
-> The pitch promises **modern equipment**, but every weapon here is medieval. Modern weapons such as firearms, tasers or tools may be needed to deliver on it (Q-47). Ranged weapons will also need ammunition items (stack size 30), which the spec doesn't list.
+**Modern weapons** drop alongside the medieval ones (Q-47; list approved 2026-11-30). Each copies the die, weight, value, speed and floors of the medieval weapon in the last column, so adding them doesn't change the power curve; the choice between them is about looks and, for ranged weapons, which ammunition the party has. **Club** and **Heavy** are new types. They count as "all weapons" in the class gear limits, so only the Soldier and Assassin can use them. Firearms are Ranged weapons and use DEX for damage.
+
+| Item | Type | Wt | Value | Speed | Damage | Floors | Ammunition | Mirrors |
+|---|---|---|---|---|---|---|---|---|
+| Baseball Bat | Club | 9 | 9 | 0 | 9 | 1–29 | | Viking Short Sword |
+| Machete | Short Sword | 10 | 10 | 0 | 10 | 8–29 | | Sherwood Sword |
+| Crowbar | Club | 13 | 13 | 0 | 13 | 6–29 | | Arming Sword |
+| Riot Baton | Club | 14 | 14 | 0 | 14 | 11–29 | | Longsword |
+| Fire Axe | Heavy (2h) | 22 | 22 | +3 | 22 | 16–29 | | Paladin's Sword |
+| Sledgehammer | Heavy (2h) | 23 | 23 | +3 | 23 | 21–29 | | Dark Knight's Sword |
+| Chainsaw | Heavy (2h) | 24 | 24 | +3 | 24 | 26–29 | | Ursag's Horn Blade |
+| Nail Gun | Ranged | 9 | 9 | 0 | 9 | 1–29 | Nails | Shortbow |
+| Pistol | Ranged | 10 | 10 | 0 | 10 | 11–29 | Pistol Rounds | Longbow |
+| Revolver | Ranged | 11 | 11 | 0 | 11 | 16–29 | Pistol Rounds | Viking Bow |
+| Pump Shotgun | Ranged | 12 | 12 | 0 | 12 | 21–29 | Shotgun Shells | Crossbow |
+| Hunting Rifle | Ranged | 13 | 13 | 0 | 13 | 26–29 | Rifle Rounds | Dwarf Crossbow |
+
+### 11.2b Ammunition (Q-47)
+
+Every ranged weapon uses up ammunition: **one round per shot**, taken from the wielder's pack. Ammunition stacks to **30**. **With no matching ammunition, the weapon can't attack** (its Attack button is greyed out), so a ranged user should carry a melee backup or keep a stock.
+
+| Ammunition | Used by |
+|---|---|
+| Arrows | Shortbow, Longbow, Viking Bow |
+| Bolts | Crossbow, Dwarf Crossbow |
+| Nails | Nail Gun |
+| Pistol Rounds | Pistol, Revolver |
+| Shotgun Shells | Pump Shotgun |
+| Rifle Rounds | Hunting Rifle |
+
+Approved 2026-11-30:
+- Each round weighs 0.1, so a full stack of 30 weighs 3.
+- **Budget per floor:** about 90% of the shots one ranged user fires on a floor, for each ranged user in the party, so ammunition runs a little short, as food does. It comes from monster drops, placed caches, and 10–20 rounds found with each ranged weapon. The amount is tuned in the simulation, which doesn't model ammunition yet.
+- Sale values wait for the gold economy (Q-19).
 
 ### 11.2a Unarmed gear: hand-wraps and knuckles (Martial Artist only, Q-79)
 
@@ -533,6 +571,7 @@ Quest items weigh 0, have no value and can't be sold.
 
 | Item | Floor | Purpose |
 |---|---|---|
+| Pump-House Key | 1 | Opens the pump house in *The Drowned Bell* |
 | Chemical Formula (pieces) | 6 | Opens the next level |
 | Key | 7 | Opens the next level |
 | Data Floppies | 11 (and 12) | Opens the next level |
@@ -562,25 +601,25 @@ Rings weigh 0. Each grants a percentage bonus.
 | 9 | +90% | +90% | +90% | 9 | 25 |
 | 10 | +100% | +100% | +100% | 10 | 28 |
 
-Corrections from the spec: Dexterity Ring 9 "+90% De" was read as +90% DEX, and Dexterity Ring 10 "+10%0" as +100% DEX. With two ring slots, one character could get +200% HP (Q-16).
+Corrections from the spec: Dexterity Ring 9 "+90% De" was read as +90% DEX, and Dexterity Ring 10 "+10%0" as +100% DEX. **Rings of the same type don't stack** (Q-16): a character wearing two only gets the stronger one's bonus, so two rings are worth wearing only if they're different types.
 
 ## 12. Quests
 
 | Quest | Type | Giver | Objectives | Reward |
 |---|---|---|---|---|
 | Find a Way Out | Main | Old Man (dungeon start) | Leave the dungeon | You get to live |
-| The Drowned Bell | Main (choice) | Old Man | Find the key, then light 3 braziers (each needs fire, a torch kept dry through water, or an Occultist spell). Then choose: **ring the bell** to silence the curse and drown the trapped ghosts, or **free the ghosts** and let the curse spread | Ending branch |
+| The Drowned Bell | Main (choice), **floor 1** | Old Man | *Modern version (approved 2026-11-30):* the old flood bell in the sewer's pump station, from a 1950s storm-drain flood that drowned the workers inside. Find the **pump-house key**, then relight the **3 gas pilot flames** on the old pump boilers (each needs fire, a torch kept dry through water, or an Occultist spell). Then choose: **ring the flood bell**, which opens the floodgates, lifts the curse and flushes away the drowned workers' ghosts, or **free the ghosts** and let the curse spread. *(Spec: find the key, light 3 braziers, ring the bell or free the ghosts)* | Ending branch |
 | Drain the Flooded Chapel | Main | Woman in distress | Turn valves on 3 floors. Each lowers the water and opens new tiles | New areas |
 | The Echo Door | Main | A book you discover | Find N mural fragments, then ring bells in the order they show | Weapon-enhancing item |
 | Two Keys, One Door | Main (choice) | Two factions | Use one faction's key. The other faction turns hostile on the next floor | Better prices at some stores, armor-enhancing item |
 | Chart the Floor | Side | Cartographer | Map 100% of a floor's tiles | Gold, plus a map item that reveals secret walls |
-| The Missing Patrol | Side | Note found on the floor | Follow clues (helmet, scratch marks, blood trail) to a hidden door and find the squad | Gold |
+| The Missing Patrol | Side, **floor 1** | A police radio found on the floor, still crackling | *Modern version (approved 2026-11-30):* a police patrol went down after reports of things in the sewers. Follow its clues (a dropped flashlight, a body-cam, scratch marks, a blood trail) to a hidden maintenance door and find the patrol. *(Spec: a note; helmet, scratch marks, blood trail; find the squad)* | Gold |
 | The Shifting Corridor | Side | Sign on a wall | Work out how the corridor rearranges after each rest and reach the sealed vault | Vault loot |
 | Escort the Survivor | Side | Troop commander | Bring a wounded NPC to safety. The NPC eats rations, slows movement and draws wandering monsters | Gold, rations |
 | The Dying Torch | Side | (none) | Cross a pitch-black level before your N torches run out | New tiles |
 | The Poisoned Well | Side | A sick person | Find the antidote ingredient before the poison wears down or kills an NPC group | Gold, rations |
 | A Letter for Odran | Side | A grieving widow | Deliver the letter | Gold |
-| The Commander's Sword | Class (Soldier) | Soldier class quest | Defeat the miniboss wielding it and take the sword | Magic sword with higher to-hit and damage |
+| The Commander's Sword | Class (Soldier), **floor 1** | Soldier class quest | *Modern version (approved 2026-11-30):* a National Guard unit was sent into the sewers and never came out. Its commander has mutated into **The Commander** (miniboss, `bestiary.md`) and still carries his dress sabre. Defeat him and take it | **The Commander's Sword**: a 1h Sword with damage 9, Rare (+2 damage) and +2 to hit, which can take a slash |
 | Consecrate the Shrines | Class (Doctor) | Doctor class quest | Consecrate 3 defiled shrines. Only the Doctor can banish their undead guards | New Doctor spells or ability boosts |
 | The Rival Thief | Class (Assassin) | Assassin class quest | Catch the rival before they reach the treasure room, or team up with them | New Assassin abilities or boosts |
 | The Scattered Spellbook | Class (Occultist) | Occultist class quest | Collect 4–6 spellbook pages from wall bookshelves | One new spell per page |
@@ -591,7 +630,7 @@ Corrections from the spec: Dexterity Ring 9 "+90% De" was read as +90% DEX, and 
 
 The spec lists *The Drowned Bell* twice. The two entries are merged above.
 
-Most quests don't have a floor assigned yet. Many use fantasy framing (chapel, ghosts, curse, shrines, granary) that may need modern versions (Q-18).
+**The vertical slice is floor 1** (Q-18), with *The Drowned Bell*, *The Missing Patrol* and *The Commander's Sword* in the modern versions above. The other quests don't have a floor yet, and many still use fantasy framing (chapel, curse, shrines, granary) that needs modern versions too.
 
 ## 13. Progression and Difficulty
 
@@ -617,7 +656,8 @@ This layout comes from the HUD mockup (Claude Design canvas "Dungeon Crawler Int
 │ └─────────────────┘            │ ←  ↓  →   │ ├──────────────────┤
 │                                └───────────┘ │ INVENTORY wt/max │
 ├──────────────────────────────────────────────┤  5×3 slots 56px  │
-│ PARTY BAR: 5 cards, 210 px tall               │  Gold            │
+│ PARTY BAR, top row: FRONT (198 × 97 cards)   │  Gold            │
+│ PARTY BAR, bottom row: BACK                  │                  │
 └──────────────────────────────────────────────┴──────────────────┘
    16 px outer padding · 16 px gaps · right column 340 px wide
 ```
@@ -628,21 +668,24 @@ This layout comes from the HUD mockup (Claude Design canvas "Dungeon Crawler Int
 | Compass and location | Pill at the top center of the view | Facing direction, floor name | None |
 | Message log | Bottom left of the view, 480 px wide | Last 10 events | Scroll for history |
 | Movement pad | Bottom right of the view, 3 × 2 grid of 52 px buttons | Turn left, forward, turn right / strafe left, back, strafe right | Click or keys |
-| Party bar | Bottom, 5 cards, 210 px tall | Portrait (96 × 118), name, class, level, HP bar, resource bar, status tags | Click to select, drag to reorder |
+| Party bar | Bottom, 210 px tall: two rows of 198 × 97 cards, the front row on top and the back row below (Q-22) | Portrait (64 × 79), name, class, level, HP bar, resource bar, status tags | Click to select, drag to reorder or to move a member to the other row |
 | Minimap | Top of the right column | Explored tiles, doors, stairs, quest star, party arrow | Click to open the full map, click a spot to walk there |
 | Quest list | Middle of the right column | Tracked quest expanded with checkboxes, others collapsed with progress counts | Click to track or see details |
-| Inventory | Bottom of the right column | 5 × 3 slots, stack counts, weight, gold | Drag to equip, use or drop |
+| Inventory | Bottom of the right column | The selected member's pack: 5 × 3 slots over 2 pages, stack counts, their weight out of 240, gold (Q-21) | Drag to equip, use or drop |
 
-**Party card (5-card layout).** Five cards across 1052 px with 16 px gaps makes each card about **198 × 210 px**. From top to bottom, each card has:
-- A header line with the name (Cinzel 15 px) and the level.
-- The 96 × 118 portrait on the left, with a **FRONT** or **BACK** row badge in its top corner. Next to it is a narrow column with the class, then the HP bar and the resource bar, each with its numbers above it.
-- Status tags along the bottom.
+**Party bar: two rows (Q-22).** The bar is split into two rows, one above the other. **Front-row members go on the top row, back-row members on the bottom row**, each row in party order from the left. The default is 3 front and 2 back. Swap Row, or dragging a card to the other row, moves a member. Each row has five 198 px columns with 16 px gaps (the width of the view), so a card stays the same size however the members are split.
+
+**Party card (compact).** Each card is **198 × 97 px** (two rows and a 16 px gap fill the 210 px bar). *Proposed layout, checked by screenshot when it's built:*
+- The portrait on the left at **64 × 79** (the 96 × 118 bust scaled down; the full size is on the character sheet).
+- To its right: the name and level (with the member's 1–5 key number and a small class icon), the HP bar and the resource bar with their numbers, and a line of status icons.
 
 The selected card has a gold outline. A card that has just taken damage flashes a red border (UI-07).
 
-**Inventory paging.** The inventory panel shows 15 of the 60 shared slots per page. Page arrows show "1 / 4". The header shows weight against the 240 limit (Q-21).
+**Inventory panel (Q-21).** The panel shows the **selected member's pack**: 15 slots per page over 2 pages (25 items), with page arrows showing "1 / 2". The header shows that member's weight against their 240 limit, and the party's gold. The 60 shared equipment slots and the other packs are on the full inventory screen (I).
 
-**Party selection** uses keys **1–5**, left to right.
+**Inventory and Character buttons.** Two buttons are always on screen: **Inventory** (same as I) and **Character** (same as C, the character sheets). They work by touch on Android (UI-15).
+
+**Party selection** uses keys **1–5**, in party order (the number on each card).
 
 **Portrait feedback.** Portraits are animated 2D busts that react to the action. When a character takes damage, the portrait grimaces and the card border flashes red.
 
@@ -683,15 +726,28 @@ Title, character sheet, full map, shop, rest/camp, game over. Also needed *(prop
 | Menu (UI-13; closes the full map first if it's open) | Esc | Start |
 | Back out of a menu | Esc | B |
 | **Pause** (Q-29) | P | Y |
-| Combat actions *(proposed)* | F1–F8, or a radial menu on the selected character | RB plus face buttons |
+| **Run** on / off (Q-46) | R | Left-stick click (L3) |
+| **Inventory**: every character's (Q-54) | I | X |
+| **Character sheets** | C | Right-stick click (R3) |
+| **Combat actions** for the selected member (Q-29): | F1–F8, in §8.2 order | |
+| Attack | F1 | RT |
+| Cast | F2 | RB + X |
+| Use Item | F3 | RB + Y |
+| Defend | F4 | LT |
+| Swap Row | F5 | RB + B |
+| Flee | F6 | LB + B |
+| Special Move | F7 | RB + A |
+| Ultimate Move | F8 | LB + RB |
 
-All keys must be rebindable. **Touch controls** for Android and mobile web are not designed yet. The on-screen movement pad covers movement, and the rest is open (Q-29).
+The gamepad layout follows the usual Xbox 360 conventions (decided 2026-11-30, Q-29): the triggers attack and block, holding RB (or LB) turns the face buttons into the other actions, and clicking the left stick toggles running. Without a shoulder button held, the face buttons keep their own jobs (A interact, B back, X inventory, Y pause).
+
+All keys must be rebindable. **Touch** (Android and mobile web): the movement pad, the combat action buttons, and the Inventory and Character buttons are all on screen. Touch buttons for pause and the menu are still open (Q-29). Browsers keep some function keys for themselves (F5 reloads the page, F11 goes fullscreen), so F1–F8 must be checked in the Web build.
 
 ## 16. Art Direction
 
 - **Style.** Stylized 3D, with fully modeled, textured and animated monsters and 3D environments for walls, ceilings and floors.
 - **Wall sets.** 1–2 main wall sets per floor, split by area, each with 3–4 variants and 15+ decorations. This applies to both 60 × 60 and 100 × 100 boss floors.
-- **Portraits.** Animated 2D busts at 96 × 118 that react to the action (grimacing and a red-flashing card when hit).
+- **Portraits.** Animated 2D busts at 96 × 118 that react to the action (grimacing and a red-flashing card when hit). They show at full size on the character sheet and at 64 × 79 on the party cards (Q-22).
 - **Class art reference.** `I:\game assets\3d unity samples\the beautiful dungeon crawler` holds front, side and back turnarounds for all five classes: `soldier`, `doctor`, `assassin`, `occultist`, `martialartist` (`*-front.webp`, `*-side.webp`, `*-back.webp`).
 - **Asset sources** are listed in `AGENTS.md`. Licenses must be confirmed before anything ships.
 
@@ -709,7 +765,7 @@ All keys must be rebindable. **Touch controls** for Android and mobile web are n
 | Renderer | **Compatibility** (OpenGL 3.3, WebGL 2 on the Web) on PC, Web and Android, so every platform looks the same. Web can only use this renderer (Q-57) |
 | AI tooling | **godot-ai** MCP server ([hi-godot/godot-ai](https://github.com/hi-godot/godot-ai)): MIT license, Godot 4.7+, an editor addon. It edits scenes, nodes, scripts and signals, runs the game with input and screenshots, and runs tests. Setup is in `AGENTS.md` |
 | Tests | GUT (Godot Unit Test), run headless *(proposed)* |
-| Save system | Save anywhere |
+| Save system | Save anywhere, including during combat while paused (Q-39). A floor keeps every change the party made to it, and dead monsters stay dead (Q-40) |
 | Performance | 60 fps at 1080p, 30 fps at 4K |
 | Resolution | Base 1440 × 900. Fullscreen and windowed modes, set in the Esc menu (UI-13). **Scaling rule *(proposed)*:** the whole screen is laid out at 1440 × 900 and scaled evenly to fit the window, keeping its 16:10 shape. Other shapes get bars in the background colour (pillarboxing at 16:9, letterboxing at 4:3). Text and panels are redrawn at the scaled size, and the first-person view renders at the window's real pixel count, so neither is blurred by the scaling |
 | Accessibility | Rebindable keys, adjustable text size, colorblind-safe bars |
@@ -724,7 +780,7 @@ All keys must be rebindable. **Touch controls** for Android and mobile web are n
 | Milestone | Contents |
 |---|---|
 | Prototype | 1 floor, movement, minimap, 1 fight |
-| Vertical slice | 1 full floor, 4 classes (spec; this doc proposes 5, Q-09), quests, inventory |
+| Vertical slice | 1 full floor, all 5 classes through a debug or test party (the spec said 4, Q-09), quests, inventory |
 | Alpha | All floors playable |
 | Beta | Content complete, balancing |
 | Release | TBD |
@@ -732,4 +788,4 @@ All keys must be rebindable. **Touch controls** for Android and mobile web are n
 ## 20. Not Yet Designed
 
 These systems are referenced but have no spec yet. Each is tracked in `requirements.md`:
-crafting (Q-44), monster abilities, AI and loot (Q-45; base stats are in `balance.md`, the roster in `bestiary.md`), modern equipment (Q-47), touch controls (Q-29), and post-escape content and DLC (Q-20, Q-30).
+crafting (Q-44), monster abilities, AI and loot beyond Act I (Q-45; base stats are in `balance.md`, the roster and Act I in `bestiary.md`), touch buttons for pause and the menu (Q-29), and post-escape content and DLC (Q-20, Q-30).

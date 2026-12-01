@@ -51,7 +51,7 @@ addons/godot_ai/    godot-ai 4.4.2 MCP editor addon (third-party; don't edit)
 addons/gut/         GUT 9.7.1 unit-test framework (third-party; don't edit)
 data/balance.json   generated balance constants and per-floor tables (from tools/balance_model.py)
 data/dungeon.json   hand-authored exploration and floor-generation constants (tick, light radius, floor sizes, rooms, doors, encounters)
-data/monsters.json  monster types (name, act, tier, move and attack speed); stats come from the tier and balance.json
+data/monsters.json  monster types (name, act, tier, walking speed, and for the Act I roster its AI profile and abilities); stats come from the tier and balance.json. The balance simulation uses the typed monsters on their act's floors
 data/party.json     the Prototype's test party
 src/sim/            pure-GDScript simulation (RefCounted, no Nodes). Balance: BalanceData, CombatSim, CampaignSim. Exploration: DungeonData, FloorMap, FloorGenerator, PartyMover, AutoMap, GameClock, WorldSim. Combat: GridCombat, FloorMonster. Shared formulas: Rules (hit, damage, crit, modifiers, row targeting), used by both CombatSim and GridCombat
 tools/              balance_model.py (generates data/); run_balance_sim.gd, merge_balance_sim.gd, boss_grid.gd and debug_sim.gd (headless runners); balance_report.gd (shared by the runners); remote_setup.ps1 and distributed_sim.ps1 (simulation hosts); print_floor.gd (prints a generated floor as text)
@@ -81,7 +81,7 @@ python -I tools/balance_model.py --json   # rewrite data/balance.json and print 
 
 In PowerShell, quote `'--'` and any argument containing `:` or `=`, or PowerShell eats or splits them.
 
-**Splitting the balance simulation** across cores or machines (Windows or Linux, same Godot version): give each process its own seed range and a part file, then merge. On one platform, the merged report is byte-identical to a single run of the same seeds. Seeds are numbered from 0; the merge refuses parts made from a different `data/balance.json` or `src/sim/` code, or with overlapping seeds. Relative paths are relative to the project folder. On Linux, with the `Godot_v4.7.2-stable_linux.x86_64` binary as `godot`:
+**Splitting the balance simulation** across cores or machines (Windows or Linux, same Godot version): give each process its own seed range and a part file, then merge. On one platform, the merged report is byte-identical to a single run of the same seeds. Seeds are numbered from 0; the merge refuses parts made from a different `data/balance.json`, `data/monsters.json` or `src/sim/` code, or with overlapping seeds. Relative paths are relative to the project folder. On Linux, with the `Godot_v4.7.2-stable_linux.x86_64` binary as `godot`:
 
 ```bash
 for i in 0 1 2 3 4; do
@@ -136,8 +136,9 @@ These come up constantly. Details are in the GDD.
 - Party: 5 members (start with 1), front and back rows, keys **1–5**, level cap 30, XP to the next level = 100 × L² (Q-31).
 - Hit: `d20 + attack bonus + status > AC`. Damage: `weapon die + STR mod` (melee) or `+ DEX mod` (ranged). Crit 5% plus modifiers.
 - Encounters: at most 10 enemies, at most party level + 1. Attacks come from the four cardinal sides only, never diagonals.
-- Inventory: 60 shared slots, weight limit 240, **25 carried items per character**, **8 equipment slots per character** (Q-54). Stacks of 30 for potions, food and ammo, 60 for crafting items.
-- UI: base resolution 1440 × 900, first-person view 1052 × 642, right column 340 px, 5 party cards of about 198 × 210 px. Lay everything out in 1440 × 900 coordinates: the project's `canvas_items` stretch mode scales the screen to the window (GDD §18).
+- Inventory (Q-54): each character has a **25-item pack**, a **240 weight limit** (worn gear doesn't count) and **8 equipment slots**. The party also has **60 shared slots for equipment only**, weightless, usable only out of combat. Stacks of 30 for potions, food and ammo, 60 for crafting items. Same-type rings don't stack (Q-16).
+- Controls: R toggles running (steps 0.125 s; over-encumbered parties can't run, step at 0.5 s and can't flee, Q-46). F1–F8 are the selected member's combat actions, I opens every inventory, C the character sheets. Gamepad (Xbox 360 layout): RT attack, LT defend, RB/LB + face buttons for the other actions, LB + RB ultimate, X inventory, R3 character sheets, L3 run (Q-29, GDD §15).
+- UI: base resolution 1440 × 900, first-person view 1052 × 642, right column 340 px, party bar 210 px tall with two rows of 198 × 97 cards (front row on top, back row below, Q-22). Lay everything out in 1440 × 900 coordinates: the project's `canvas_items` stretch mode scales the screen to the window (GDD §18).
 
 ## Assets and external resources
 
