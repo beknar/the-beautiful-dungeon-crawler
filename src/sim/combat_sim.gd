@@ -175,7 +175,7 @@ static func cure_amount(data: BalanceData, level: int, target: Hero, wis: float)
 
 ## A random monster type of tier t for floor f's act, or a generic monster if the act has none.
 ## Draws from rng only when there's a type to pick. On FLANKER_WEIGHT_FLOORS, hunter and ambusher
-## types are drawn FLANKER_TYPE_WEIGHT as often as the others of their tier (Q-92 test).
+## types are drawn FLANKER_TYPE_WEIGHT as often as the others of their tier (Q-92).
 static func make_for_floor(data: BalanceData, row: Dictionary, f: int, t: int, rng: RandomNumberGenerator) -> Monster:
 	var ids := data.act_types(data.act_of(f), t)
 	if ids.is_empty():

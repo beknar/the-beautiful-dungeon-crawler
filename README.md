@@ -51,7 +51,6 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | **Release** | PC, Web, Android |
 
 **Next decisions** (see `requirements.md` §5):
-- **Q-92:** with the Act I monsters, gentler hunters, fewer flankers, a sturdier back row (75% damage from side and rear hits, proposed), a careful Doctor who heals between fights, floor 4–5 monster damage ×0.9, recalibrated HP and retuned bosses, careful play now meets the falls target on floors 3–5 (1–4% of regular fights). Floor 4–5 fights deal a little under the damage target (36–38%). Ready to close if the proposed values stand.
 - **Q-86:** careless play still loses a member in 45–70% of regular fights and wins 0–4% of bosses (careful and typical play are within 5 points of their boss targets, except typical play on floor 10). Make the careless model heal a little, or lower its targets.
 - **Q-91:** late fights deal too little damage, and late elite fights are short (26–37 s).
 - **Q-44:** design crafting (meant to cover the 5% food gap).

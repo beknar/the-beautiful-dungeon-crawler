@@ -213,7 +213,7 @@ Drafted and **approved 2026-11-30** for the floor-1 vertical slice and the rest 
 | **swarm** | Spreads out to fill the open sides around the party. Attacks a random member it can reach |
 | **brute** | Comes straight at the party. Attacks a random member it can reach |
 | **ambusher** | Waits, unmoving, outside the light until the party passes, then makes its first attack from a side or the rear. After that it comes round to the party's front (Q-92) |
-| **hunter** | Usually comes at the front, sometimes circles to a side or the rear (60/30/10 in the simulation, *proposed*). A quarter of the time it attacks the member with the lowest HP that it can reach, otherwise anyone (*proposed*, Q-92) |
+| **hunter** | Usually comes at the front, sometimes circles to a side or the rear (60/30/10 in the simulation). A quarter of the time it attacks the member with the lowest HP that it can reach, otherwise anyone (Q-92) |
 | **guard** | Never leaves its room and holds the doorway. Doesn't give up the chase while the party is in its room |
 
 **Loot.** Every monster carries its share of the floor's food budget (40% of a floor's food comes from monsters, in proportion to tier, `balance.md` §5). The table lists only what comes on top of that. Gold purses (small, medium, large) get amounts when floors have a gold budget (Q-19). Crafting materials wait for the crafting design (Q-44). Equipment comes only from tier-4 monsters, minibosses, bosses and chests, all out of the floor's 6 pieces.
@@ -246,7 +246,7 @@ Drafted and **approved 2026-11-30** for the floor-1 vertical slice and the rest 
 - the back row takes 75% of the damage from side and rear hits (CMB-15);
 - floor 1–5 HP was recalibrated, and the bosses were retuned.
 
-Fight length, damage, the bosses and floor 3 are now on target, but members still fall too often on floors 4–5 (Q-92). Not simulated: Grappled (the simulated party never steps), walking speed, Rat packs, and The Commander. The prototype's `gut_crawler` record in `data/monsters.json` is a tier-3 placeholder; this draft makes the Gut Crawler tier 1.
+The careful party's Doctor also heals between fights, and floor 4–5 monster damage is ×0.9. Floors 3–5 now meet the falls target (Q-92, resolved 2026-12-01). Not simulated: Grappled (the simulated party never steps), walking speed, Rat packs, and The Commander. The prototype's `gut_crawler` record in `data/monsters.json` is a tier-3 placeholder; this draft makes the Gut Crawler tier 1.
 
 ## Gaps
 

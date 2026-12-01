@@ -149,7 +149,7 @@ Combat happens in the same first-person view, without switching to a separate ba
 
   - If the targeted row is empty, or everyone in it is unconscious, the hit goes to the other row.
   - **Guarding** takes hits aimed at the back row, from any direction.
-  - A **back-row** member hit from a **side or behind** takes **75%** of the damage *(proposed, Q-92)*. The front row still covers them a little.
+  - A **back-row** member hit from a **side or behind** takes **75%** of the damage (Q-92). The front row still covers them a little.
   - A monster's AI picks among the members it can hit. The default is random, but data can make a monster prefer, for example, the lowest HP or casters.
   - Turning the party to face a flanker puts it in front of the front row again. The Assassin's **Shadowstep** hits a side or rear monster without turning.
 - The party turns or strafes to face a threat. Melee, ranged attacks and spells all target only the faced direction. Area effects (around the party, or party-wide) are the only exceptions (Q-38).

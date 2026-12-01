@@ -72,12 +72,12 @@ BLEED_MAX_STACKS = 3             # GDD 8.4
 COLLISION_HP_PER_TILE = 0.05     # forced movement into a blocker: 5% of max HP per tile not travelled (GDD 8.4)
 COLLISION_STUN_S = 0.5
 KNOCKBACK_WALL_CHANCE = 0.5      # simulation only: how often a wall is right behind a knocked-back party
-HUNTER_FOCUS_CHANCE = 0.25       # proposed: a hunter goes for the weakest member it can reach this often, else anyone (Q-92; was 0.5)
-# Proposed, simulation only (Q-92, 2026-12-01): on these floors, monster types with hunter or ambusher AI
+HUNTER_FOCUS_CHANCE = 0.25       # a hunter goes for the weakest member it can reach this often, else anyone (Q-92; was 0.5)
+# Simulation only (Q-92, 2026-12-01): on these floors, monster types with hunter or ambusher AI
 # are drawn this much as often as the other types of their tier (a tier with only such types is unchanged).
 FLANKER_TYPE_WEIGHT = 0.5
 FLANKER_WEIGHT_FLOORS = [3, 4, 5]
-# Proposed (CMB-15, Q-92, 2026-12-01): a back-row member hit from a side or the rear takes this share of the damage.
+# CMB-15 (Q-92, 2026-12-01): a back-row member hit from a side or the rear takes this share of the damage.
 BACK_ROW_FLANK_TAKEN = 0.75
 # Simulation only: where monsters attack from, by AI profile. "mix" = ATTACK_DIRECTION_MIX;
 # swarm monsters take whichever side has the fewest monsters so far.
@@ -146,7 +146,7 @@ SNACK_SATIETY = 10              # a snack between fights, per member
 #   rest_before_boss: rest at the arena's safe room if the rest rules say so
 #   defib_out: the Doctor revives fallen members with Defibrillate after a fight
 #   heal_out: after a fight the Doctor Cures anyone below `below` of max HP, keeping `keep` of her Faith
-#             (None = no healing between fights). Proposed (Q-92, 2026-12-01)
+#             (None = no healing between fights) (Q-92, 2026-12-01)
 SIM_POLICIES = {
     "careful": {"heal_scale": 1.0, "potion_hp": 0.30, "potion_res": 0.15, "reserves": True, "ults": "save",
                 "defend": True, "face_adds": True, "sanctuary": True,
