@@ -7,6 +7,7 @@ extends RefCounted
 
 const TICK := 0.1
 const MAX_FIGHT_S := 900.0
+const CURE_FAITH := 10.0   # Doctor's Cure costs 10 Faith
 
 ## Occultist tomes used by the simulation: [floor learned, mana, cooldown, damage (source), targets].
 ## Damage-over-time spells are counted as their total damage. Area spells: primary full, others half.
@@ -160,6 +161,16 @@ static func make_typed(data: BalanceData, row: Dictionary, id: String) -> Monste
 	if m.ab.has("timed"):
 		m.timed_cd = float(m.ab["timed"]["every_s"])
 	return m
+
+
+## HP a level-`level` Doctor's Cure gives `target`: a share of max HP (0.15 + 0.01 per level, capped at
+## HEAL_CAPS.cure, Q-90) plus her WIS mod, ×1.25 below 25% HP (Triage Instinct). Used in and out of combat.
+static func cure_amount(data: BalanceData, level: int, target: Hero, wis: float) -> float:
+	var pct := minf(float(data.c("HEAL_CAPS")["cure"]), 0.15 + 0.01 * level)
+	var amount := pct * target.max_hp + wis
+	if target.hp < 0.25 * target.max_hp:
+		amount *= 1.25   # Triage Instinct
+	return amount
 
 
 ## A random monster type of tier t for floor f's act, or a generic monster if the act has none.
@@ -760,13 +771,9 @@ func _act_doctor(h: Hero) -> void:
 			return
 		party.sort_custom(func(a, b): return a.hp / a.max_hp < b.hp / b.max_hp)
 		var low: Hero = party[0]
-		if low.hp < 0.6 * s * low.max_hp and h.abil.get("cure", 0.0) <= 0.0 and h.res >= 10.0:
-			_spend(h, 10.0)
-			var pct := minf(float(ctx.data.c("HEAL_CAPS")["cure"]), 0.15 + 0.01 * ctx.level)
-			var amount := pct * low.max_hp + wis
-			if low.hp < 0.25 * low.max_hp:
-				amount *= 1.25   # Triage Instinct
-			_heal(low, amount)
+		if low.hp < 0.6 * s * low.max_hp and h.abil.get("cure", 0.0) <= 0.0 and h.res >= CURE_FAITH:
+			_spend(h, CURE_FAITH)
+			_heal(low, cure_amount(ctx.data, ctx.level, low, wis))
 			h.abil["cure"] = 6.0
 			h.cd = _action_cd(h, 2.0)
 			return

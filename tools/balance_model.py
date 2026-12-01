@@ -145,21 +145,24 @@ SNACK_SATIETY = 10              # a snack between fights, per member
 #          below SNACK_BELOW while there's food; "none" = eat only when resting
 #   rest_before_boss: rest at the arena's safe room if the rest rules say so
 #   defib_out: the Doctor revives fallen members with Defibrillate after a fight
+#   heal_out: after a fight the Doctor Cures anyone below `below` of max HP, keeping `keep` of her Faith
+#             (None = no healing between fights). Proposed (Q-92, 2026-12-01)
 SIM_POLICIES = {
     "careful": {"heal_scale": 1.0, "potion_hp": 0.30, "potion_res": 0.15, "reserves": True, "ults": "save",
                 "defend": True, "face_adds": True, "sanctuary": True,
                 "rest": {"hp_below": 0.40, "resource_below": 0.25, "fatigue": "tired"},
-                "snack": "reserve", "rest_before_boss": True, "defib_out": True},
+                "snack": "reserve", "rest_before_boss": True, "defib_out": True,
+                "heal_out": {"below": 0.70, "keep": 0.25}},
     "typical": {"heal_scale": 0.8, "potion_hp": 0.20, "potion_res": 0.10, "reserves": False, "ults": "ready",   # heals earlier (Q-90; was 0.6 / 0.15 / 0.08)
                 "defend": False, "face_adds": True, "sanctuary": False,   # turns when hit from behind (Q-90)
                 "rest": {"hp_below": 0.30, "resource_below": 0.10, "fatigue": "tired"},
-                "snack": "any", "rest_before_boss": True, "defib_out": True,
+                "snack": "any", "rest_before_boss": True, "defib_out": True, "heal_out": None,
                 # More careful late (Q-90): from this floor these settings replace the ones above.
                 "late": {"from_floor": 15, "ults": "save", "reserves": True}},
     "careless": {"heal_scale": 0.0, "potion_hp": 0.0, "potion_res": 0.0, "reserves": False, "ults": "big",
                  "defend": False, "face_adds": False, "sanctuary": False,
                  "rest": {"hp_below": 0.25, "resource_below": -1.0, "fatigue": "exhausted"},
-                 "snack": "none", "rest_before_boss": False, "defib_out": False},
+                 "snack": "none", "rest_before_boss": False, "defib_out": False, "heal_out": None},
 }
 SHORT_REST_FATIGUE = 25         # a short rest (not enough food) only brings fatigue down to this
 DEFIB_OUT_OF_COMBAT_COST = 30   # Faith for Defibrillate out of combat (half the in-combat cost)
@@ -206,13 +209,16 @@ BOSS_GROSS_ATTRITION = 2.0   # boss deals 2x party HP over the fight; healing mu
 # Per-floor monster HP multiplier (Q-83, Q-85), calibrated with the simulation so a careful party's
 # regular fights take about REGULAR_FIGHT_S on every floor. Applies to all monsters and to bosses.
 # Floors 1-5 recalibrated with the Act I abilities and Q-92 options (b)-(d) on (were 0.51, 0.45, 0.64, 0.77, 0.85).
+# Monster damage tuning by floor (any floor not listed: 1.0). Floors 4-5 cut to bring careful falls
+# under 5% (Q-92, 2026-12-01). Applies to every monster on the floor, not to the boss's own damage.
+MONSTER_DMG_SCALE = {4: 0.9, 5: 0.9}
 MONSTER_HP_SCALE = [0.47, 0.41, 0.59, 0.69, 0.69, 0.95, 0.96, 0.96, 1.04, 1.07, 1.11, 1.11, 1.11, 1.11, 1.11, 1.15, 1.17, 1.21, 1.27, 1.29, 1.39, 1.39, 1.37, 1.45, 1.4, 1.68, 1.71, 1.75, 1.74, 1.84]   # index 0 = floor 1
 
 # Per-boss tuning (balance.md §4 boss targets), calibrated with tools/boss_grid.gd.
 # All six retuned with tools/boss_grid.gd after the back row started taking less from flank hits
 # (Q-92, 2026-12-01; were HP 0.58, 0.44, 0.41, 0.4, 0.35, 0.29 and damage 1.13, 1.41, 1.96, 2.94, 3.2, 4.51).
-BOSS_HP_MULT = {5: 0.61, 10: 0.46, 15: 0.48, 20: 0.42, 25: 0.35, 30: 0.28}
-BOSS_DMG_MULT = {5: 1.13, 10: 1.41, 15: 1.96, 20: 3.07, 25: 3.52, 30: 5.19}
+BOSS_HP_MULT = {5: 0.59, 10: 0.46, 15: 0.48, 20: 0.42, 25: 0.35, 30: 0.28}
+BOSS_DMG_MULT = {5: 1.13, 10: 1.41, 15: 2.02, 20: 3.07, 25: 3.52, 30: 5.19}
 # How a boss's damage budget is split (Q-88). The shares add up to 1. Mostly burst (Crushing Blow)
 # rather than steady damage, so late healing matters less (Q-90; was 0.4 / 0.3 / 0.3).
 BOSS_DAMAGE_SPLIT = {"basic": 0.3, "area": 0.1, "slam": 0.6}
@@ -289,6 +295,7 @@ def floor_row(f):
     reduction = FRONT_HIT_SHARE * sum(front) / len(front) + (1 - FRONT_HIT_SHARE) * sum(back) / len(back)
 
     t3_net = REGULAR_ATTRITION * avg_member_hp / HITS_PER_T3
+    t3_net *= MONSTER_DMG_SCALE.get(f, 1.0)
     t3_raw = t3_net / (1 - reduction)
     p = party_size(f)
     # A fight holds `party` T3-equivalents, and each monster's XP is split across the party,

@@ -237,6 +237,59 @@ func test_cure_is_capped_late() -> void:   # Q-90 late healing cap
 	assert_almost_eq(soldier.hp, 50.0 + float(data.c("HEAL_CAPS")["cure"]) * 100.0, 0.001)
 
 
+func test_cure_amount() -> void:   # one Cure formula, in and out of combat
+	var h := _hero("Soldier", "front")
+	h.hp = 50.0
+	assert_almost_eq(CombatSim.cure_amount(data, 5, h, 3), 0.20 * 100.0 + 3.0, 0.001, "15% + 1% x 5, plus WIS")
+	h.hp = 20.0
+	assert_almost_eq(CombatSim.cure_amount(data, 5, h, 3), (0.20 * 100.0 + 3.0) * 1.25, 0.001, "Triage Instinct")
+	var cap := float(data.c("HEAL_CAPS")["cure"])
+	h.hp = 50.0
+	assert_almost_eq(CombatSim.cure_amount(data, 30, h, 0), cap * 100.0, 0.001, "capped late")
+
+
+## A campaign of `policy` with a Doctor (full Faith 100) and a Soldier at `soldier_hp` of 100.
+func _between_fights(policy: String, soldier_hp: float, doctor_up: bool = true) -> CampaignSim:
+	var camp := CampaignSim.new(data, 1, policy)
+	var doctor := _hero("Doctor", "back")
+	doctor.pool_max = 100.0
+	doctor.res = 100.0
+	doctor.key_mod = 3
+	doctor.down = not doctor_up
+	var soldier := _hero("Soldier", "front")
+	soldier.hp = soldier_hp
+	camp.party = [doctor, soldier]
+	camp._heal_between_fights(5)
+	return camp
+
+
+func test_careful_play_heals_between_fights() -> void:   # SIM_POLICIES heal_out, Q-92
+	var how: Dictionary = data.c("SIM_POLICIES")["careful"]["heal_out"]
+	var camp := _between_fights("careful", 10.0)
+	var doctor: CombatSim.Hero = camp.party[0]
+	var soldier: CombatSim.Hero = camp.party[1]
+	assert_gte(soldier.hp, float(how["below"]) * 100.0, "Cured up to the threshold")
+	var casts := roundi((100.0 - doctor.res) / CombatSim.CURE_FAITH)
+	assert_gt(casts, 0)
+	assert_almost_eq(doctor.res, 100.0 - casts * CombatSim.CURE_FAITH, 0.001, "10 Faith per Cure")
+	# From 1% HP she would need more Faith than she may spend: she stops at her reserve.
+	camp = _between_fights("careful", 1.0)
+	doctor = camp.party[0]
+	soldier = camp.party[1]
+	if soldier.hp < float(how["below"]) * 100.0:
+		assert_lt(doctor.res - CombatSim.CURE_FAITH, float(how["keep"]) * 100.0, "stops at the reserve")
+	assert_gte(doctor.res, float(how["keep"]) * 100.0, "never dips into the reserve")
+
+
+func test_only_careful_play_heals_between_fights() -> void:   # Q-92
+	for policy in ["typical", "careless"]:
+		var camp := _between_fights(policy, 10.0)
+		assert_eq(camp.party[1].hp, 10.0, policy)
+		assert_eq(camp.party[0].res, 100.0, policy)
+	var camp := _between_fights("careful", 10.0, false)
+	assert_eq(camp.party[1].hp, 10.0, "a downed Doctor can't cast")
+
+
 func test_typical_play_gets_more_careful_late() -> void:   # Q-90
 	var typical := CampaignSim.new(data, 1, "typical")
 	var from := int(data.c("SIM_POLICIES")["typical"]["late"]["from_floor"])

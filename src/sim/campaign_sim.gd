@@ -465,6 +465,7 @@ func _play_floor(f: int) -> Dictionary:
 			st["food_found"] += found
 		fatigue += float(c("FATIGUE_PER_FIGHT")[kind])
 		_after_fight_revive()
+		_heal_between_fights(f)
 		if (i + 1) % int(c("SAFE_ROOM_EVERY_FIGHTS")) == 0 and _needs_rest():
 			_rest(st)
 		_snack(st)
@@ -479,9 +480,31 @@ func _play_floor(f: int) -> Dictionary:
 			bosses_beaten += 1   # still lost after every retry; counted as beaten so the campaign continues
 		fatigue += float(c("FATIGUE_PER_FIGHT")["boss"])
 		_after_fight_revive()
+		_heal_between_fights(f)
 	st["satiety_end"] = satiety
 	st["food_end"] = food
 	return st
+
+
+## Healing between fights (SIM_POLICIES heal_out, Q-92): the Doctor, if she's up, Cures the member with
+## the lowest HP share while anyone is below `below` of max HP and her Faith stays at `keep` of her pool or more.
+func _heal_between_fights(f: int) -> void:
+	var how: Variant = pol.get("heal_out")
+	if not how is Dictionary:
+		return
+	var below := float(how["below"])
+	var keep := float(how["keep"])
+	for doc in party:
+		if doc.cls != "Doctor" or not doc.alive():
+			continue
+		while doc.res - CombatSim.CURE_FAITH >= keep * doc.pool_max:
+			var low: Array = party.filter(func(x): return x.alive() and x.hp < below * x.max_hp)
+			if low.is_empty():
+				return
+			low.sort_custom(func(a, b): return a.hp / a.max_hp < b.hp / b.max_hp)
+			var target: CombatSim.Hero = low[0]
+			doc.res -= CombatSim.CURE_FAITH
+			target.hp = minf(target.max_hp, target.hp + CombatSim.cure_amount(data, f, target, doc.key_mod))
 
 
 func _after_fight_revive() -> void:
