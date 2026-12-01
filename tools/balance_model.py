@@ -137,19 +137,21 @@ SNACK_SATIETY = 10              # a snack between fights, per member
 #          below SNACK_BELOW while there's food; "none" = eat only when resting
 #   rest_before_boss: rest at the arena's safe room if the rest rules say so
 #   defib_out: the Doctor revives fallen members with Defibrillate after a fight
+#   face_flankers: when a monster at a side or the rear hits the back row, turn to face it and stay
+#                  on that side until it's clear (Q-92)
 SIM_POLICIES = {
     "careful": {"heal_scale": 1.0, "potion_hp": 0.30, "potion_res": 0.15, "reserves": True, "ults": "save",
-                "defend": True, "face_adds": True, "sanctuary": True,
+                "defend": True, "face_adds": True, "face_flankers": True, "sanctuary": True,
                 "rest": {"hp_below": 0.40, "resource_below": 0.25, "fatigue": "tired"},
                 "snack": "reserve", "rest_before_boss": True, "defib_out": True},
     "typical": {"heal_scale": 0.8, "potion_hp": 0.20, "potion_res": 0.10, "reserves": False, "ults": "ready",   # heals earlier (Q-90; was 0.6 / 0.15 / 0.08)
-                "defend": False, "face_adds": True, "sanctuary": False,   # turns when hit from behind (Q-90)
+                "defend": False, "face_adds": True, "face_flankers": True, "sanctuary": False,   # turns when hit from behind (Q-90, Q-92)
                 "rest": {"hp_below": 0.30, "resource_below": 0.10, "fatigue": "tired"},
                 "snack": "any", "rest_before_boss": True, "defib_out": True,
                 # More careful late (Q-90): from this floor these settings replace the ones above.
                 "late": {"from_floor": 15, "ults": "save", "reserves": True}},
     "careless": {"heal_scale": 0.0, "potion_hp": 0.0, "potion_res": 0.0, "reserves": False, "ults": "big",
-                 "defend": False, "face_adds": False, "sanctuary": False,
+                 "defend": False, "face_adds": False, "face_flankers": False, "sanctuary": False,
                  "rest": {"hp_below": 0.25, "resource_below": -1.0, "fatigue": "exhausted"},
                  "snack": "none", "rest_before_boss": False, "defib_out": False},
 }

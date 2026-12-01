@@ -133,6 +133,7 @@ var potions_used := 0
 var killed_t3 := 0.0
 var grappled_left := 0.0   # Grappled party (Q-45 abilities): recorded only, since the simulated party never steps
 var knockbacks := 0
+var flank_dir := -1        # face_flankers (Q-92): the side the party has turned to, held until it's clear
 
 
 ## A monster of tier t on the floor described by `row` (balance.md §3).
@@ -197,11 +198,16 @@ func run(p_heroes: Array, p_monsters: Array, p_ctx: Context) -> Dictionary:
 		if _alive_heroes().is_empty():
 			break
 		_tick_timers()
+		if flank_dir >= 0 and not _alive_monsters().any(func(m): return m.dir == flank_dir):
+			flank_dir = -1   # that side is clear
 		if turning > 0.0:
 			turning -= TICK
-		elif _faced().is_empty():
+		elif flank_dir >= 0 and facing != flank_dir:
+			facing = flank_dir   # turn to the monster hitting the back row (face_flankers, Q-92)
+			turning = float(ctx.data.c("STEP_CD_S"))
+		elif _faced().is_empty():   # (never while turned to a flanker: its side isn't clear yet)
 			_turn_to_biggest_group()
-		elif bool(ctx.pol.get("face_adds", false)) and _faced().all(func(m): return not m.summoned) \
+		elif flank_dir < 0 and bool(ctx.pol.get("face_adds", false)) and _faced().all(func(m): return not m.summoned) \
 				and _unfaced_adds_dir() >= 0:
 			facing = _unfaced_adds_dir()   # deal with a boss's summoned helpers first, one side at a time
 			turning = float(ctx.data.c("STEP_CD_S"))
@@ -891,7 +897,16 @@ func _monsters_act() -> void:
 			continue
 		_hit_hero(target, m.dmg, r == Rules.Roll.CRIT, m.boss)
 		_apply_on_hit(m, target, m.ab.get("on_hit", []))
+		_note_flanker(m, target)
 	monsters.append_array(summons)
+
+
+## face_flankers (Q-92): a monster at a side or the rear that hits a back-row member makes a careful or
+## typical party turn to it, if it isn't already dealing with another flanker.
+func _note_flanker(m: Monster, target: Hero) -> void:
+	if flank_dir < 0 and not m.boss and target.row == "back" and _rel(m) != 0 \
+			and bool(ctx.pol.get("face_flankers", false)):
+		flank_dir = m.dir
 
 
 ## Statuses a monster's hit can cause (`on_hit` in data/monsters.json). Rolls only for chances under 1.
@@ -973,6 +988,7 @@ func _land_timed(m: Monster, t: Dictionary) -> void:
 		return
 	_hit_hero(target, raw, r == Rules.Roll.CRIT, false)
 	_apply_on_hit(m, target, effects)
+	_note_flanker(m, target)
 	if int(t.get("knockback", 0)) > 0:
 		_knock_back_party(int(t["knockback"]))
 

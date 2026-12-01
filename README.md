@@ -51,7 +51,7 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | **Release** | PC, Web, Android |
 
 **Next decisions** (see `requirements.md` §5):
-- **Q-92:** the Act I monsters make floors 3–5 far too hard in the simulation, mostly because hunters and ambushers attack the back row. Pick a fix (party turns to face flankers, gentler hunters, fewer flankers, or recalibrated HP).
+- **Q-92:** the Act I monsters make floors 3–5 far too hard in the simulation, mostly because hunters and ambushers attack the back row. Turning to face flankers (option a) was tried and made things worse; pick another fix (gentler hunters, fewer flankers, or recalibrated HP).
 - **Q-86:** careless play still loses a member in 44–73% of regular fights and wins 0–2% of bosses (careful and typical play are now within 5 points of their boss targets). Make the careless model heal a little, or lower its targets.
 - **Q-91:** late fights deal too little damage, and late elite fights are short (28–39 s).
 - **Q-44:** design crafting (meant to cover the 5% food gap).

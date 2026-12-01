@@ -482,6 +482,7 @@
     "ults": "save",
     "defend": true,
     "face_adds": true,
+    "face_flankers": true,
     "sanctuary": true,
     "rest": {
      "hp_below": 0.4,
@@ -500,6 +501,7 @@
     "ults": "ready",
     "defend": false,
     "face_adds": true,
+    "face_flankers": true,
     "sanctuary": false,
     "rest": {
      "hp_below": 0.3,
@@ -523,6 +525,7 @@
     "ults": "big",
     "defend": false,
     "face_adds": false,
+    "face_flankers": false,
     "sanctuary": false,
     "rest": {
      "hp_below": 0.25,
