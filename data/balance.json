@@ -336,12 +336,13 @@
     "rear": 0.4
    },
    "hunter": {
-    "front": 0.0,
-    "side": 0.6,
-    "rear": 0.4
+    "front": 0.6,
+    "side": 0.3,
+    "rear": 0.1
    },
    "swarm": "spread"
   },
+  "AMBUSHER_THEN_FRONT": true,
   "ACT_FLOORS": 5,
   "UNARMED_GEAR": [
    [
@@ -710,9 +711,9 @@
   "MONSTER_HP_SCALE": [
    0.47,
    0.41,
-   0.52,
-   0.62,
-   0.62,
+   0.59,
+   0.69,
+   0.69,
    0.95,
    0.96,
    0.96,
@@ -740,7 +741,7 @@
    1.84
   ],
   "BOSS_HP_MULT": {
-   "5": 0.6,
+   "5": 0.58,
    "10": 0.44,
    "15": 0.41,
    "20": 0.4,
@@ -930,14 +931,14 @@
    "potion_heal": 0.1,
    "t3_ac": 12,
    "t3_atk": 5,
-   "t3_hp": 54,
+   "t3_hp": 61,
    "t3_dmg_net": 3.8,
    "armor_reduction": 0.29,
    "t3_dmg_raw": 5.4,
    "xp_t3": 40.0,
    "k_factor": 0.333,
    "doctor_cover": 0.72,
-   "hp_scale": 0.52,
+   "hp_scale": 0.59,
    "boss_hp": null,
    "boss_dps_raw": null
   },
@@ -974,14 +975,14 @@
    "potion_heal": 0.1,
    "t3_ac": 13,
    "t3_atk": 6,
-   "t3_hp": 66,
+   "t3_hp": 73,
    "t3_dmg_net": 4.8,
    "armor_reduction": 0.29,
    "t3_dmg_raw": 6.8,
    "xp_t3": 71.1,
    "k_factor": 0.339,
    "doctor_cover": 0.56,
-   "hp_scale": 0.62,
+   "hp_scale": 0.69,
    "boss_hp": null,
    "boss_dps_raw": null
   },
@@ -1018,15 +1019,15 @@
    "potion_heal": 0.1,
    "t3_ac": 14,
    "t3_atk": 7,
-   "t3_hp": 75,
+   "t3_hp": 84,
    "t3_dmg_net": 5.8,
    "armor_reduction": 0.3,
    "t3_dmg_raw": 8.3,
    "xp_t3": 111.1,
    "k_factor": 0.389,
    "doctor_cover": 0.6,
-   "hp_scale": 0.62,
-   "boss_hp": 1691,
+   "hp_scale": 0.69,
+   "boss_hp": 1820,
    "boss_dps_raw": 5.2
   },
   {

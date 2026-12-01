@@ -79,9 +79,10 @@ SIM_AI_DIRECTIONS = {
     "brute": "mix",
     "guard": {"front": 1.0, "side": 0.0, "rear": 0.0},
     "ambusher": {"front": 0.0, "side": 0.6, "rear": 0.4},
-    "hunter": {"front": 0.0, "side": 0.6, "rear": 0.4},
+    "hunter": {"front": 0.6, "side": 0.3, "rear": 0.1},   # was side 0.6, rear 0.4 (Q-92 option c)
     "swarm": "spread",
 }
+AMBUSHER_THEN_FRONT = True       # an ambusher flanks for its first attack, then comes round to the front (Q-92 option c)
 ACT_FLOORS = 5                   # floors per act: act I is floors 1-5 (bestiary.md)
 
 UNARMED_GEAR = [  # (name, first floor, cooldown points, flat bonus per hit); Martial Artist only (Q-79)
@@ -198,12 +199,12 @@ BOSS_GROSS_ATTRITION = 2.0   # boss deals 2x party HP over the fight; healing mu
 
 # Per-floor monster HP multiplier (Q-83, Q-85), calibrated with the simulation so a careful party's
 # regular fights take about REGULAR_FIGHT_S on every floor. Applies to all monsters and to bosses.
-# Floors 1-5 recalibrated with the Act I abilities on (Q-92; were 0.51, 0.45, 0.64, 0.77, 0.85).
-MONSTER_HP_SCALE = [0.47, 0.41, 0.52, 0.62, 0.62, 0.95, 0.96, 0.96, 1.04, 1.07, 1.11, 1.11, 1.11, 1.11, 1.11, 1.15, 1.17, 1.21, 1.27, 1.29, 1.39, 1.39, 1.37, 1.45, 1.4, 1.68, 1.71, 1.75, 1.74, 1.84]   # index 0 = floor 1
+# Floors 1-5 recalibrated with the Act I abilities and Q-92 options (b)-(d) on (were 0.51, 0.45, 0.64, 0.77, 0.85).
+MONSTER_HP_SCALE = [0.47, 0.41, 0.59, 0.69, 0.69, 0.95, 0.96, 0.96, 1.04, 1.07, 1.11, 1.11, 1.11, 1.11, 1.11, 1.15, 1.17, 1.21, 1.27, 1.29, 1.39, 1.39, 1.37, 1.45, 1.4, 1.68, 1.71, 1.75, 1.74, 1.84]   # index 0 = floor 1
 
 # Per-boss tuning (balance.md §4 boss targets), calibrated with tools/boss_grid.gd.
-# Floor 5: 0.44 -> 0.60 keeps the boss's HP as it was when floor 5's HP scale went 0.85 -> 0.62 (Q-92).
-BOSS_HP_MULT = {5: 0.60, 10: 0.44, 15: 0.41, 20: 0.4, 25: 0.35, 30: 0.29}
+# Floor 5 retuned with tools/boss_grid.gd after its HP scale changed (Q-92; was 0.44 at HP scale 0.85).
+BOSS_HP_MULT = {5: 0.58, 10: 0.44, 15: 0.41, 20: 0.4, 25: 0.35, 30: 0.29}
 BOSS_DMG_MULT = {5: 1.13, 10: 1.41, 15: 1.96, 20: 2.94, 25: 3.2, 30: 4.51}
 # How a boss's damage budget is split (Q-88). The shares add up to 1. Mostly burst (Crushing Blow)
 # rather than steady damage, so late healing matters less (Q-90; was 0.4 / 0.3 / 0.3).

@@ -91,6 +91,7 @@ class Monster:
 	var move_cd := 0.6        # seconds per step
 	var fled := false
 	var ambushed := false     # its ambush crit is spent
+	var struck := false       # it has attacked once this fight
 	var curl_used := false
 	var curl_left := 0.0
 	var timed_cd := 0.0       # time to its timed ability
@@ -887,11 +888,22 @@ func _monsters_act() -> void:
 			r = Rules.Roll.CRIT   # Ambush Bite: the first attack from hiding is a critical hit
 		else:
 			r = Rules.roll_hit(ctx.rng, m.atk, int(round(target.ac)), _crit_chance())
+		_after_first_strike(m)
 		if r == Rules.Roll.MISS:
 			continue
 		_hit_hero(target, m.dmg, r == Rules.Roll.CRIT, m.boss)
 		_apply_on_hit(m, target, m.ab.get("on_hit", []))
 	monsters.append_array(summons)
+
+
+## An ambusher flanks only for its opening attack (Q-92 option c): once it has struck, it comes round
+## to the party's front, if AMBUSHER_THEN_FRONT is on.
+func _after_first_strike(m: Monster) -> void:
+	if m.struck:
+		return
+	m.struck = true
+	if m.ai == "ambusher" and bool(ctx.data.c("AMBUSHER_THEN_FRONT")):
+		m.dir = facing
 
 
 ## Statuses a monster's hit can cause (`on_hit` in data/monsters.json). Rolls only for chances under 1.

@@ -87,6 +87,41 @@ func test_ai_sets_the_attack_direction() -> void:
 	assert_eq(sim._attack_dir(_typed("rat"), [1, 1, 0, 1]), 2, "a swarm fills the open side")
 
 
+func test_hunters_mostly_come_from_the_front() -> void:   # Q-92 option (c)
+	var sim := CampaignSim.new(data, 5, "careful")
+	var counts := [0, 0, 0, 0]
+	var front := 0
+	for i in 400:
+		if sim._attack_dir(_typed("parasite_slider"), counts) == 0:
+			front += 1
+	var share := float(data.c("SIM_AI_DIRECTIONS")["hunter"]["front"])
+	assert_between(front, int(400 * share) - 40, int(400 * share) + 40)
+
+
+func test_ambusher_comes_round_to_the_front_after_its_first_attack() -> void:   # Q-92 option (c)
+	var creepy := _typed("creepy", 2)
+	creepy.cd = 0.0
+	var sim := _sim_with([_hero("front"), _hero("back")], [creepy])
+	sim.facing = 1
+	assert_true(data.c("AMBUSHER_THEN_FRONT"))
+	sim._monsters_act()
+	assert_true(creepy.struck)
+	assert_eq(sim._rel(creepy), 0, "it now attacks from ahead, where only the front row is in reach")
+	sim.facing = 2
+	creepy.cd = 0.0
+	sim._monsters_act()
+	assert_eq(creepy.dir, 1, "it moves only once")
+
+
+func test_other_monsters_stay_where_they_are() -> void:
+	var slider := _typed("parasite_slider", 2)
+	slider.cd = 0.0
+	var sim := _sim_with([_hero("front"), _hero("back")], [slider])
+	sim._monsters_act()
+	assert_true(slider.struck)
+	assert_eq(slider.dir, 2, "a hunter keeps its side")
+
+
 func test_bleeding_stacks_tick_and_cap() -> void:   # GDD §8.4
 	var h := _hero()
 	var m := _typed("rat")
