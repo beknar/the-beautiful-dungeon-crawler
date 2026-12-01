@@ -210,6 +210,7 @@
 | UI-10 | The inventory panel shows a 5 × 3 grid with stack counts, total weight and gold, and can reach all 60 slots (Q-21). | Must | VS | Spec |
 | UI-11 | Screens: title, character sheet, full map, shop, rest/camp, game over, plus pause/options, save/load and recruitment. | Must | A | Spec |
 | UI-12 | Palette and fonts change with the floor theme. The Act I baseline is in GDD §14.2. | Should | A | Spec |
+| UI-13 | Esc (gamepad Start) opens a menu with Resume, Options and Quit; Esc closes the full map first if it's open. The game is paused while the menu is open. Options sets windowed or fullscreen mode and the window size from a list of common resolutions, applied at once and kept between sessions (NFR-RES-01). Requested by the user on 2026-11-30. | Must | P | Spec |
 
 ### 3.11 Controls (GDD §15)
 
@@ -242,7 +243,7 @@
 | NFR-PRF-01 | 60 fps at 1080p on the minimum-spec PC (spec TBD). | Must | B | Spec |
 | NFR-PRF-02 | 30 fps at 4K on the recommended-spec PC. | Must | B | Spec |
 | NFR-PRF-03 | Mid-range Android and Web hit performance targets set per platform (TBD at Alpha). | Must | B | Prop. |
-| NFR-RES-01 | Base resolution 1440 × 900, with documented scaling rules for other aspect ratios. Fullscreen and windowed modes. | Must | VS | Spec |
+| NFR-RES-01 | Base resolution 1440 × 900, with documented scaling rules for other aspect ratios (GDD §18). Fullscreen and windowed modes (UI-13). | Must | VS | Spec |
 | NFR-ACC-01 | Keys can be rebound, text size can be adjusted, and resource bars are colorblind-safe (they differ in lightness and show numbers). | Must | B | Spec |
 | NFR-ACC-02 | UI text meets 4.5:1 contrast at its default size. | Should | B | Prop. |
 | NFR-DAT-01 | Classes, items, loot tables, floors, quests, status effects and balance constants live in data files that can be changed without code changes. | Must | P | Prop. |

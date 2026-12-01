@@ -58,7 +58,7 @@ tools/              balance_model.py (generates data/); run_balance_sim.gd, merg
 reports/            balance_sim.md, balance_sim.json and boss_grid.md (simulation output; regenerate, don't hand-edit). reports/parts/ and reports/grid_parts/ hold part files (git-ignored)
 tests/              GUT tests
 src/view/           rendering that reads sim state: DungeonView (first-person view, placeholder geometry) and dungeon.gdshader (light radius fade, Q-04)
-src/ui/             MainScreen (owns the WorldSim, lays out the 1440 x 900 screen) and the HUD: HudTheme (GDD §14.2 palette), MapCanvas (minimap and full map), PartyCard, MovePad
+src/ui/             MainScreen (owns the WorldSim, lays out the 1440 x 900 screen) and the HUD: HudTheme (GDD §14.2 palette), MapCanvas (minimap and full map), PartyCard, MovePad, Controls (input bindings), GameMenu (Esc menu and Options) and DisplaySettings (window mode and size, saved in user://settings.cfg)
 scenes/main.tscn    the main scene (root Control with MainScreen); build UI in code or through godot-ai, don't hand-edit .tscn
 assets/             planned: imported assets plus assets/MANIFEST.md
 ```
@@ -116,7 +116,7 @@ powershell -File tools/distributed_sim.ps1 -Tool grid -Seeds 40 -Hp 0.9,1,1.1 -D
 
 Done: the addon (v4.4.2) is in `addons/godot_ai/`, enabled in `project.godot`, telemetry is off, and Claude Code is configured (2026-11-30). On a new machine: open the editor (`& $env:GODOT --path . -e`, or the non-console `Godot_v4.7.2-stable_win64.exe` in the same folder), click **Configure** next to Claude Code in the **Godot AI** dock, then restart Claude Code and approve the server. Configure can report "probe timed out" while `uvx` downloads the server the first time; check with the `session_manage` tool before retrying. The plugin builds a version-pinned launch command, so don't hand-write the MCP entry.
 
-Open this project with `--path . -e` or **Import** in the Project Manager. Never use **Create New Project** on this folder: its template overwrites `.gitignore` (which hides `tools/sim_hosts.json`), `.gitattributes` (the LFS rules) and `project.godot`. The plugin adds an autoload (`_mcp_game_helper`) to `project.godot`. Keep it out of release exports. The editor must be open for the MCP tools to work.
+Open this project with `--path . -e` or **Import** in the Project Manager. Never use **Create New Project** on this folder: its template overwrites `.gitignore` (which hides `tools/sim_hosts.json`), `.gitattributes` (the LFS rules) and `project.godot`. The plugin adds an autoload (`_mcp_game_helper`) to `project.godot`. Keep it out of release exports. The editor must be open for the MCP tools to work. A game started through godot-ai runs embedded in the editor's Game tab, which owns the window size, so test window resizing and fullscreen in a standalone run (`& $env:GODOT --path .`).
 
 ## Architecture principles
 
@@ -137,7 +137,7 @@ These come up constantly. Details are in the GDD.
 - Hit: `d20 + attack bonus + status > AC`. Damage: `weapon die + STR mod` (melee) or `+ DEX mod` (ranged). Crit 5% plus modifiers.
 - Encounters: at most 10 enemies, at most party level + 1. Attacks come from the four cardinal sides only, never diagonals.
 - Inventory: 60 shared slots, weight limit 240, **25 carried items per character**, **8 equipment slots per character** (Q-54). Stacks of 30 for potions, food and ammo, 60 for crafting items.
-- UI: base resolution 1440 × 900, first-person view 1052 × 642, right column 340 px, 5 party cards of about 198 × 210 px.
+- UI: base resolution 1440 × 900, first-person view 1052 × 642, right column 340 px, 5 party cards of about 198 × 210 px. Lay everything out in 1440 × 900 coordinates: the project's `canvas_items` stretch mode scales the screen to the window (GDD §18).
 
 ## Assets and external resources
 

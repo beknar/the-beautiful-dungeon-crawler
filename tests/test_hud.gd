@@ -15,7 +15,7 @@ func before_each() -> void:
 
 func _rect(node_name: String) -> Rect2:
 	var c: Control = screen.get_node(node_name)
-	return Rect2(c.position, c.size)
+	return Rect2(c.position, c.size * c.scale)   # the view is rendered at window pixels and scaled
 
 
 func test_view_and_columns() -> void:   # UI-01, UI-02

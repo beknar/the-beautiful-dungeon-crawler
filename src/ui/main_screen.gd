@@ -37,6 +37,8 @@ var cards: Array[PartyCard] = []
 var selected := 0
 var _shown_messages := 0
 var pause_banner: PanelContainer
+var menu: GameMenu
+var _paused_before_menu := false
 var _held_blocked := ""   # a held move that just bumped; not repeated until the way clears or the key is let go
 var _press_order: Dictionary[String, int] = {}   # movement keys held down, by when they were pressed
 var _press_counter := 0
@@ -44,6 +46,9 @@ var _press_counter := 0
 
 func _ready() -> void:
 	Controls.install()
+	RenderingServer.set_default_clear_color(HudTheme.BACKGROUND)   # the bars around a scaled screen
+	if DisplaySettings.can_resize_window():
+		DisplaySettings.load_from().apply(get_window())
 	var dungeon := DungeonData.load_from()
 	var balance := BalanceData.load_from()
 	var seed_value := _pick_seed()
@@ -62,7 +67,10 @@ func _ready() -> void:
 	_build_right_column()
 	_build_full_map()
 	_build_pause_banner()
+	_build_menu()
 	select_member(0)
+	get_viewport().size_changed.connect(_fit_view_to_window)
+	_fit_view_to_window()
 
 
 func _pick_seed() -> int:
@@ -89,6 +97,14 @@ func _process(delta: float) -> void:
 ## list (GDD §15) is a single press too. The stick sends a stream of motion events, so it isn't
 ## handled here: _repeat_held_move reads it as a held direction instead.
 func _unhandled_input(event: InputEvent) -> void:
+	if menu.visible:   # the menu takes every key; Esc, Start or B steps back out of it
+		for action in Controls.MOVES:
+			if event.is_action_released(action):
+				_press_order.erase(action)
+		if event.is_action_pressed("menu") or event.is_action_pressed("ui_cancel"):
+			menu.back()
+		get_viewport().set_input_as_handled()
+		return
 	var movement_allowed := not full_map.visible   # the full map is in front; only M and Esc act on it
 	for action in Controls.MOVES:
 		if event.is_action_pressed(action):
@@ -109,9 +125,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		world.set_paused(not world.clock.paused)
 	elif event.is_action_pressed("full_map"):
 		toggle_full_map()
-	elif event.is_action_pressed("menu"):   # the options menu comes later; for now it closes the map
+	elif event.is_action_pressed("menu"):   # Esc / Start: closes the full map, or opens the menu
 		if full_map.visible:
 			toggle_full_map()
+		else:
+			open_menu()
 	elif event.is_action_pressed("select_prev"):
 		select_member((selected + cards.size() - 1) % cards.size())
 	elif event.is_action_pressed("select_next"):
@@ -133,7 +151,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _repeat_held_move() -> void:
 	if _held_blocked != "" and (not Input.is_action_pressed(_held_blocked) or not _still_blocked(_held_blocked)):
 		_held_blocked = ""
-	if world.clock.paused or world.party.busy > 0.0 or full_map.visible or world.combat.game_over:
+	if world.clock.paused or world.party.busy > 0.0 or full_map.visible or menu.visible or world.combat.game_over:
 		return
 	var best := ""
 	var best_order := -1
@@ -179,6 +197,33 @@ func select_member(i: int) -> void:
 
 func toggle_full_map() -> void:
 	full_map.visible = not full_map.visible
+
+
+## Opens the Esc menu (UI-13). The game stays paused while it's open, then goes back to how it was,
+## so a game paused with P stays paused.
+func open_menu() -> void:
+	if menu.visible:
+		return
+	_paused_before_menu = world.clock.paused
+	world.clock.set_paused(true)   # the clock directly: no "Paused." in the log for opening a menu
+	menu.open()
+
+
+func _on_menu_closed() -> void:
+	world.clock.set_paused(_paused_before_menu)
+
+
+## The screen is laid out at 1440 × 900 and scaled to the window (GDD §18). The 3D view is rendered
+## at the window's real pixel size, not at 1052 × 642 and stretched, so it stays sharp when scaled up.
+func _fit_view_to_window() -> void:
+	var box: SubViewportContainer = get_node("View")
+	var s := 1.0
+	if DisplayServer.get_name() != "headless":   # a headless run has no real window to match
+		s = get_viewport().get_screen_transform().get_scale().x * get_global_transform().get_scale().x
+	if s <= 0.0 or is_equal_approx(s, 1.0):
+		s = 1.0
+	box.scale = Vector2.ONE / s
+	box.size = VIEW_RECT.size * s
 
 
 # --- Building -------------------------------------------------------------------------------
@@ -319,13 +364,19 @@ func _build_pause_banner() -> void:
 	add_child(pause_banner)
 
 
+func _build_menu() -> void:
+	menu = GameMenu.new()
+	menu.closed.connect(_on_menu_closed)
+	add_child(menu)   # last, so it sits over everything
+
+
 # --- Refresh ------------------------------------------------------------------------------
 
 func _refresh(delta: float) -> void:
 	var dir := FloorMap.DIR_NAMES[world.party.facing]
 	compass.text = "%s  ·  %s" % [dir, world.dungeon.floor_name(world.floor_num)]
 	facing_label.text = "Facing %s" % dir.substr(0, 1)
-	pause_banner.visible = world.clock.paused
+	pause_banner.visible = world.clock.paused and not menu.visible
 	while _shown_messages < world.messages.size():
 		if _shown_messages > 0:
 			message_log.newline()
