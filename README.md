@@ -55,7 +55,8 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 - **Q-91:** late fights deal too little damage, and late elite fights are short (28–39 s).
 - **Q-44:** design crafting (meant to cover the 5% food gap).
 - **Q-45:** design monster abilities, AI and loot (base stats are in `balance.md`).
-- **Q-54:** decide how personal and shared inventory fit together.
+- Still needed for the vertical slice: the slice floor and its quests (**Q-18**), the inventory panel now that each character has a pack (**Q-21**), the party-row layout (**Q-22**), duplicate classes (**Q-27**), ammunition and modern gear (**Q-47**), early revive shrines (**Q-71**), and gamepad bindings for the new actions (**Q-29**).
+
 ## Getting started
 
 This is a Godot 4.7.2 project. On this machine Godot is installed and the `GODOT` environment variable points at it.

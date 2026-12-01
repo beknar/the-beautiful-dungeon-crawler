@@ -43,9 +43,9 @@
 | MOV-06 | What the party can see is limited by view distance (default 5 tiles) and light radius. Walls and corridors render up to 10 tiles deep and fade into darkness beyond the light radius; monsters and auto-map reveal stop at it (Q-04). | Must | P | Spec |
 | MOV-07 | Torches, spells and items act as light sources that set the light radius. Torches are used up over time. | Must | VS | Spec |
 | MOV-08 | The auto-map records every tile the party has seen, along with doors, stairs, quest markers and the party's position and facing. | Must | P | Spec |
-| MOV-09 | Backtracking is free, both within a floor and to earlier floors, and floor state persists (Q-40). | Must | A | Spec |
+| MOV-09 | Backtracking is free, both within a floor and to earlier floors, and floor state persists: everything the party changed stays changed, and dead monsters, wandering ones included, don't come back (Q-40). | Must | A | Spec |
 | MOV-10 | Clicking a known tile on the minimap or full map walks the party there by the shortest known path. The walk stops when a threat appears. | Should | VS | Spec |
-| MOV-11 | Over-encumbered parties can't "run" (Q-46). | Must | VS | Spec |
+| MOV-11 | R toggles running, which halves the step duration (0.125 s). If any member is over-encumbered (INV-07), the party can't run, its steps take twice as long (0.5 s) and it can't Flee (Q-46). | Must | VS | Spec |
 
 ### 3.2 Time model (GDD §6)
 
@@ -68,8 +68,8 @@
 | PTY-05 | Once 5 members are in the party, no more recruits or swaps are possible. | Must | A | Spec |
 | PTY-06 | The player can reorder party members by dragging cards in the party bar. | Must | VS | Spec |
 | PTY-07 | A character at 0 HP becomes Unconscious and can't act until revived. | Must | P | Spec |
-| PTY-08 | Unconscious characters can be revived at a shrine for gold (amount TBD) or with revive scrolls or spells (Q-19). | Must | VS | Spec |
-| PTY-09 | When every party member is unconscious at once, the game-over screen appears (Q-19). | Must | P | Prop. |
+| PTY-08 | Unconscious characters can be revived at a shrine for gold, or with revive scrolls or spells. Reviving one member at a floor's shrine costs 20% of that floor's earnable gold: all the gold that can be found there plus the sale value of all its loot (Q-19). | Must | VS | Spec |
+| PTY-09 | When every party member is unconscious at once, the game-over screen appears (Q-19). | Must | P | Spec |
 
 ### 3.4 Classes, attributes, progression (GDD §7, §13)
 
@@ -78,7 +78,7 @@
 | CLS-01 | Five classes are available, each with the role, resource bar, HP per level, key stat and signature ability in GDD §7.2: Soldier, Doctor, Assassin, Occultist, Martial Artist. | Must | VS | Spec |
 | CLS-02 | Code, data, UI and docs refer to classes only by the five class names in CLS-01. | Must | P | Spec |
 | CLS-03 | Each class has a resource bar (Stamina, Faith, Mana or Ki) that recovers at a rate driven by the attribute listed in GDD §7.3. | Must | VS | Spec |
-| CLS-04 | Each class has special moves and an ultimate move. STR sets how many special moves a character can have, INT sets how fast they're learned, and CHA sets the ultimate-move cooldown (Q-41). | Must | A | Spec |
+| CLS-04 | Each class has special moves and an ultimate move. The class's key stat sets how many special moves a character can have: its modifier, at least 1 and at most 6 (Q-69). INT sets how fast they're learned, and CHA sets the ultimate-move cooldown (Q-41). | Must | A | Spec |
 | CLS-05 | Each class has one ultimate move (`class-abilities.md` §Ultimate moves). Ultimates cost no resource. They unlock at level 8 after training (faster with higher INT), rank up at levels 18 and 28, and their cooldown is cut by CHA (Q-65). | Must | A | Spec |
 | CLS-06 | Firing an ultimate pauses the simulation for a 0.75 s beat while the user's portrait reacts, then the effect resolves. | Should | A | Prop. |
 | ATR-01 | Each character has STR, DEX, CON, INT, WIS and CHA, each from 1 to 30, with the effects listed in GDD §7.3. | Must | VS | Spec |
@@ -100,7 +100,7 @@
 | CMB-06 | Hit rule: `d20 + attack bonus + status modifiers > target AC` (AC source in Q-43). | Must | P | Spec |
 | CMB-07 | Melee damage is `weapon die + STR mod` and ranged damage is `weapon die + DEX mod` (die interpretation in Q-12), plus the rarity bonus. All hero damage (weapons, spells, Ki attacks, abilities, but not heals) is then multiplied by 1 + 2% per level above 1. | Must | P | Spec |
 | CMB-08 | Critical chance is 5% plus status modifiers (crit multiplier in Q-37). | Must | P | Spec |
-| CMB-09 | Flee chance is 5% plus a CHA modifier plus status effects (Q-24). | Must | VS | Spec |
+| CMB-09 | Flee chance is 5% + 5% × (the party's best CHA modifier − the strongest enemy's CHA modifier) + status effects, clamped to 0–100%. The strongest enemy is the highest tier, then the highest level (Q-24). | Must | VS | Spec |
 | CMB-10 | An encounter has at most 10 enemies, none more than 1 level above the party. | Must | VS | Spec |
 | CMB-11 | Armor reduces damage taken by its percentage. Shields reduce damage by their percentage only while the character is Defending. | Must | VS | Spec |
 | CMB-12 | Weapon, armor and potion cooldown modifiers change action cooldowns as defined in Q-13. | Must | VS | Spec |
@@ -142,7 +142,7 @@
 | DGN-05 | Each floor has the theme, goal and key mechanism in GDD §10.2. | Must | A | Spec |
 | DGN-06 | The stairs down from each boss floor (5, 10, 15, 20, 25) are locked until the boss is defeated. Floor 30's boss ends the escape. | Must | A | Spec |
 | DGN-07 | The tile set, art, music and UI palette change after each boss, by act (Q-03). | Must | A | Spec |
-| DGN-08 | Each floor has a fixed number of wandering monsters, separate from room guards (Q-36). | Must | VS | Spec |
+| DGN-08 | Each floor has a fixed number of wandering monsters, separate from room guards. The number is set per floor in data and tuned through testing (Q-36). | Must | VS | Spec |
 | DGN-09 | Each floor has at least one safe room *(proposed)*, and shrines appear often enough to revive party members (Q-19). | Must | VS | Prop. |
 | TIL-01 | All tile types in GDD §10.3 behave as listed: Floor, Wall, Door, Stairs, Elevator, Trap, Water, Lava, Teleport, Fog and Grass. | Must | A | Spec |
 | TIL-02 | Walls can hide secret doors and proximity traps. | Must | VS | Spec |
@@ -166,11 +166,12 @@
 
 | ID | Requirement | Pri | MS | Source |
 |---|---|---|---|---|
-| INV-01 | The party shares 60 inventory slots with a total weight limit of 240. | Must | VS | Spec |
+| INV-01 | The party shares 60 slots, separate from the characters' packs, that hold only equipment (weapons, armor, shields, rings, amulets, cloaks). Items there have no weight. Equipment moves between the shared slots and the characters only out of combat (Q-54). | Must | VS | Spec |
 | INV-02 | Potions, food and ammunition stack to 30. Crafting items of the same type stack to 60. Other items don't stack. | Must | VS | Spec |
 | INV-03 | Each character has 8 equipment slots: Head, Body, Main Hand, Off Hand, Ring ×2, Amulet, Cloak. | Must | VS | Spec |
 | INV-08 | Equipping enforces the class gear limits. Soldier: all armor and weapons. Assassin: light and medium armor, all weapons. Occultist: no armor, daggers only. Martial Artist: light armor, unarmed (hand-wraps or knuckles) or short blades, and only she can equip unarmed gear. Doctor: all armor, daggers and short swords. Shields: Soldier and Doctor any, Assassin wood only, Occultist and Martial Artist none. | Must | VS | Spec |
-| INV-07 | Each character can carry up to 25 items of their own, apart from their 8 equipment slots (how this relates to INV-01 is in Q-54). | Must | VS | Spec |
+| INV-07 | Each character can carry up to 25 items of their own, apart from their 8 equipment slots, with a weight limit of 240 per character. A character over 240 is over-encumbered (MOV-11). Whether worn equipment counts toward the 240 is open (Q-54). | Must | VS | Spec |
+| INV-09 | Two rings of the same type don't stack: only the stronger one counts (Q-16). | Must | VS | Spec |
 | INV-04 | Items are equipped, used and dropped by dragging between the inventory, party cards, the character sheet and the first-person view. | Must | VS | Spec |
 | INV-05 | Items have rarity tiers (Q-06). Rarity is shown in the UI by an icon or shape as well as color. | Must | VS | Spec |
 | INV-06 | Quest items weigh 0 and can't be sold or dropped while their quest is active. | Must | VS | Prop. |
@@ -211,6 +212,8 @@
 | UI-11 | Screens: title, character sheet, full map, shop, rest/camp, game over, plus pause/options, save/load and recruitment. | Must | A | Spec |
 | UI-12 | Palette and fonts change with the floor theme. The Act I baseline is in GDD §14.2. | Should | A | Spec |
 | UI-13 | Esc (gamepad Start) opens a menu with Resume, Options and Quit (no Quit on the Web); Esc closes the full map first if it's open. The game is paused while the menu is open. Options sets windowed or fullscreen mode and the window size from a list of common resolutions, applied at once and kept between sessions (NFR-RES-01). Requested by the user on 2026-11-30. | Must | P | Spec |
+| UI-14 | Every combat action is a button the player can press (Q-49). Its cooldown shows as a bar that grows, and the action can be used again when the bar is full. Abilities with their own cooldowns (spells, special moves, ultimates) show their own bars. | Must | VS | Spec |
+| UI-15 | I opens every character's inventory (all five packs and the shared equipment slots) and C opens the character sheets. Inventory and Character buttons are always on screen and work by touch on Android (Q-29, Q-54). | Must | VS | Spec |
 
 ### 3.11 Controls (GDD §15)
 
@@ -219,7 +222,7 @@
 | CTL-01 | Keyboard and gamepad bindings follow GDD §15. | Must | P | Spec |
 | CTL-02 | Number keys 1–5 select party members, left to right. | Must | P | Spec |
 | CTL-03 | Pause has its own binding: P on keyboard, Y on gamepad (Q-29). | Must | P | Prop. |
-| CTL-04 | Every combat action can be reached from keyboard, gamepad and mouse or touch. | Must | VS | Prop. |
+| CTL-04 | Every combat action can be reached from keyboard, gamepad and mouse or touch. On the keyboard, F1–F8 trigger the selected member's Attack, Cast, Use Item, Defend, Swap Row, Flee, Special Move and Ultimate Move (Q-29). | Must | VS | Prop. |
 | CTL-05 | Android and mobile web have touch controls for movement, combat, inventory and menus (Q-29). | Must | A | Prop. |
 | CTL-06 | All bindings can be rebound. | Must | B | Spec |
 
@@ -227,8 +230,8 @@
 
 | ID | Requirement | Pri | MS | Source |
 |---|---|---|---|---|
-| SAV-01 | The player can save anywhere (Q-39). | Must | VS | Spec |
-| SAV-02 | A save holds floor seeds, changes to each floor, map exploration, party, inventory, quest state and choices. | Must | VS | Prop. |
+| SAV-01 | The player can save anywhere, including during combat while the game is paused (Q-39). | Must | VS | Spec |
+| SAV-02 | A save holds floor seeds, every change to each floor (Q-40), map exploration, party, inventory, quest state and choices. | Must | VS | Prop. |
 | SAV-03 | Save files are versioned so older saves still load after an update. | Should | B | Prop. |
 | AUD-01 | Each floor has 2–3 music tracks, general combat music, and boss music for each boss. | Must | A | Spec |
 | AUD-02 | Sound effects cover footsteps, doors, drips, spells and hits. | Must | VS | Spec |
@@ -269,52 +272,52 @@
 | Q-06 | Rarity tiers | "Common, uncommon, rare, very rare, rare, legendary" lists "rare" twice. | Five tiers: Common, Uncommon, Rare, Very Rare, Legendary. Or replace the duplicate with "Epic". **Decided 2026-11-29:** five tiers, with the duplicate "rare" removed from the spec | Resolved |
 | Q-07 | Equipment slots | 25 versus 8 slots per character. | 8 equipment slots. 25 is the number of items one character can carry (INV-07). See Q-54 | Resolved |
 | Q-08 | Select keys | Keys 1–4 for 5 party members. | Keys 1–5 | Resolved |
-| Q-09 | Vertical slice | The VS lists "4 classes", but 5 exist. The party starts with only 1 member. | The VS includes all 5 classes through a debug or test party | Open |
+| Q-09 | Vertical slice | The VS lists "4 classes", but 5 exist. The party starts with only 1 member. | The VS includes all 5 classes through a debug or test party. **Decided 2026-11-30:** as proposed | Resolved |
 | Q-10 | Playtime | 24 h total versus 30 floors × 1 h each. With 90-minute boss floors (Q-58) the simulation measures about 33 h. | Target 24–30 h. Revisit after Alpha pacing tests | Open |
 | Q-11 | Action economy | "1 action + 1 move (entire party)" against real-time cooldowns. Statuses last "turns" with no turn length given. | Each character has an action cooldown, and the party has one move cooldown. 1 turn = 2.0 s of game time, and the base action cooldown is also 2.0 s. Ability cooldowns run on their own timers, but using an ability still starts the action cooldown (`balance.md` §1) **Approved 2026-11-29** | Resolved |
 | Q-12 | Weapon die | The damage formula uses a "weapon die", but items list a single damage number. | Damage N means roll 1dN, plus a rarity bonus of +0/+1/+2/+3/+5. The Martial Artist's unarmed die is 1d(6 + ⌊0.6 × level⌋) (`balance.md` §2) **Approved 2026-11-29** | Resolved |
 | Q-13 | Cooldown units | The signed "Cooldown" column on weapons, armor and potions has no unit or base. | Base 2.0 s. 1 point = 2.5% of the base, summed points clamped to ±50% (1.0–3.0 s), Hasted/Slowed applied after, 0.5 s minimum (`balance.md` §1) **Approved 2026-11-29** | Resolved |
 | Q-14 | Armor balance | Orme's, Tiefling's and Desert Hero's armor beat later light armor. Templar's (−42%) drops from floor 1. Reduction reaches −81%. | Balance pass before Beta. **Decided 2026-11-29:** the unarmored Occultist taking 1.4–2.3× more per hit (monster damage is tuned against armored heroes) is accepted as intended, and keeping her in the back row is the counterplay | Open |
 | Q-15 | Spec typos | Dex Ring 9 "De", Dex Ring 10 "+10%0", shields from floor 11 on missing "%", "bocks". | Corrected in the GDD to +90% and +100% DEX, with percentage values for the shields | Resolved |
-| Q-16 | Ring stacking | Two ring slots allow +200% HP or Mana. | Decide whether same-type rings stack | Open |
+| Q-16 | Ring stacking | Two ring slots allow +200% HP or Mana. | **Decided 2026-11-30:** two rings of the same type don't stack, so only the stronger one counts (INV-09) | Resolved |
 | Q-17 | Difficulty curve | "floor N = level 1N" is unfinished. | Expected party level ≈ floor number **Approved 2026-11-29** | Resolved |
 | Q-18 | Quests | Most quests have no floor. The Drowned Bell appears twice. Many quests use fantasy framing (chapel, ghosts, shrines, granary). | The duplicates were merged in the GDD. Assign floors and decide on modern framing | Open |
-| Q-19 | Death | The shrine revive cost "X gold" is undefined. No game-over condition is stated. | Game over when all 5 are unconscious. Cost scales with level (TBD) | Proposed |
+| Q-19 | Death | The shrine revive cost "X gold" is undefined. No game-over condition is stated. | **Decided 2026-11-30:** game over when all 5 are unconscious (PTY-09). Reviving a member at a floor's shrine costs 20% of the floor's earnable gold: all the gold that can be found there plus the sale value of all its loot (PTY-08). This needs a gold budget and item sale prices per floor, which aren't designed yet. How often shrines appear is Q-71 | Resolved |
 | Q-20 | Hub and ending | "Town or hub: Yes" versus "shops found the level after a boss fight". The pitch's "world that moved on" and "Tyrant Island" have no content. | Shops on floors 6, 11, 16, 21 and 26, with no town. Treat the post-escape world as epilogue or DLC (TBD) | Open |
-| Q-21 | Inventory UI | The panel shows 15 slots, but there are 60. | 4 pages of 15 with page arrows. The mockup now shows "Weight 38 / 240" and "1 / 4" | Proposed |
+| Q-21 | Inventory UI | The panel shows 15 slots, but there are 60. | 4 pages of 15 with page arrows. The mockup now shows "Weight 38 / 240" and "1 / 4". **Needs a new plan since Q-54 (2026-11-30):** the 60 shared slots now hold only equipment, each character has a 25-item pack with its own 240 limit, and I opens every inventory (UI-15). What the right-column panel shows is open | Proposed |
 | Q-22 | Party rows | The spec says the party bar has "two rows" but doesn't say how the 5 members split between them, or whether the bar is drawn as two rows. | The mockup now uses one line of 5 cards with a FRONT or BACK badge on each (default 3 front, 2 back). The player sets each member's row | Proposed |
 | Q-23 | Shield floors | Each shield lists one floor instead of a range. | Earliest floor through 29 | Proposed |
-| Q-24 | Flee formula | "5% + opposing charisma modifier" doesn't say whose CHA counts, or how modifiers convert to percent. | Party's best CHA mod minus the strongest enemy's CHA mod, each point worth 5% | Open |
+| Q-24 | Flee formula | "5% + opposing charisma modifier" doesn't say whose CHA counts, or how modifiers convert to percent. | Party's best CHA mod minus the strongest enemy's CHA mod, each point worth 5%. **Decided 2026-11-30:** as proposed. The strongest enemy is the highest tier, then the highest level, and the chance is clamped to 0–100% (CMB-09) | Resolved |
 | Q-25 | Attribute modifier | No modifier formula is given for scores of 1–30. | `floor((score − 10) / 2)` **Approved 2026-11-29** | Resolved |
 | Q-26 | Hunger and fatigue | No rates, thresholds or penalties. Food is described only as healing. | Define satiety and fatigue meters, rates tied to 1 h per floor, and food restoring satiety by weight. **Designed 2026-11-29 and tuned in the simulation** (`balance.md` §5): satiety drains 100 per hour, Hungry/Starving/Famished below 50/25/0, fatigue rises 3 per minute plus per fight, Tired/Exhausted/Collapsing at 50/75/100, 20-satiety rest meals, food at 95% of burn, plus loot budgets. Careful play rests every 5–6 fights and is Hungry 13–19% of the time, never Starving. **Approved 2026-11-30** (SRV-01, SRV-02, SRV-07, SRV-08, ITM-05). The mana-potion rule (Q-48) and boss-floor pacing (Q-58) were approved the same day | Resolved |
 | Q-27 | Recruitment | Which floors have recruits, which class the starting character is, and whether duplicate classes are allowed. | **Decided 2026-11-29:** one recruit on each of floors 1–4 (PTY-04). The player still picks each class. The simulation assumes one of each class (Soldier to start, then Doctor, Assassin, Occultist, Martial Artist). Whether duplicate classes are allowed is still open | Resolved |
 | Q-28 | Rating | "ESRB / PEGI rating" has no value. | ESRB T / PEGI 12 | Proposed |
-| Q-29 | Controls | No bindings for pause, combat actions, inventory or character sheet. No touch scheme. | **Pause decided 2026-11-30:** P on keyboard, Y on gamepad (CTL-03). Still open: combat actions (proposed F1–F8 or a radial menu; RB plus face buttons on gamepad), inventory and character-sheet keys, and the touch scheme | Open (pause resolved) |
+| Q-29 | Controls | No bindings for pause, combat actions, inventory or character sheet. No touch scheme. | **Pause decided 2026-11-30:** P on keyboard, Y on gamepad (CTL-03). **Also decided 2026-11-30:** F1–F8 trigger the selected member's combat actions in CMB-05 order (CTL-04), and each action is also an on-screen button (UI-14). I opens every character's inventory, C the character sheets, and R toggles running (MOV-11). Inventory and Character buttons are always on screen for touch (UI-15). Still open: gamepad bindings for combat actions, inventory, character sheets and running (proposed: RB plus face buttons for combat), and touch buttons for pause and the menu | Open (keyboard resolved) |
 | Q-30 | DLC | DLC content isn't defined. | Define after Beta | Open |
 | Q-31 | XP curve | Whether 100 × level² is a cumulative threshold or the XP per level. | XP from level L to L+1 = 100 × L². Monster XP is split among the party. About 18 fights give 80% of a level per floor (`balance.md` §3) **Approved 2026-11-29** | Resolved |
 | Q-32 | Floor 30 loot | Every "Level found" range ends at 29. | The floor-30 boss has fixed, authored loot | Proposed |
 | Q-33 | Asset licensing | "Everything in drives I and F" may include licenses that don't allow redistribution, especially on Web. | Build an asset manifest and check every license before Beta | Open |
 | Q-34 | Item names | Many armor and weapon names match monster models in the Fab packs (14 Orcs: Orc Warrior/Veteran/Skirmisher/Bruiser/Raider, Gnur, Dardan, Costalmed, Ursag. Animals Warrior: Bear/Crocodile/Elephant Warrior. Fantasy Enemies: Executioner, Demon), so these are probably those models' gear. "Broddi" and "Bedvar" have no match. | Confirm the pack licenses cover reusing these names, or rename. See Q-50 | Open |
 | Q-35 | Speed potions | The Legendary Speed Potion drops from floor 24, unlike other Legendary potions (28). Duration is undefined. | Floors 28–29. Duration TBD | Open |
-| Q-36 | Wandering monsters | The fixed number per floor isn't given. | Set per floor in data, tuned in Alpha | Open |
+| Q-36 | Wandering monsters | The fixed number per floor isn't given. | Set per floor in data, tuned in Alpha. **Decided 2026-11-30:** a number per floor in data, tuned through testing (DGN-08) | Resolved |
 | Q-37 | Critical damage | No crit multiplier is given. | ×2 damage. A natural 20 is the 5% crit and always hits (`balance.md` §2) **Approved 2026-11-29** | Resolved |
 | Q-38 | Targeting | Whether ranged attacks and spells can target directions other than the faced one. | **Decided 2026-11-30:** all attacks, ranged attacks and spells included, target the faced direction. Area effects (around the party, or party-wide) are the exceptions (CMB-04) | Resolved |
-| Q-39 | Save anywhere | Whether saving is allowed during combat, and whether saves sync between platforms. | Allowed while paused, including in combat. Cross-platform sync is out of scope for Release | Open |
-| Q-40 | Floor persistence | What changes on a revisited floor: dead monsters, opened doors, dropped items, respawns. | Store each floor's changes on top of its seed. Wandering monsters don't respawn (TBD) | Open |
+| Q-39 | Save anywhere | Whether saving is allowed during combat, and whether saves sync between platforms. | Allowed while paused, including in combat. Cross-platform sync is out of scope for Release. **Decided 2026-11-30:** saving is allowed during combat while paused (SAV-01). Sync stays out of scope as proposed | Resolved |
+| Q-40 | Floor persistence | What changes on a revisited floor: dead monsters, opened doors, dropped items, respawns. | Store each floor's changes on top of its seed. Wandering monsters don't respawn (TBD). **Decided 2026-11-30:** everything stays changed on a floor the party comes back to. Dead monsters, wandering ones included, stay dead (MOV-09, SAV-02) | Resolved |
 | Q-41 | Abilities | `class-abilities.md` now drafts all five kits and their ultimates: four kits mapped from claude-ue5, and the Doctor as an original design. | Approved by the project lead on 2026-11-29 | Resolved |
 | Q-42 | Level-up amounts | Stat points and abilities gained per level aren't defined. | HP = (class HP + CON mod) × (level + 1). Key stat +1 every 2 levels, plus one free point. Pools 100 + 15 per level, Stamina 100 + 2 per level. Ability ranks and unlocks as in `class-abilities.md` (`balance.md` §3) **Approved 2026-11-29** | Resolved |
 | Q-43 | Armor class | The hit formula uses AC, but armor gives only damage reduction. | Hero AC = 10 + DEX mod + proficiency. Monster AC per floor gives a 65% hit chance on level. Armor stays % reduction (`balance.md` §2) **Approved 2026-11-29** | Resolved |
 | Q-44 | Crafting | Referenced in exploration, hunger and stacking rules, but not designed. | Write a crafting design before Alpha | **Open, blocking A** |
 | Q-45 | Monster stats and AI | `bestiary.md` now has the roster, act assignments and boss picks, but no stats, abilities, AI or loot tables. | Base stats per floor and tier, and boss HP and damage, are now in `balance.md` §3 (approved 2026-11-29). Floor-boss abilities are decided (Q-88, CMB-17). Still needed: abilities for other monsters, AI behaviour and loot tables per monster | **Open, blocking A** |
-| Q-46 | Running | "Over-encumbered: no running", but no run action exists. | Over-encumbered doubles step duration and disables Flee | Open |
+| Q-46 | Running | "Over-encumbered: no running", but no run action exists. | Over-encumbered doubles step duration and disables Flee. **Decided 2026-11-30:** R toggles running, which halves the step duration (0.125 s). Over-encumbered doubles it (0.5 s), and disables running and Flee. The party is over-encumbered when any member is over their 240 weight limit (MOV-11) | Resolved |
 | Q-47 | Modern equipment | The pitch promises modern equipment, but the item list is all medieval. No ammunition items. | Add modern weapons and gear plus ammunition, or rework the pitch | Open |
 | Q-48 | Potion resources | What mana potions restore for Faith, Ki and Stamina users. | A mana potion restores whichever of Mana, Faith or Ki the drinker uses. Stamina isn't covered, since it regenerates at all times. The simulation uses this rule. **Approved 2026-11-30** (ITM-05) | Resolved |
-| Q-49 | Combat HUD | Combat is real-time with pause, but neither the spec nor the mockup has an action bar, cooldown indicators, a pause indicator or targeting feedback. | Design the combat HUD (for example action buttons on the selected card with cooldown sweeps, and a PAUSED banner) before VS | Open |
+| Q-49 | Combat HUD | Combat is real-time with pause, but neither the spec nor the mockup has an action bar, cooldown indicators, a pause indicator or targeting feedback. | Design the combat HUD (for example action buttons on the selected card with cooldown sweeps, and a PAUSED banner) before VS. **Decided 2026-11-30:** every action is a button the player presses. Its cooldown is a bar that grows, and the action can be used again when the bar is full (UI-14). Where the buttons sit is settled when the HUD is built. The PAUSED banner already exists | Resolved |
 | Q-50 | Armor spelling and drop floors | "Gnu'rs Armor" and "Costalmne's Armor" don't match the source models' names (Gnur, Costalmed). The orc and beast-warrior armor drops from floors 1–29, but those monsters appear only in the prison act (21–25). | Fix the spellings. Decide whether armor should drop where its source monster lives | Open |
 | Q-51 | Cyberspace look | No monster model looks digital. Act VI relies on demons and futuristic soldiers. | Build a "glitch" material variant, like the source's infernal, venom and frost recolours | Open |
 | Q-52 | Mimic | *The Mimic Hunt* needs a mimic chest, but the libraries don't have one. | Model it with Blender MCP, or find a pack that has one | Open |
 | Q-53 | Animations | Many monster models (the fish-men and the UE4-mannequin rigs) have no attack clips of their own. | Retarget shared clips in Godot (one humanoid skeleton profile) | Open |
-| Q-54 | Carry capacity | Each character carries 25 items, the party shares 60 slots, and the weight limit is 240. Is the 60-slot pool separate from the five 25-item packs (185 slots in all), or does one include the other? Is the 240 weight limit per party or per character? | Open. One option: personal packs only, with the shared 60 slots as a camp or shop stash | Open |
+| Q-54 | Carry capacity | Each character carries 25 items, the party shares 60 slots, and the weight limit is 240. Is the 60-slot pool separate from the five 25-item packs (185 slots in all), or does one include the other? Is the 240 weight limit per party or per character? | One option: personal packs only, with the shared 60 slots as a camp or shop stash. **Decided 2026-11-30:** the 60 shared slots are separate from the five 25-item packs. They hold only equipment, have no weight, and equipment moves between them and the characters only out of combat (INV-01). The 240 weight limit is per character (INV-07). I opens every inventory (UI-15). Still open: whether worn equipment counts toward the 240 | Resolved |
 | Q-55 | Scripting language | C# Web export in Godot 4.7 is unverified (it wasn't supported in earlier 4.x releases). | GDScript only | Resolved |
 | Q-56 | Asset conversion | The monster packs are Unreal (Fab) and Unity assets. Godot needs glTF/FBX with skeletons and clips. | Build an export pipeline (UE/Unity → Blender → glTF), reusing claude-ue5's scripts | Open |
 | Q-57 | Renderer per platform | Godot's Web export runs on the Compatibility renderer, Android usually on Mobile, and PC can use Forward+. The look and performance will differ between them. | **Decided 2026-11-30:** the Compatibility renderer (OpenGL 3.3 / WebGL 2) on every platform, so PC, Web and Android look the same. Set in `project.godot` (PRD-07). Test a sample floor on each platform early | Resolved |
@@ -329,7 +332,7 @@
 | Q-66 | Class gear limits | The source limits armor and weapons per hero, and the spec has no limits. | Soldier: all. Assassin: light armor, short blades and ranged. Martial Artist: light armor, unarmed and short blades. Occultist: none or light armor, short blades and 1h swords. Doctor: light or medium armor, short blades and ranged. **Revised by the project lead, 2026-11-29:** Soldier: all armor and weapons. Assassin: up to medium armor, all weapons. Occultist: no armor, daggers only. Doctor: all armor, daggers and short swords. Martial Artist unchanged | Resolved |
 | Q-67 | Support spells vs. Doctor | Dispel Hex, Rune of Warding, Spectral Bulwark, Null Sanctum and Undying Pact are party support that overlaps the healer role. | Moved to the Doctor (Cleanse, Sanctuary, Bulwark of Faith, Second Wind, Sanctum). On floors 7, 16, 21, 24 and 27, the found book is a Doctor text instead of an Occultist tome. Approved with the kits, 2026-11-29 | Resolved |
 | Q-68 | Late tomes | One tome per floor means the floor-29 and floor-30 tomes (Starfall, Singularity) come with almost nothing left to use them on, and Apocalypse (floor 28) is too late to be an ultimate. | Partly fixed: the Apocalypse tome now raises the Occultist's ultimate (Cataclysm) to rank III. Starfall (29) and Singularity (30) still arrive too late: front-load them, or make them upgrades as well | Open |
-| Q-69 | STR and special moves | The spec says STR sets how many special moves a character can have, for every class. A WIS Doctor or INT Occultist with low STR would get few special moves. | Use each class's key stat for this instead of STR. For ultimates, the key stat sets power and STR adds a small bonus (+2% per modifier point) for every class | Open |
+| Q-69 | STR and special moves | The spec says STR sets how many special moves a character can have, for every class. A WIS Doctor or INT Occultist with low STR would get few special moves. | Use each class's key stat for this instead of STR. For ultimates, the key stat sets power and STR adds a small bonus (+2% per modifier point) for every class. **Special moves decided 2026-11-30:** a character can have as many special moves as their key stat's modifier, at least 1 and at most 6 (CLS-04). The ultimate scaling is still proposed | Open (special moves resolved) |
 | Q-70 | Lantern of Faith vs. *The Dying Torch* | The Doctor's light spell makes *The Dying Torch* (cross a pitch-black level before the torches run out) trivial. | Disable spell light on that level (a "darkness that eats magic light"), or count Lantern casts as torches | Open |
 | Q-71 | Revive timing | The Doctor's revive (Defibrillate) comes from the F10 boss. Before that, the only revives are shrines and scrolls, and how often shrines appear is still undefined (Q-19). | Partly fixed: the Doctor's ultimate (Miracle) revives from level 8. Still needed: guarantee a revive shrine on floors 1–7 | Open |
 | Q-72 | Absorb, Reflect, Immune | Approved abilities use hit-absorbing layers (Ash Ward, Bone Armor, Ablation Shield, Crystal Slash), reflection (Mirror of Retribution, Pulse Slash) and full immunity (Sanctum), but none of these is a defined status yet. | Designed in GDD §8.4: **Warded** (absorbs N hits), **Barrier** (absorbs a damage pool, used by Bulwark of Faith), **Reflecting** (an X% chance to turn back hits of a covered kind) and **Invulnerable** (no damage, no new negative statuses, 10 s lockout afterwards). A fixed damage resolution order is also defined **Approved 2026-11-29** | Resolved |

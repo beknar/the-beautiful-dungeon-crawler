@@ -70,11 +70,12 @@ When a design decision is in doubt, pick the option that serves these pillars be
 | Turning | 90° left or right |
 | Strafing | Yes |
 | Step duration | 0.25 s animation |
+| Running | **R** toggles running, which halves the step duration (0.125 s). An over-encumbered party can't run (§11.1, Q-46) |
 | Tile size | 5 ft |
 | View distance | 5 tiles (lit and visible). Walls and corridors are drawn up to 10 tiles deep, as in the mockup, and fade into darkness beyond the light radius (default 5). Monsters and auto-map reveal stop at the light radius (Q-04) |
 | Light sources | Torches, spells, items. Light radius limits what can be seen |
 | Map | Auto-map fills in as tiles are explored. Backtracking is free |
-| Wandering monsters | A fixed number per floor (count TBD, Q-36), separate from monsters guarding rooms |
+| Wandering monsters | A fixed number per floor, separate from monsters guarding rooms. The number is set per floor in data and tuned through testing (Q-36). Killed wanderers don't come back (Q-40) |
 
 **Facing matters.** The party faces one of four cardinal directions. Interactions such as doors, wall objects, searching and attacks target the tile ahead.
 
@@ -99,7 +100,7 @@ When a design decision is in doubt, pick the option that serves these pillars be
 | Swapping | Not allowed once all 5 members are found. The party is fixed |
 | Level cap | 30 |
 | XP curve | 100 × level² (Q-31). *Proposed:* XP needed to go from level L to L+1 = 100 × L² |
-| Death | A character at 0 HP falls **unconscious**. They can be revived at a **shrine** for X gold (X TBD) or with revive scrolls or spells. *Proposed:* game over when all five are unconscious at once (Q-19) |
+| Death | A character at 0 HP falls **unconscious**. They can be revived at a **shrine** for gold, or with revive scrolls or spells. Reviving one member at a floor's shrine costs **20% of that floor's earnable gold**: all the gold that can be found there plus the sale value of all its loot. **Game over** when all five are unconscious at once (Q-19) |
 
 ### 7.2 Classes
 
@@ -119,7 +120,7 @@ All attributes range from 1 to 30. *Proposed* modifier: `mod = floor((score − 
 
 | Attribute | Affects |
 |---|---|
-| Strength | Melee damage, carry weight, number of special moves, ultimate move |
+| Strength | Melee damage, carry weight, ultimate move. *(The spec also gave STR the number of special moves. That now comes from each class's key stat: its modifier, from 1 to 6, Q-69)* |
 | Dexterity | Hit chance, trap detection, trap dodge, area-effect dodge |
 | Constitution | HP, poison resistance, HP regained during a rest, Stamina recovery |
 | Intelligence | Mana recovery, Occultist spell power, how fast spells, special moves and ultimate moves are learned |
@@ -158,6 +159,8 @@ Combat happens in the same first-person view, without switching to a separate ba
 
 Attack, Cast, Use Item, Defend, Swap Row, Flee, Special Move, Ultimate Move.
 
+**Action buttons (Q-49).** Each action is a button the player presses, for the selected party member. Its cooldown is shown as a **bar that grows**; when the bar is full, the action can be used again. On the keyboard, **F1–F8** press the eight actions in the order above. *Proposed:* Cast and Special Move open that member's list of spells or special moves, each a button with its own bar. Where the buttons sit on the screen is settled when the combat HUD is built.
+
 Ultimate cooldowns count down **only during combat** (Q-84), so a party can't walk around until every ultimate is ready.
 
 ### 8.2a Floor bosses
@@ -183,7 +186,7 @@ Each boss's HP and damage are tuned so a careful party wins about 75–80% of fi
 | Shield | While the character is **Defending**, blocks the listed percentage of damage |
 | Critical chance | 5% + status modifiers. *Proposed:* crits deal ×2 damage |
 | Dual wielding | The **off-hand hit adds no stat modifier**. It still gets the weapon die, rarity bonus and level bonus (Q-80) |
-| Flee chance | 5% + opposing CHA modifier + status effects. "Opposing" is ambiguous (Q-24) |
+| Flee chance | 5% + 5% × (the party's best CHA mod − the strongest enemy's CHA mod) + status effects, clamped to 0–100%. The strongest enemy is the highest tier, then the highest level. An over-encumbered party can't flee (Q-24, Q-46) |
 | Cooldown modifiers | Weapons, armor and speed potions carry signed cooldown modifiers with no stated unit (Q-13). The base action cooldown is 2.0 s. 1 point = 2.5% of the base, and the summed points are clamped to ±50%. Hasted and Slowed apply after the clamp, with a 0.5 s minimum ([`balance.md`](balance.md) §1, Q-13) |
 
 ### 8.4 Status effects
@@ -344,12 +347,13 @@ The monster roster, per-act assignments and boss picks are in [`bestiary.md`](be
 
 | Rule | Value |
 |---|---|
-| Shared inventory | 60 slots, weight limit 240 |
-| Over-encumbered | "No running" (no run action exists yet, Q-46). *Proposed:* step duration ×2 and Flee is disabled |
+| Shared equipment slots | 60 slots for the whole party, separate from the characters' packs. They hold only equipment (weapons, armor, shields, rings, amulets, cloaks), and items there have no weight. Equipment moves between the shared slots and the characters only out of combat (Q-54) |
+| Over-encumbered | A character over their 240 weight limit is over-encumbered. The party moves as one, so if any member is, the party can't run (§5), its steps take twice as long (0.5 s), and it can't Flee (Q-46) |
 | Stack size | 30 for potions, food and ammunition. 60 for crafting items of the same type |
 | Equipment per character | 8 slots: Head, Body, Main Hand, Off Hand, Ring ×2, Amulet, Cloak |
 | Class gear limits | Soldier: all armor, all weapons. Assassin: light and medium armor, all weapons. Occultist: no armor, daggers only. Martial Artist: light armor, unarmed (with hand-wraps or knuckles, §11.2a) or short blades. Doctor: all armor, daggers and short swords. **Shields:** Soldier and Doctor any shield, Assassin wood shields only, Occultist and Martial Artist none |
-| Personal carry | Each character can carry up to 25 items of their own. How this relates to the 60 shared slots and the 240 weight limit is open (Q-54) |
+| Personal carry | Each character has a pack of up to 25 items, apart from their 8 equipment slots, and a **weight limit of 240**. Whether worn equipment counts toward it is open (Q-54) |
+| Inventory screen | **I** (or the on-screen Inventory button) opens every character's inventory at once: the five packs and the shared equipment slots |
 | Rarity tiers | Common, Uncommon, Rare, Very Rare, Legendary. Each adds a damage bonus per hit: +0, +1, +2, +3, +5 (Q-06) |
 | Currency | Gold, found in the dungeon and earned by selling items |
 | Shops | On the floor after each boss (6, 11, 16, 21, 26). CHA changes prices |
@@ -562,7 +566,7 @@ Rings weigh 0. Each grants a percentage bonus.
 | 9 | +90% | +90% | +90% | 9 | 25 |
 | 10 | +100% | +100% | +100% | 10 | 28 |
 
-Corrections from the spec: Dexterity Ring 9 "+90% De" was read as +90% DEX, and Dexterity Ring 10 "+10%0" as +100% DEX. With two ring slots, one character could get +200% HP (Q-16).
+Corrections from the spec: Dexterity Ring 9 "+90% De" was read as +90% DEX, and Dexterity Ring 10 "+10%0" as +100% DEX. **Rings of the same type don't stack** (Q-16): a character wearing two only gets the stronger one's bonus, so two rings are worth wearing only if they're different types.
 
 ## 12. Quests
 
@@ -640,7 +644,9 @@ This layout comes from the HUD mockup (Claude Design canvas "Dungeon Crawler Int
 
 The selected card has a gold outline. A card that has just taken damage flashes a red border (UI-07).
 
-**Inventory paging.** The inventory panel shows 15 of the 60 shared slots per page. Page arrows show "1 / 4". The header shows weight against the 240 limit (Q-21).
+**Inventory paging.** The inventory panel shows 15 of the 60 shared slots per page. Page arrows show "1 / 4". The header shows weight against the 240 limit (Q-21). This needs a new plan now that the shared slots hold only weightless equipment and each character has their own 25-item pack and 240 limit (Q-54).
+
+**Inventory and Character buttons.** Two buttons are always on screen: **Inventory** (same as I) and **Character** (same as C, the character sheets). They work by touch on Android (UI-15).
 
 **Party selection** uses keys **1–5**, left to right.
 
@@ -683,9 +689,12 @@ Title, character sheet, full map, shop, rest/camp, game over. Also needed *(prop
 | Menu (UI-13; closes the full map first if it's open) | Esc | Start |
 | Back out of a menu | Esc | B |
 | **Pause** (Q-29) | P | Y |
-| Combat actions *(proposed)* | F1–F8, or a radial menu on the selected character | RB plus face buttons |
+| **Run** on / off (Q-46) | R | *(open)* |
+| **Combat actions** for the selected member, in §8.2 order (Q-29) | F1–F8 | *(open; proposed RB plus face buttons)* |
+| **Inventory**: every character's (Q-54) | I | *(open)* |
+| **Character sheets** | C | *(open)* |
 
-All keys must be rebindable. **Touch controls** for Android and mobile web are not designed yet. The on-screen movement pad covers movement, and the rest is open (Q-29).
+All keys must be rebindable. **Touch** (Android and mobile web): the movement pad, the combat action buttons, and the Inventory and Character buttons are all on screen. Touch buttons for pause and the menu are still open, as are the gamepad bindings marked above (Q-29). Browsers keep some function keys for themselves (F5 reloads the page, F11 goes fullscreen), so F1–F8 must be checked in the Web build.
 
 ## 16. Art Direction
 
@@ -709,7 +718,7 @@ All keys must be rebindable. **Touch controls** for Android and mobile web are n
 | Renderer | **Compatibility** (OpenGL 3.3, WebGL 2 on the Web) on PC, Web and Android, so every platform looks the same. Web can only use this renderer (Q-57) |
 | AI tooling | **godot-ai** MCP server ([hi-godot/godot-ai](https://github.com/hi-godot/godot-ai)): MIT license, Godot 4.7+, an editor addon. It edits scenes, nodes, scripts and signals, runs the game with input and screenshots, and runs tests. Setup is in `AGENTS.md` |
 | Tests | GUT (Godot Unit Test), run headless *(proposed)* |
-| Save system | Save anywhere |
+| Save system | Save anywhere, including during combat while paused (Q-39). A floor keeps every change the party made to it, and dead monsters stay dead (Q-40) |
 | Performance | 60 fps at 1080p, 30 fps at 4K |
 | Resolution | Base 1440 × 900. Fullscreen and windowed modes, set in the Esc menu (UI-13). **Scaling rule *(proposed)*:** the whole screen is laid out at 1440 × 900 and scaled evenly to fit the window, keeping its 16:10 shape. Other shapes get bars in the background colour (pillarboxing at 16:9, letterboxing at 4:3). Text and panels are redrawn at the scaled size, and the first-person view renders at the window's real pixel count, so neither is blurred by the scaling |
 | Accessibility | Rebindable keys, adjustable text size, colorblind-safe bars |
@@ -724,7 +733,7 @@ All keys must be rebindable. **Touch controls** for Android and mobile web are n
 | Milestone | Contents |
 |---|---|
 | Prototype | 1 floor, movement, minimap, 1 fight |
-| Vertical slice | 1 full floor, 4 classes (spec; this doc proposes 5, Q-09), quests, inventory |
+| Vertical slice | 1 full floor, all 5 classes through a debug or test party (the spec said 4, Q-09), quests, inventory |
 | Alpha | All floors playable |
 | Beta | Content complete, balancing |
 | Release | TBD |
@@ -732,4 +741,4 @@ All keys must be rebindable. **Touch controls** for Android and mobile web are n
 ## 20. Not Yet Designed
 
 These systems are referenced but have no spec yet. Each is tracked in `requirements.md`:
-crafting (Q-44), monster abilities, AI and loot (Q-45; base stats are in `balance.md`, the roster in `bestiary.md`), modern equipment (Q-47), touch controls (Q-29), and post-escape content and DLC (Q-20, Q-30).
+crafting (Q-44), monster abilities, AI and loot (Q-45; base stats are in `balance.md`, the roster in `bestiary.md`), modern equipment (Q-47), the rest of the touch and gamepad controls (Q-29), and post-escape content and DLC (Q-20, Q-30).
