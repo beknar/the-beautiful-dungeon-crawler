@@ -48,6 +48,22 @@ static func panel(node_name: String, rect: Rect2, margin: int = 8) -> PanelConta
 	return p
 
 
+## Panel-coloured button styles (menus): an accent border on hover, and an accent outline for
+## keyboard and gamepad focus.
+static func style_button(b: Button, font_size: int = 16) -> void:
+	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_stylebox_override("normal", box(PANEL_RAISED, BORDER_STRONG, SLOT_RADIUS))
+	b.add_theme_stylebox_override("hover", box(PANEL_RAISED, ACCENT, SLOT_RADIUS))
+	b.add_theme_stylebox_override("pressed", box(PANEL, ACCENT, SLOT_RADIUS))
+	b.add_theme_stylebox_override("disabled", box(PANEL, BORDER, SLOT_RADIUS))
+	b.add_theme_stylebox_override("focus", box(Color(0, 0, 0, 0), ACCENT, SLOT_RADIUS, 2))
+	b.add_theme_color_override("font_color", TEXT)
+	b.add_theme_color_override("font_hover_color", TEXT_BRIGHT)
+	b.add_theme_color_override("font_focus_color", TEXT_BRIGHT)
+	b.add_theme_color_override("font_pressed_color", ACCENT)
+	b.add_theme_color_override("font_disabled_color", TEXT_MUTED)
+
+
 static func label(text: String, size: int = 14, color: Color = TEXT) -> Label:
 	var l := Label.new()
 	l.text = text

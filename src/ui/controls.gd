@@ -40,9 +40,23 @@ const MOVES := {
 }
 
 
+## Gamepad buttons for Godot's built-in menu actions, which have none by default: A presses the
+## focused button and B steps back (the Esc menu, UI-13). The D-pad and stick already move focus.
+const UI_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B}
+
+
 ## Adds any missing action with its default bindings. Actions that already exist (for example from
 ## the player's saved bindings) are left alone.
 static func install() -> void:
+	for action: String in UI_BUTTONS:
+		var has_button := false
+		for e: InputEvent in InputMap.action_get_events(action):
+			if e is InputEventJoypadButton and e.button_index == UI_BUTTONS[action]:
+				has_button = true
+		if not has_button:
+			var b := InputEventJoypadButton.new()
+			b.button_index = UI_BUTTONS[action]
+			InputMap.action_add_event(action, b)
 	for action in BINDINGS:
 		if InputMap.has_action(action):
 			continue

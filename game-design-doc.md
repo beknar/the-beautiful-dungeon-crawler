@@ -668,6 +668,8 @@ For colorblind safety, bars must also show numbers and differ in lightness, not 
 
 Title, character sheet, full map, shop, rest/camp, game over. Also needed *(proposed)*: pause/options (key rebinding, text size, colorblind settings), save/load, the recruitment screen (choose looks and class) and the cinematic player.
 
+**Esc menu (UI-13).** Esc or Start opens a centred panel over a dimmed screen with **Resume**, **Options** and **Quit to desktop** (hidden on the Web). The game is paused while it's open and goes back to how it was when it closes, so a game paused with P stays paused. Esc, Start or B steps back: from Options to the menu, then out. **Options** holds the display mode (windowed or fullscreen) and the window size, chosen from common resolutions that fit the screen: 1280 × 720, 1280 × 800, 1366 × 768, 1440 × 900, 1600 × 900, 1680 × 1050, 1920 × 1080, 1920 × 1200, 2560 × 1080, 2560 × 1440, 2560 × 1600, 3440 × 1440 and 3840 × 2160. Changes apply at once and are saved for the next session. Fullscreen uses the screen's own resolution. On the Web and Android the browser or device sets the size, so these options are greyed out. Key rebinding, text size and colorblind settings join Options later (CTL-06, NFR-ACC-01).
+
 ## 15. Controls
 
 | Action | Keyboard | Gamepad |
@@ -678,7 +680,8 @@ Title, character sheet, full map, shop, rest/camp, game over. Also needed *(prop
 | Interact | Space | A |
 | Select party member | 1–5 | D-pad up / down |
 | Open full map | M | Back |
-| Menu | Esc | Start |
+| Menu (UI-13; closes the full map first if it's open) | Esc | Start |
+| Back out of a menu | Esc | B |
 | **Pause** (Q-29) | P | Y |
 | Combat actions *(proposed)* | F1–F8, or a radial menu on the selected character | RB plus face buttons |
 
@@ -708,7 +711,7 @@ All keys must be rebindable. **Touch controls** for Android and mobile web are n
 | Tests | GUT (Godot Unit Test), run headless *(proposed)* |
 | Save system | Save anywhere |
 | Performance | 60 fps at 1080p, 30 fps at 4K |
-| Resolution | Base 1440 × 900 with defined scaling rules. Fullscreen and windowed modes |
+| Resolution | Base 1440 × 900. Fullscreen and windowed modes, set in the Esc menu (UI-13). **Scaling rule *(proposed)*:** the whole screen is laid out at 1440 × 900 and scaled evenly to fit the window, keeping its 16:10 shape. Other shapes get bars in the background colour (pillarboxing at 16:9, letterboxing at 4:3). Text and panels are redrawn at the scaled size, and the first-person view renders at the window's real pixel count, so neither is blurred by the scaling |
 | Accessibility | Rebindable keys, adjustable text size, colorblind-safe bars |
 
 *Proposed architecture principles* (details in `AGENTS.md`):
