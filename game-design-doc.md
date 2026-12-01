@@ -262,7 +262,7 @@ The X values come from the source of the effect (spell, item or monster) and are
     - **Collapsing** at 100: +50%, and no special moves or ultimates.
 - **Food** heals over time (for example, Bread heals 1% per second for 10 s) and restores **10 satiety per point of weight**.
 - **Rest** happens at **safe rooms** (about one per 2 fights' worth of map). Each member eats a **20-satiety meal**, or the rest is short. Resting recovers 60% + 5% per CON mod of max HP, **refills Mana, Faith and Ki completely**, resets fatigue, cures Poisoned, and revives unconscious members at the room's shrine. **Every safe room has a shrine**, so every floor, including floors 1–7 before the Doctor's revives, has at least one (Q-71).
-- **Treasure budget per floor** (`balance.md` §5): 95 satiety of food per member per floor-hour, 1 healing potion per member (from floor 16, 1 per 2 members except on boss floors, Q-87), 1 mana potion per Mana, Faith or Ki user, and 6 equipment drops with rarity weighted by floor band. A **revive scroll** on every odd floor (1, 3 … 29, Q-71). *Proposed:* ammunition for about 90% of the shots each ranged user fires (§11.2b).
+- **Treasure budget per floor** (`balance.md` §5): 95 satiety of food per member per floor-hour, 1 healing potion per member (from floor 16, 1 per 2 members except on boss floors, Q-87), 1 mana potion per Mana, Faith or Ki user, and 6 equipment drops with rarity weighted by floor band. A **revive scroll** on every odd floor (1, 3 … 29, Q-71). Ammunition for about 90% of the shots each ranged user fires (§11.2b).
 - **Regeneration** (Q-77):
   - **In combat:** Mana, Faith and Ki regenerate at a flat **2 + 0.2 × key-stat modifier per second** (Q-82).
   - **Out of combat:** they only trickle back, at 0.2% of the pool per second (about 8 minutes from empty).
@@ -323,7 +323,7 @@ Procedural generation has to place the hand-authored pieces each floor needs: qu
 | 29 | Cyberspace 4 | Cyberspace | Find exit to meatspace | Talk to the Fixer, who is a prisoner |
 | 30 | Cyberspace Boss Level | Cyberspace | Fight the boss | Guarded by boss |
 
-The monster roster, per-act assignments and boss picks are in [`bestiary.md`](bestiary.md): Rock (F5), Titan (F10), Nasty (F15), Devil (F20), Troll the Warden (F25) and the Fantasy Dragon (F30). Base stats are in `balance.md` §3. Abilities, AI and loot are drafted for Act I only, awaiting approval (`bestiary.md`, Q-45).
+The monster roster, per-act assignments and boss picks are in [`bestiary.md`](bestiary.md): Rock (F5), Titan (F10), Nasty (F15), Devil (F20), Troll the Warden (F25) and the Fantasy Dragon (F30). Base stats are in `balance.md` §3. Abilities, AI and loot are designed for Act I only (`bestiary.md`, approved 2026-11-30, Q-45).
 
 ### 10.3 Tile types
 
@@ -397,7 +397,7 @@ The monster roster, per-act assignments and boss picks are in [`bestiary.md`](be
 | Crossbow | Ranged | 12 | 12 | 0 | 12 | 21–29 |
 | Dwarf Crossbow | Ranged | 13 | 13 | 0 | 13 | 26–29 |
 
-**Modern weapons** drop alongside the medieval ones (Q-47). *(Proposed list.)* Each copies the die, weight, value, speed and floors of the medieval weapon in the last column, so adding them doesn't change the power curve; the choice between them is about looks and, for ranged weapons, which ammunition the party has. **Club** and **Heavy** are new types. They count as "all weapons" in the class gear limits, so only the Soldier and Assassin can use them. Firearms are Ranged weapons and use DEX for damage.
+**Modern weapons** drop alongside the medieval ones (Q-47; list approved 2026-11-30). Each copies the die, weight, value, speed and floors of the medieval weapon in the last column, so adding them doesn't change the power curve; the choice between them is about looks and, for ranged weapons, which ammunition the party has. **Club** and **Heavy** are new types. They count as "all weapons" in the class gear limits, so only the Soldier and Assassin can use them. Firearms are Ranged weapons and use DEX for damage.
 
 | Item | Type | Wt | Value | Speed | Damage | Floors | Ammunition | Mirrors |
 |---|---|---|---|---|---|---|---|---|
@@ -427,7 +427,7 @@ Every ranged weapon uses up ammunition: **one round per shot**, taken from the w
 | Shotgun Shells | Pump Shotgun |
 | Rifle Rounds | Hunting Rifle |
 
-*Proposed:*
+Approved 2026-11-30:
 - Each round weighs 0.1, so a full stack of 30 weighs 3.
 - **Budget per floor:** about 90% of the shots one ranged user fires on a floor, for each ranged user in the party, so ammunition runs a little short, as food does. It comes from monster drops, placed caches, and 10–20 rounds found with each ranged weapon. The amount is tuned in the simulation, which doesn't model ammunition yet.
 - Sale values wait for the gold economy (Q-19).
@@ -571,7 +571,7 @@ Quest items weigh 0, have no value and can't be sold.
 
 | Item | Floor | Purpose |
 |---|---|---|
-| Pump-House Key *(proposed)* | 1 | Opens the pump house in *The Drowned Bell* |
+| Pump-House Key | 1 | Opens the pump house in *The Drowned Bell* |
 | Chemical Formula (pieces) | 6 | Opens the next level |
 | Key | 7 | Opens the next level |
 | Data Floppies | 11 (and 12) | Opens the next level |
@@ -608,18 +608,18 @@ Corrections from the spec: Dexterity Ring 9 "+90% De" was read as +90% DEX, and 
 | Quest | Type | Giver | Objectives | Reward |
 |---|---|---|---|---|
 | Find a Way Out | Main | Old Man (dungeon start) | Leave the dungeon | You get to live |
-| The Drowned Bell | Main (choice), **floor 1** | Old Man | *Modern version (proposed):* the old flood bell in the sewer's pump station, from a 1950s storm-drain flood that drowned the workers inside. Find the **pump-house key**, then relight the **3 gas pilot flames** on the old pump boilers (each needs fire, a torch kept dry through water, or an Occultist spell). Then choose: **ring the flood bell**, which opens the floodgates, lifts the curse and flushes away the drowned workers' ghosts, or **free the ghosts** and let the curse spread. *(Spec: find the key, light 3 braziers, ring the bell or free the ghosts)* | Ending branch |
+| The Drowned Bell | Main (choice), **floor 1** | Old Man | *Modern version (approved 2026-11-30):* the old flood bell in the sewer's pump station, from a 1950s storm-drain flood that drowned the workers inside. Find the **pump-house key**, then relight the **3 gas pilot flames** on the old pump boilers (each needs fire, a torch kept dry through water, or an Occultist spell). Then choose: **ring the flood bell**, which opens the floodgates, lifts the curse and flushes away the drowned workers' ghosts, or **free the ghosts** and let the curse spread. *(Spec: find the key, light 3 braziers, ring the bell or free the ghosts)* | Ending branch |
 | Drain the Flooded Chapel | Main | Woman in distress | Turn valves on 3 floors. Each lowers the water and opens new tiles | New areas |
 | The Echo Door | Main | A book you discover | Find N mural fragments, then ring bells in the order they show | Weapon-enhancing item |
 | Two Keys, One Door | Main (choice) | Two factions | Use one faction's key. The other faction turns hostile on the next floor | Better prices at some stores, armor-enhancing item |
 | Chart the Floor | Side | Cartographer | Map 100% of a floor's tiles | Gold, plus a map item that reveals secret walls |
-| The Missing Patrol | Side, **floor 1** | A police radio found on the floor, still crackling | *Modern version (proposed):* a police patrol went down after reports of things in the sewers. Follow its clues (a dropped flashlight, a body-cam, scratch marks, a blood trail) to a hidden maintenance door and find the patrol. *(Spec: a note; helmet, scratch marks, blood trail; find the squad)* | Gold |
+| The Missing Patrol | Side, **floor 1** | A police radio found on the floor, still crackling | *Modern version (approved 2026-11-30):* a police patrol went down after reports of things in the sewers. Follow its clues (a dropped flashlight, a body-cam, scratch marks, a blood trail) to a hidden maintenance door and find the patrol. *(Spec: a note; helmet, scratch marks, blood trail; find the squad)* | Gold |
 | The Shifting Corridor | Side | Sign on a wall | Work out how the corridor rearranges after each rest and reach the sealed vault | Vault loot |
 | Escort the Survivor | Side | Troop commander | Bring a wounded NPC to safety. The NPC eats rations, slows movement and draws wandering monsters | Gold, rations |
 | The Dying Torch | Side | (none) | Cross a pitch-black level before your N torches run out | New tiles |
 | The Poisoned Well | Side | A sick person | Find the antidote ingredient before the poison wears down or kills an NPC group | Gold, rations |
 | A Letter for Odran | Side | A grieving widow | Deliver the letter | Gold |
-| The Commander's Sword | Class (Soldier), **floor 1** | Soldier class quest | *Modern version (proposed):* a National Guard unit was sent into the sewers and never came out. Its commander has mutated into **The Commander** (miniboss, `bestiary.md`) and still carries his dress sabre. Defeat him and take it | **The Commander's Sword** *(proposed)*: a 1h Sword with damage 9, Rare (+2 damage) and +2 to hit, which can take a slash |
+| The Commander's Sword | Class (Soldier), **floor 1** | Soldier class quest | *Modern version (approved 2026-11-30):* a National Guard unit was sent into the sewers and never came out. Its commander has mutated into **The Commander** (miniboss, `bestiary.md`) and still carries his dress sabre. Defeat him and take it | **The Commander's Sword**: a 1h Sword with damage 9, Rare (+2 damage) and +2 to hit, which can take a slash |
 | Consecrate the Shrines | Class (Doctor) | Doctor class quest | Consecrate 3 defiled shrines. Only the Doctor can banish their undead guards | New Doctor spells or ability boosts |
 | The Rival Thief | Class (Assassin) | Assassin class quest | Catch the rival before they reach the treasure room, or team up with them | New Assassin abilities or boosts |
 | The Scattered Spellbook | Class (Occultist) | Occultist class quest | Collect 4–6 spellbook pages from wall bookshelves | One new spell per page |
@@ -778,4 +778,4 @@ All keys must be rebindable. **Touch** (Android and mobile web): the movement pa
 ## 20. Not Yet Designed
 
 These systems are referenced but have no spec yet. Each is tracked in `requirements.md`:
-crafting (Q-44), monster abilities, AI and loot beyond Act I (Q-45; base stats are in `balance.md`, the roster and the Act I draft in `bestiary.md`), the rest of the touch and gamepad controls (Q-29), and post-escape content and DLC (Q-20, Q-30).
+crafting (Q-44), monster abilities, AI and loot beyond Act I (Q-45; base stats are in `balance.md`, the roster and Act I in `bestiary.md`), the rest of the touch and gamepad controls (Q-29), and post-escape content and DLC (Q-20, Q-30).

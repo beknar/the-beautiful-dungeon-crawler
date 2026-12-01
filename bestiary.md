@@ -4,7 +4,7 @@ Monster roster for **The Beautiful Dungeon Crawler**. See [`game-design-doc.md`]
 
 | | |
 |---|---|
-| Status | Draft 1: the roster. Base stats per tier are in `balance.md` §3. **Act I abilities, AI and loot are drafted** ([below](#act-i-abilities-ai-and-loot-draft-q-45), 2026-11-30) and await approval. Other acts are not designed yet (Q-45) |
+| Status | Draft 1: the roster. Base stats per tier are in `balance.md` §3. **Act I abilities, AI and loot are approved** ([below](#act-i-abilities-ai-and-loot-q-45), 2026-11-30). Other acts are not designed yet (Q-45) |
 | Source | [beknar/claude-ue5](https://github.com/beknar/claude-ue5): `docs/monsters.md` (107 creatures ranked by looks) and `docs/humanoid_enemies.md` (140 humanoid enemies). Those pages have a picture of every model |
 | Asset location | `I:\game assets\3d epicgames media packs\VaultCache\FabLibrary` (Fab library cache, in Unreal format). The *Creatures Insects Pack* and *Humanoids Monsters Pack* exist only in Unity format |
 
@@ -202,9 +202,9 @@ These are the 140 humanoids, grouped by proposed act. Some overlap with the crea
 | VI Cyberspace | Cyber Hunter, Cyber Convict, Spire Guard, Dystopian Trooper, Dystopian General, Future Soldier, Future Heavy, Power Armour, Skull Valkyrie, Wraith, Ninja, Dark Knight, Demonic Warrior, Demon Brawler, Lava Devil, Befouler, Horned Fiend, Ram Fiend, Tendril Fiend, Scythe Fiend, Blade Fiend, Bloated Fiend, Crowned Fiend, Medusa Fiend, Skull Fiend, Horned Devil |
 | Unassigned | Viking, Ulf, Skull Tribesman, Shaman (fantasy-tribal, a poor fit for a modern act). Zombie Kid (child enemy, excluded for rating) |
 
-## Act I: abilities, AI and loot *(draft, Q-45)*
+## Act I: abilities, AI and loot (Q-45)
 
-Drafted 2026-11-30 for the floor-1 vertical slice and the rest of the sewers (floors 1–5). Everything here is *proposed* until approved. Stats come from the tier (`balance.md` §3); ability numbers are relative to the monster's own basic hit. Statuses are the ones in GDD §8.4.
+Drafted and **approved 2026-11-30** for the floor-1 vertical slice and the rest of the sewers (floors 1–5). Stats come from the tier (`balance.md` §3); ability numbers are relative to the monster's own basic hit. Statuses are the ones in GDD §8.4.
 
 **AI profiles** (one per monster, a data field):
 
@@ -239,11 +239,11 @@ Drafted 2026-11-30 for the floor-1 vertical slice and the rest of the sewers (fl
 
 **Not drafted yet:** Man In Gut (#4) is set dressing and doesn't fight. The humanoid list's Act I names are mostly these models under other names. Sea Captain, Deep-Sea Diver, Walker and Bloated Horror may be separate models; they get entries once that's checked.
 
-**Before approval:** the balance simulation models only basic attacks for regular monsters, so these abilities need adding to it, and floors 1–5 re-checking against the fight targets in `balance.md` §4. The prototype's `gut_crawler` record in `data/monsters.json` is a tier-3 placeholder; this draft makes the Gut Crawler tier 1.
+**Still to check:** the balance simulation models only basic attacks for regular monsters, so these abilities need adding to it, and floors 1–5 re-checking against the fight targets in `balance.md` §4. Any changes that check needs come back as a new decision. The prototype's `gut_crawler` record in `data/monsters.json` is a tier-3 placeholder; this draft makes the Gut Crawler tier 1.
 
 ## Gaps
 
 - **No mimic model.** *The Mimic Hunt* needs a chest that moves and attacks (Q-52).
 - **Nothing digital for cyberspace.** No model looks like a program or ICE. Cyberspace relies on demons and futuristic soldiers, plus a new glitch variant (Q-51).
 - **Missing animations.** The fish-men (Monsters Underwater) and many UE4-mannequin models have no fighting clips of their own. claude-ue5 borrows the Fantasy Pack's clips, so Godot needs retargeting (Q-53).
-- **Abilities, AI and loot** exist only as the Act I draft above. Acts II–VI are still to do (Q-45).
+- **Abilities, AI and loot** exist only for Act I (above). Acts II–VI are still to do (Q-45).

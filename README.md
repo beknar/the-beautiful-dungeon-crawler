@@ -54,8 +54,7 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 - **Q-86:** careless play still loses a member in 44–73% of regular fights and wins 0–2% of bosses (careful and typical play are now within 5 points of their boss targets). Make the careless model heal a little, or lower its targets.
 - **Q-91:** late fights deal too little damage, and late elite fights are short (28–39 s).
 - **Q-44:** design crafting (meant to cover the 5% food gap).
-- **Q-45:** approve the Act I monster draft in `bestiary.md` (abilities, AI, loot), after its abilities are added to the simulation.
-- **Proposed drafts to approve:** the modern weapons (GDD §11.2) and ammunition rules (§11.2b), and the modern versions of the three floor-1 quests (§12).
+- **Q-45:** design abilities, AI and loot for Acts II–VI (Act I is approved). Act I's abilities still need adding to the balance simulation.
 - **Q-29:** gamepad bindings for combat actions, inventory, character sheets and running.
 
 ## Getting started

@@ -174,7 +174,7 @@ The floor generator places loot against a **budget per floor**, not by pure chan
 | **Mana potions** | **1 per Mana, Faith or Ki user per floor**. A mana potion restores whichever of the three the drinker uses (Q-48) |
 | **Equipment** | **6 pieces per floor**, weighted toward the newest items available. Rarity weights (Common / Uncommon / Rare / Very Rare / Legendary): floors 1–5: 85/15/0/0/0. 6–12: 40/45/15/0/0. 13–20: 15/40/35/10/0. 21–27: 0/25/40/30/5. 28–30: 0/0/35/45/20. That matches the expected rarity bonus in §2 for a party keeping its best finds |
 | **Revive scrolls** | **1 on every odd floor** (1, 3 … 29, Q-71). Not in the simulation yet |
-| **Ammunition** | *Proposed:* about 90% of the shots each ranged user fires on the floor (Q-47, GDD §11.2b). Not in the simulation yet |
+| **Ammunition** | About 90% of the shots each ranged user fires on the floor (Q-47, GDD §11.2b). Not in the simulation yet |
 
 ### Floor pacing
 
@@ -395,5 +395,5 @@ The only statuses modelled are stun, curse, damage over time and Wounded. Also:
 **Still open:** these numbers depend on systems not designed yet.
 - Crafting (Q-44). It's meant to cover the 5% food gap.
 - Shrine revive cost: decided as 20% of the floor's earnable gold, meaning all the gold found there plus the sale value of all its loot (Q-19). It needs a gold budget and item sale prices per floor, which aren't modelled yet, so a revive costs a flat 20 gold until then.
-- Monster abilities, AI and loot (Q-45). Floor bosses have the abilities in §3 (Q-88). Other monsters only make basic attacks. Act I abilities are drafted in `bestiary.md` and need adding here before they're approved.
+- Monster abilities, AI and loot (Q-45). Floor bosses have the abilities in §3 (Q-88). Other monsters only make basic attacks. Act I abilities are approved in `bestiary.md` (2026-11-30) and still need adding here, with floors 1–5 re-checked against §4.
 - Ammunition and revive scrolls (Q-47, Q-71). The simulated party has no ranged users, so ammunition doesn't affect it yet.
