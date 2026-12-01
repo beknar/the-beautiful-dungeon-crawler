@@ -19,12 +19,15 @@ var fullscreen := false
 var resolution := BASE   # the window size in windowed mode; fullscreen uses the screen's own
 
 
+## Reads the saved settings. A missing, unreadable or hand-edited file gives the defaults for
+## anything it gets wrong, so a bad file can't stop the game from starting.
 static func load_from(path: String = PATH) -> DisplaySettings:
 	var s := DisplaySettings.new()
 	var cfg := ConfigFile.new()
 	if cfg.load(path) != OK:
 		return s
-	s.fullscreen = bool(cfg.get_value("display", "fullscreen", false))
+	var f: Variant = cfg.get_value("display", "fullscreen", false)
+	s.fullscreen = f if f is bool else false
 	var r: Variant = cfg.get_value("display", "resolution", BASE)
 	if r is Vector2i and r.x >= 640 and r.y >= 400:
 		s.resolution = r
@@ -39,18 +42,18 @@ func save(path: String = PATH) -> Error:
 	return cfg.save(path)
 
 
-## Window sizes that fit on a screen of `screen` pixels, plus `current` if it isn't one of them
-## (a window the player resized by hand), smallest first.
-static func choices(screen: Vector2i, current: Vector2i = Vector2i.ZERO) -> Array[Vector2i]:
+## Window sizes that fit in `limit` pixels, plus `current` if it isn't one of them (a window the
+## player resized by hand), smallest first. There is always at least one.
+static func choices(limit: Vector2i, current: Vector2i = Vector2i.ZERO) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for r in RESOLUTIONS:
-		if r.x <= screen.x and r.y <= screen.y:
+	for r: Vector2i in RESOLUTIONS:
+		if r.x <= limit.x and r.y <= limit.y:
 			out.append(r)
 	if out.is_empty():
 		out.append(RESOLUTIONS[0])
 	if current.x > 0 and current.y > 0 and not out.has(current):
 		out.append(current)
-		out.sort_custom(func(a: Vector2i, b: Vector2i): return a.x * a.y < b.x * b.y or (a.x * a.y == b.x * b.y and a.x < b.x))
+		out.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x * a.y < b.x * b.y or (a.x * a.y == b.x * b.y and a.x < b.x))
 	return out
 
 
@@ -64,15 +67,47 @@ static func can_resize_window() -> bool:
 	return OS.has_feature("pc") and DisplayServer.get_name() != "headless"
 
 
-## Sets the window's mode and size. A windowed resolution larger than the screen is shrunk to fit.
+## The largest window that fits on the window's screen with its title bar and borders, clear of
+## the taskbar.
+static func window_limit(window: Window) -> Vector2i:
+	var usable := DisplayServer.screen_get_usable_rect(window.current_screen)
+	return usable.size - _decorations(window)
+
+
+## Sets the window's mode and size. A windowed size that doesn't fit is shrunk to fit, and the
+## window is centred in the screen's usable area.
 func apply(window: Window) -> void:
 	if not can_resize_window():
 		return
 	if fullscreen:
 		window.mode = Window.MODE_FULLSCREEN
 		return
+	var was_fullscreen := window.mode == Window.MODE_FULLSCREEN or window.mode == Window.MODE_EXCLUSIVE_FULLSCREEN
 	if window.mode != Window.MODE_WINDOWED:
 		window.mode = Window.MODE_WINDOWED
-	var screen := DisplayServer.screen_get_size(window.current_screen)
-	window.size = Vector2i(mini(resolution.x, screen.x), mini(resolution.y, screen.y))
-	window.move_to_center()
+	var limit := window_limit(window)
+	window.size = Vector2i(mini(resolution.x, limit.x), mini(resolution.y, limit.y))
+	_center(window)
+	if was_fullscreen:   # the title bar may only be measurable once the window has left fullscreen
+		var refit := func() -> void:
+			if window.mode == Window.MODE_WINDOWED:
+				var again := window_limit(window)
+				window.size = Vector2i(mini(window.size.x, again.x), mini(window.size.y, again.y))
+				_center(window)
+		window.get_tree().process_frame.connect(refit, CONNECT_ONE_SHOT)
+
+
+static func _decorations(window: Window) -> Vector2i:
+	if window.mode != Window.MODE_WINDOWED or window.borderless:
+		return Vector2i.ZERO
+	var id := window.get_window_id()
+	return DisplayServer.window_get_size_with_decorations(id) - DisplayServer.window_get_size(id)
+
+
+## Centres the whole window, title bar included, in the usable area of its screen.
+static func _center(window: Window) -> void:
+	var id := window.get_window_id()
+	var usable := DisplayServer.screen_get_usable_rect(window.current_screen)
+	var inset := DisplayServer.window_get_position(id) - DisplayServer.window_get_position_with_decorations(id)
+	var outer := window.size + _decorations(window)
+	window.position = usable.position + (usable.size - outer) / 2 + inset

@@ -119,6 +119,49 @@ func test_choosing_a_resolution_is_saved() -> void:
 	assert_eq(screen.menu.resolution_select.get_item_text(screen.menu.resolution_select.selected), "1920 × 1080")
 
 
+func test_a_test_screen_never_touches_the_real_window() -> void:
+	assert_false(screen.menu.window_control, "only the game's own screen (the current scene) sizes the window")
+	_press(_key(KEY_ESCAPE))
+	screen.menu.show_options()
+	assert_true(screen.menu.mode_select.disabled)
+	assert_true(screen.menu.back_button.has_focus(), "focus skips the greyed-out options")
+
+
+func test_the_panel_shrinks_back_after_options() -> void:
+	_press(_key(KEY_ESCAPE))
+	await get_tree().process_frame
+	var main_h := screen.menu.panel.size.y
+	screen.menu.show_options()
+	await get_tree().process_frame
+	assert_gt(screen.menu.panel.size.y, main_h, "the options page is taller")
+	screen.menu.back_button.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(screen.menu.panel.size.y, main_h, "no empty space under Quit")
+	assert_true(screen.menu.options_button.has_focus(), "Back returns to Options")
+	var centre := screen.menu.panel.position + screen.menu.panel.size / 2.0
+	assert_almost_eq(centre.x, 720.0, 1.0)
+	assert_almost_eq(centre.y, 450.0, 1.0)
+
+
+func test_the_menu_works_after_game_over() -> void:
+	screen.world.combat.game_over = true
+	_press(_key(KEY_ESCAPE))
+	assert_true(screen.menu.visible)
+	_press(_key(KEY_ESCAPE))
+	assert_false(screen.menu.visible)
+
+
+func test_a_bad_settings_file_gives_the_defaults() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("display", "fullscreen", "yes")
+	cfg.set_value("display", "resolution", "big")
+	cfg.save(TEST_PATH)
+	var d := DisplaySettings.load_from(TEST_PATH)
+	assert_not_null(d)
+	assert_false(d.fullscreen)
+	assert_eq(d.resolution, Vector2i(1440, 900))
+
+
 func test_settings_round_trip_and_defaults() -> void:
 	var d := DisplaySettings.load_from(TEST_PATH)
 	assert_false(d.fullscreen, "no file: windowed")

@@ -47,7 +47,9 @@ var _press_counter := 0
 func _ready() -> void:
 	Controls.install()
 	RenderingServer.set_default_clear_color(HudTheme.BACKGROUND)   # the bars around a scaled screen
-	if DisplaySettings.can_resize_window():
+	# Only the game's own screen sizes the window: not a copy made by a test or a tool.
+	var owns_window := DisplaySettings.can_resize_window() and get_tree().current_scene == self
+	if owns_window:
 		DisplaySettings.load_from().apply(get_window())
 	var dungeon := DungeonData.load_from()
 	var balance := BalanceData.load_from()
@@ -68,6 +70,7 @@ func _ready() -> void:
 	_build_full_map()
 	_build_pause_banner()
 	_build_menu()
+	menu.window_control = owns_window
 	select_member(0)
 	get_viewport().size_changed.connect(_fit_view_to_window)
 	_fit_view_to_window()
@@ -214,16 +217,21 @@ func _on_menu_closed() -> void:
 
 
 ## The screen is laid out at 1440 × 900 and scaled to the window (GDD §18). The 3D view is rendered
-## at the window's real pixel size, not at 1052 × 642 and stretched, so it stays sharp when scaled up.
+## at the window's real pixel size, not at 1052 × 642 and stretched, and placed on whole pixels, so
+## each rendered pixel lands on one screen pixel. The frame's border hides the under-a-pixel
+## difference at the right and bottom edges.
 func _fit_view_to_window() -> void:
 	var box: SubViewportContainer = get_node("View")
-	var s := 1.0
+	var to_screen := Transform2D.IDENTITY
 	if DisplayServer.get_name() != "headless":   # a headless run has no real window to match
-		s = get_viewport().get_screen_transform().get_scale().x * get_global_transform().get_scale().x
-	if s <= 0.0 or is_equal_approx(s, 1.0):
+		to_screen = get_viewport().get_screen_transform() * get_global_transform()
+	var s := to_screen.get_scale().x
+	if s <= 0.0:
+		to_screen = Transform2D.IDENTITY
 		s = 1.0
 	box.scale = Vector2.ONE / s
-	box.size = VIEW_RECT.size * s
+	box.position = to_screen.affine_inverse() * (to_screen * VIEW_RECT.position).round()
+	box.size = (VIEW_RECT.size * s).round()
 
 
 # --- Building -------------------------------------------------------------------------------

@@ -48,9 +48,9 @@ const UI_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B}
 ## Adds any missing action with its default bindings. Actions that already exist (for example from
 ## the player's saved bindings) are left alone.
 static func install() -> void:
-	for action in UI_BUTTONS:
+	for action: String in UI_BUTTONS:
 		var has_button := false
-		for e in InputMap.action_get_events(action):
+		for e: InputEvent in InputMap.action_get_events(action):
 			if e is InputEventJoypadButton and e.button_index == UI_BUTTONS[action]:
 				has_button = true
 		if not has_button:

@@ -210,7 +210,7 @@
 | UI-10 | The inventory panel shows a 5 × 3 grid with stack counts, total weight and gold, and can reach all 60 slots (Q-21). | Must | VS | Spec |
 | UI-11 | Screens: title, character sheet, full map, shop, rest/camp, game over, plus pause/options, save/load and recruitment. | Must | A | Spec |
 | UI-12 | Palette and fonts change with the floor theme. The Act I baseline is in GDD §14.2. | Should | A | Spec |
-| UI-13 | Esc (gamepad Start) opens a menu with Resume, Options and Quit; Esc closes the full map first if it's open. The game is paused while the menu is open. Options sets windowed or fullscreen mode and the window size from a list of common resolutions, applied at once and kept between sessions (NFR-RES-01). Requested by the user on 2026-11-30. | Must | P | Spec |
+| UI-13 | Esc (gamepad Start) opens a menu with Resume, Options and Quit (no Quit on the Web); Esc closes the full map first if it's open. The game is paused while the menu is open. Options sets windowed or fullscreen mode and the window size from a list of common resolutions, applied at once and kept between sessions (NFR-RES-01). Requested by the user on 2026-11-30. | Must | P | Spec |
 
 ### 3.11 Controls (GDD §15)
 

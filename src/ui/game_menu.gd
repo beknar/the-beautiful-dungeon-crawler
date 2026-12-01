@@ -9,12 +9,17 @@ signal closed
 const WIDTH := 400.0
 
 var settings_path := DisplaySettings.PATH
+## Whether Options may change the real window. Off for a screen that isn't the game's own (tests),
+## and where the platform sizes the window (Web, Android).
+var window_control := false
 var settings: DisplaySettings
+var panel: PanelContainer
 var main_page: VBoxContainer
 var options_page: VBoxContainer
 var resume_button: Button
 var options_button: Button
 var quit_button: Button
+var back_button: Button
 var mode_select: OptionButton
 var resolution_select: OptionButton
 var note: Label
@@ -31,7 +36,7 @@ func _init() -> void:
 	dim.size = size
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
-	var panel := PanelContainer.new()
+	panel = PanelContainer.new()
 	panel.name = "Panel"
 	var s := HudTheme.box(HudTheme.PANEL, HudTheme.ACCENT, HudTheme.PANEL_RADIUS, 1, 24)
 	s.content_margin_top = 20
@@ -45,7 +50,7 @@ func _init() -> void:
 	pages.add_child(main_page)
 	resume_button = _button(main_page, "Resume", close)
 	options_button = _button(main_page, "Options", show_options)
-	quit_button = _button(main_page, "Quit to desktop", func(): get_tree().quit())
+	quit_button = _button(main_page, "Quit to desktop", func() -> void: get_tree().quit())
 	quit_button.visible = not OS.has_feature("web")   # a browser tab can't close itself
 	options_page = _page("OPTIONS")
 	pages.add_child(options_page)
@@ -59,9 +64,16 @@ func _init() -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(WIDTH - 48, 0)
 	options_page.add_child(note)
-	_button(options_page, "Back", show_main)
+	back_button = _button(options_page, "Back", back)
 	options_page.visible = false
-	panel.resized.connect(func(): panel.position = ((size - panel.size) / 2.0).round())
+	panel.resized.connect(_center_panel)
+
+
+## Fits the panel to the page showing (a PanelContainer outside a container only ever grows) and
+## centres it.
+func _center_panel() -> void:
+	panel.reset_size()
+	panel.position = ((size - panel.size) / 2.0).round()
 
 
 func open() -> void:
@@ -88,36 +100,39 @@ func back() -> void:
 func show_main() -> void:
 	options_page.visible = false
 	main_page.visible = true
+	_center_panel()
 	resume_button.grab_focus()
 
 
 func show_options() -> void:
 	settings = DisplaySettings.load_from(settings_path)
 	var window := get_window()
-	if DisplaySettings.can_resize_window() and window != null:   # show what the window really is
+	if window_control and window != null:   # show what the window really is
 		settings.fullscreen = window.mode == Window.MODE_FULLSCREEN or window.mode == Window.MODE_EXCLUSIVE_FULLSCREEN
-		if not settings.fullscreen:
+		if window.mode == Window.MODE_WINDOWED:   # not maximized: keep the saved size for that
 			settings.resolution = window.size
 	_fill_options()
 	main_page.visible = false
 	options_page.visible = true
-	mode_select.grab_focus()
+	_center_panel()
+	if mode_select.disabled:
+		back_button.grab_focus()
+	else:
+		mode_select.grab_focus()
 
 
 func _fill_options() -> void:
-	var screen := DisplaySettings.BASE
+	var limit := Vector2i(16384, 16384)   # nothing to measure against: list them all
 	var window := get_window()
-	if DisplaySettings.can_resize_window() and window != null:
-		screen = DisplayServer.screen_get_size(window.current_screen)
-	else:
-		screen = Vector2i(16384, 16384)   # nothing to measure against; list them all
-	_choices = DisplaySettings.choices(screen, settings.resolution)
+	if window_control and window != null:
+		limit = DisplaySettings.window_limit(window)
+	_choices = DisplaySettings.choices(limit, settings.resolution)
 	resolution_select.clear()
-	for r in _choices:
+	for r: Vector2i in _choices:
 		resolution_select.add_item(DisplaySettings.label(r))
 	resolution_select.select(_choices.find(settings.resolution))
 	mode_select.select(1 if settings.fullscreen else 0)
-	var resizable := DisplaySettings.can_resize_window()
+	var resizable := window_control
 	mode_select.disabled = not resizable
 	resolution_select.disabled = not resizable or settings.fullscreen
 	if not resizable:
@@ -140,7 +155,8 @@ func _on_resolution_selected(i: int) -> void:
 
 
 func _store() -> void:
-	settings.apply(get_window())
+	if window_control:
+		settings.apply(get_window())
 	var err := settings.save(settings_path)
 	if err != OK:
 		push_warning("GameMenu: couldn't save %s (error %d)" % [settings_path, err])
