@@ -136,7 +136,7 @@ These come up constantly. Details are in the GDD.
 - Party: 5 members (start with 1), front and back rows, keys **1–5**, level cap 30, XP to the next level = 100 × L² (Q-31).
 - Hit: `d20 + attack bonus + status > AC`. Damage: `weapon die + STR mod` (melee) or `+ DEX mod` (ranged). Crit 5% plus modifiers.
 - Encounters: at most 10 enemies, at most party level + 1. Attacks come from the four cardinal sides only, never diagonals.
-- Inventory (Q-54): each character has a **25-item pack**, a **240 weight limit** and **8 equipment slots**. The party also has **60 shared slots for equipment only**, weightless, usable only out of combat. Stacks of 30 for potions, food and ammo, 60 for crafting items. Same-type rings don't stack (Q-16).
+- Inventory (Q-54): each character has a **25-item pack**, a **240 weight limit** (worn gear doesn't count) and **8 equipment slots**. The party also has **60 shared slots for equipment only**, weightless, usable only out of combat. Stacks of 30 for potions, food and ammo, 60 for crafting items. Same-type rings don't stack (Q-16).
 - Controls: R toggles running (steps 0.125 s; over-encumbered parties can't run, step at 0.5 s and can't flee, Q-46). F1–F8 are the selected member's combat actions, I opens every inventory, C the character sheets (Q-29).
 - UI: base resolution 1440 × 900, first-person view 1052 × 642, right column 340 px, 5 party cards of about 198 × 210 px. Lay everything out in 1440 × 900 coordinates: the project's `canvas_items` stretch mode scales the screen to the window (GDD §18).
 

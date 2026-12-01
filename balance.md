@@ -392,5 +392,5 @@ The only statuses modelled are stun, curse, damage over time and Wounded. Also:
 
 **Still open:** these numbers depend on systems not designed yet.
 - Crafting (Q-44). It's meant to cover the 5% food gap.
-- Shrine revive cost: decided as 20% of the floor's earnable gold, meaning all the gold found there plus the sale value of all its loot (Q-19). It needs a gold budget and item sale prices per floor, which aren't modelled yet.
+- Shrine revive cost: decided as 20% of the floor's earnable gold, meaning all the gold found there plus the sale value of all its loot (Q-19). It needs a gold budget and item sale prices per floor, which aren't modelled yet, so a revive costs a flat 20 gold until then.
 - Monster abilities, AI and loot (Q-45). Floor bosses have the abilities in §3 (Q-88). Other monsters only make basic attacks.

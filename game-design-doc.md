@@ -100,7 +100,7 @@ When a design decision is in doubt, pick the option that serves these pillars be
 | Swapping | Not allowed once all 5 members are found. The party is fixed |
 | Level cap | 30 |
 | XP curve | 100 × level² (Q-31). *Proposed:* XP needed to go from level L to L+1 = 100 × L² |
-| Death | A character at 0 HP falls **unconscious**. They can be revived at a **shrine** for gold, or with revive scrolls or spells. Reviving one member at a floor's shrine costs **20% of that floor's earnable gold**: all the gold that can be found there plus the sale value of all its loot. **Game over** when all five are unconscious at once (Q-19) |
+| Death | A character at 0 HP falls **unconscious**. They can be revived at a **shrine** for gold, or with revive scrolls or spells. Reviving one member at a floor's shrine costs **20% of that floor's earnable gold**: all the gold that can be found there plus the sale value of all its loot. Until floors have a gold budget, a revive costs a flat **20 gold**. **Game over** when all five are unconscious at once (Q-19) |
 
 ### 7.2 Classes
 
@@ -352,7 +352,7 @@ The monster roster, per-act assignments and boss picks are in [`bestiary.md`](be
 | Stack size | 30 for potions, food and ammunition. 60 for crafting items of the same type |
 | Equipment per character | 8 slots: Head, Body, Main Hand, Off Hand, Ring ×2, Amulet, Cloak |
 | Class gear limits | Soldier: all armor, all weapons. Assassin: light and medium armor, all weapons. Occultist: no armor, daggers only. Martial Artist: light armor, unarmed (with hand-wraps or knuckles, §11.2a) or short blades. Doctor: all armor, daggers and short swords. **Shields:** Soldier and Doctor any shield, Assassin wood shields only, Occultist and Martial Artist none |
-| Personal carry | Each character has a pack of up to 25 items, apart from their 8 equipment slots, and a **weight limit of 240**. Whether worn equipment counts toward it is open (Q-54) |
+| Personal carry | Each character has a pack of up to 25 items, apart from their 8 equipment slots, and a **weight limit of 240** for the pack. Worn equipment doesn't count toward it (Q-54) |
 | Inventory screen | **I** (or the on-screen Inventory button) opens every character's inventory at once: the five packs and the shared equipment slots |
 | Rarity tiers | Common, Uncommon, Rare, Very Rare, Legendary. Each adds a damage bonus per hit: +0, +1, +2, +3, +5 (Q-06) |
 | Currency | Gold, found in the dungeon and earned by selling items |
