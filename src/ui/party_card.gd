@@ -1,15 +1,15 @@
 class_name PartyCard
 extends PanelContainer
-## One party member's card (GDD §14.1): name and level, a portrait placeholder with the FRONT/BACK row
-## badge, class, HP and resource bars with their numbers, and status tags. The selected card has a
-## gold outline; a card flashes red when its member takes damage. Animated portraits come with the
-## art (UI-06, UI-07: Vertical Slice).
+## One party member's compact card (GDD §14.1, Q-22): a 64 × 79 portrait placeholder on the left, and
+## to its right the member's key number, name and level, the HP and resource bars with their numbers,
+## and a line of status tags. The selected card has a gold outline; a card flashes red when its member
+## takes damage. Animated portraits and class icons come with the art (UI-06, UI-07: Vertical Slice).
 
 signal selected(index: int)
 signal sheet_requested(index: int)   # right-click or long-press: this member's character sheet (Q-29)
 
-const SIZE := Vector2(197, 210)
-const PORTRAIT := Vector2(96, 118)
+const SIZE := Vector2(197.6, 97)   # two rows of five fill the 1052 × 210 party bar (Q-22)
+const PORTRAIT := Vector2(64, 79)
 const LONG_PRESS_S := 0.5
 
 var index := 0
@@ -37,54 +37,53 @@ func _init(p_index: int, p_hero: CombatSim.Hero) -> void:
 	custom_minimum_size = SIZE
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	add_child(v)
-	var head := HBoxContainer.new()
-	v.add_child(head)
-	_name = HudTheme.label(hero.cls, 15, HudTheme.TEXT_BRIGHT)
-	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_name.clip_text = true
-	head.add_child(_name)
-	_level = HudTheme.label("Lv %d" % hero.level, 13, HudTheme.ACCENT)
-	head.add_child(_level)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 6)
-	v.add_child(body)
+	add_child(body)
 	var portrait := Panel.new()
 	portrait.name = "Portrait"
 	portrait.custom_minimum_size = PORTRAIT
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	portrait.add_theme_stylebox_override("panel", HudTheme.box(HudTheme.PANEL_RAISED, HudTheme.BORDER_STRONG, HudTheme.SLOT_RADIUS))
 	body.add_child(portrait)
-	_badge = HudTheme.label(hero.row.to_upper(), 10, HudTheme.ACCENT)
-	_badge.position = Vector2(4, 2)
+	_badge = HudTheme.label(hero.row.to_upper(), 9, HudTheme.ACCENT)
+	_badge.position = Vector2(3, 1)
 	portrait.add_child(_badge)
-	var initial := HudTheme.label(hero.cls.substr(0, 1), 44, HudTheme.BORDER_STRONG)
-	initial.position = Vector2(30, 30)
+	var initial := HudTheme.label(hero.cls.substr(0, 1), 32, HudTheme.BORDER_STRONG)
+	initial.position = Vector2(22, 22)
 	portrait.add_child(initial)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.custom_minimum_size = Vector2(60, 0)
-	col.add_theme_constant_override("separation", 2)
+	col.add_theme_constant_override("separation", 1)
 	body.add_child(col)
-	_class = HudTheme.label(hero.cls, 12, HudTheme.TEXT_MUTED)
-	_class.clip_text = true
-	col.add_child(_class)
-	_hp_text = HudTheme.label("", 11)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 4)
+	col.add_child(head)
+	var key := HudTheme.label(str(index + 1), 12, HudTheme.TEXT_MUTED)   # its 1-5 key (CTL-02)
+	head.add_child(key)
+	_name = HudTheme.label(hero.cls, 13, HudTheme.TEXT_BRIGHT)
+	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name.clip_text = true
+	_name.custom_minimum_size = Vector2(40, 0)
+	head.add_child(_name)
+	_level = HudTheme.label("Lv %d" % hero.level, 11, HudTheme.ACCENT)
+	head.add_child(_level)
+	_class = _name   # the name is the class until members get names (Vertical Slice)
+	_hp_text = HudTheme.label("", 10)
 	_hp_text.clip_text = true
 	col.add_child(_hp_text)
 	_hp_bar = _bar(HudTheme.HP, HudTheme.HP_BACK)
 	col.add_child(_hp_bar)
-	_res_text = HudTheme.label("", 11)
+	_res_text = HudTheme.label("", 10)
 	_res_text.clip_text = true
 	col.add_child(_res_text)
 	_res_bar = _bar(HudTheme.RESOURCE, HudTheme.RESOURCE_BACK)
 	col.add_child(_res_bar)
-	_tags = HudTheme.label("", 11, HudTheme.TEXT_MUTED)
-	_tags.autowrap_mode = TextServer.AUTOWRAP_WORD
-	v.add_child(_tags)
-	_name.custom_minimum_size = Vector2(60, 0)
-	_tags.custom_minimum_size = Vector2(60, 0)
+	_tags = HudTheme.label("", 10, HudTheme.TEXT_MUTED)
+	_tags.clip_text = true
+	_tags.custom_minimum_size = Vector2(40, 0)
+	col.add_child(_tags)
 	_style()
 	refresh(0.0)
 
@@ -92,7 +91,7 @@ func _init(p_index: int, p_hero: CombatSim.Hero) -> void:
 func _bar(fill: Color, back: Color) -> ProgressBar:
 	var b := ProgressBar.new()
 	b.show_percentage = false
-	b.custom_minimum_size = Vector2(0, 10)
+	b.custom_minimum_size = Vector2(0, 7)
 	b.add_theme_stylebox_override("fill", HudTheme.box(fill, fill, 3, 0, 0))
 	b.add_theme_stylebox_override("background", HudTheme.box(back, back, 3, 0, 0))
 	return b

@@ -25,18 +25,33 @@ func test_view_and_columns() -> void:   # UI-01, UI-02
 	assert_eq(_rect("Inventory").end.y, 884.0, "16 px bottom padding")
 
 
-func test_party_bar_has_five_cards_that_fit() -> void:   # UI-01, PTY-01
+func test_party_bar_has_two_rows_of_cards() -> void:   # UI-01, PTY-01, Q-22
+	await get_tree().process_frame   # let the cards lay out
 	assert_eq(screen.cards.size(), 5)
-	var first := _rect("Card1")
-	var last := _rect("Card5")
-	assert_eq(first.position, Vector2(16, 674))
-	assert_almost_eq(last.end.x, 1068.0, 0.5, "the bar spans the view's width")
-	assert_almost_eq(first.size.x, 197.6, 0.5)
-	assert_eq(first.size.y, 210.0)
-	for i in 4:
-		var a := _rect("Card%d" % (i + 1))
-		var b := _rect("Card%d" % (i + 2))
-		assert_almost_eq(b.position.x - a.end.x, 16.0, 0.5, "16 px gaps")
+	var front: Array[Rect2] = []
+	var back: Array[Rect2] = []
+	for i in 5:
+		var r := _rect("Card%d" % (i + 1))
+		assert_almost_eq(r.size.x, 197.6, 0.5)
+		assert_almost_eq(r.size.y, 97.0, 0.5, "two rows and a 16 px gap fill 210 px")
+		if screen.cards[i].hero.row == "back":
+			back.append(r)
+		else:
+			front.append(r)
+	assert_false(front.is_empty())
+	assert_false(back.is_empty())
+	for r in front:
+		assert_eq(r.position.y, 674.0, "front row on top")
+	for r in back:
+		assert_almost_eq(r.position.y, 787.0, 0.5, "back row below, 16 px gap")
+		assert_almost_eq(r.end.y, 884.0, 0.5, "16 px bottom padding")
+	assert_eq(front[0].position.x, 16.0, "each row starts at the left")
+	assert_eq(back[0].position.x, 16.0)
+	for row in [front, back]:
+		for i in row.size() - 1:
+			assert_almost_eq(row[i + 1].position.x - row[i].end.x, 16.0, 0.5, "16 px gaps")
+	var portrait: Control = screen.cards[0].find_child("Portrait", true, false)
+	assert_eq(portrait.custom_minimum_size, Vector2(64, 79))
 
 
 func test_compass_shows_facing_and_floor() -> void:   # UI-03

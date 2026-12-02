@@ -6,7 +6,7 @@ A party of five wakes up in a dungeon with basic equipment and has to fight thei
 
 This is a **first-person, grid-based party dungeon crawler** with **real-time-with-pause** combat. It takes the dark-fantasy crawler into modern settings: city sewers, a hidden chemistry lab, a sinister datacenter, office floors, a prison, and finally cyberspace.
 
-> **Status: Prototype.** One generated floor you can walk, map and fight on, built in **Godot 4.7 (GDScript)** with placeholder art. Everything else is still design documents.
+> **Status: Prototype complete (exit check 2026-12-01); Vertical Slice next.** One generated floor you can walk, map and fight on, with keyboard, gamepad, mouse and touch controls, built in **Godot 4.7 (GDScript)** with placeholder art. The balance simulation covers all 30 floors and every monster. Everything else is still design documents.
 
 ## At a glance
 

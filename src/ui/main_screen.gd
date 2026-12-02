@@ -395,21 +395,34 @@ func _build_overlays() -> void:
 	bar.position = Vector2(VIEW_RECT.end.x - PAD - bar.size.x, VIEW_RECT.position.y + 12)
 
 
+## The party bar (GDD §14.1, Q-22): two rows of five 198 × 97 columns with 16 px gaps. Front-row
+## members go on the top row and back-row members on the bottom row, each in party order from the left.
 func _build_party_bar() -> void:
-	var gap := 16.0
-	var w := (PARTY_RECT.size.x - gap * 4) / 5.0
 	for i in world.combat.members.size():
 		var card := PartyCard.new(i, world.combat.members[i])
 		card.name = "Card%d" % (i + 1)
-		card.position = PARTY_RECT.position + Vector2(i * (w + gap), 0)
-		card.size = Vector2(w, PARTY_RECT.size.y)
-		card.custom_minimum_size = card.size
 		card.selected.connect(select_member)
 		card.sheet_requested.connect(func(i: int):
 			select_member(i)
 			open_screen("character"))
 		add_child(card)
 		cards.append(card)
+	layout_party_bar()
+
+
+## Places each card by its member's row (call again after a row change, e.g. Swap Row).
+func layout_party_bar() -> void:
+	var gap := PAD
+	var w := (PARTY_RECT.size.x - gap * 4) / 5.0
+	var h := (PARTY_RECT.size.y - gap) / 2.0
+	var col := {"front": 0, "back": 0}
+	for card in cards:
+		var row: String = "back" if card.hero.row == "back" else "front"
+		var y := PARTY_RECT.position.y + (h + gap if row == "back" else 0.0)
+		card.position = Vector2(PARTY_RECT.position.x + col[row] * (w + gap), y)
+		card.size = Vector2(w, h)
+		card.custom_minimum_size = card.size
+		col[row] += 1
 
 
 func _build_right_column() -> void:
