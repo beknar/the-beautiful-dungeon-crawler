@@ -462,8 +462,9 @@ func _melee_blow(h: Hero, target: Monster, dmg: float) -> bool:
 	return true
 
 
-## Returns the primary target if the spell hit it, else null.
-func _spell(h: Hero, source_dmg: float, targets: int, roll: bool) -> Monster:
+## Returns the primary target if the spell hit it, else null. `melee`: a melee strike (Ki attacks,
+## Q-93): Reflecting can turn the whole strike back, and "melee taken" cuts apply to every target.
+func _spell(h: Hero, source_dmg: float, targets: int, roll: bool, melee := false) -> Monster:
 	var faced := _faced()
 	if faced.is_empty():
 		return null
@@ -476,13 +477,17 @@ func _spell(h: Hero, source_dmg: float, targets: int, roll: bool) -> Monster:
 			return null
 		if r == Rules.Roll.CRIT:
 			base *= _crit_mult()
-	_damage_monster(primary, base)
+	if melee:
+		if not _melee_blow(h, primary, base):
+			return null
+	else:
+		_damage_monster(primary, base)
 	var n := 1
 	for m in faced:
 		if n >= targets:
 			break
 		if m != primary:
-			_damage_monster(m, base * 0.5)
+			_damage_monster(m, base * 0.5, melee)
 			n += 1
 	return primary
 
@@ -677,7 +682,7 @@ func _act_martial_artist(h: Hero) -> void:
 		if h.res - cost >= reserve:
 			_spend(h, cost)
 			var burst := 1 if i < 2 else (3 if i < 8 else 5)
-			_spell(h, float(KI_ATTACKS[i][1]), burst, true)
+			_spell(h, float(KI_ATTACKS[i][1]), burst, true, true)   # Ki strikes are melee (Q-93)
 			h.cd = _action_cd(h, 2.0)
 			return
 	_attack(h, target)

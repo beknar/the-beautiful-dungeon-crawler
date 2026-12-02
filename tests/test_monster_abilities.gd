@@ -245,6 +245,25 @@ func test_vest_and_hard_shell() -> void:
 	assert_almost_eq(crab.hp, 82.5, 0.001, "spells hit normally")
 
 
+func test_ki_strikes_are_melee() -> void:   # Q-93
+	var h := _hero()
+	var crab := _typed("monster_underwater_05")   # Hard Shell: -25% melee
+	crab.ab.erase("reflect_melee")
+	var sim := _sim_with([h], [crab])
+	var k := sim._k()
+	sim._spell(h, 10.0, 1, false, true)
+	assert_almost_eq(crab.hp, 100.0 - 7.5 * k, 0.001, "a Ki strike is cut by Hard Shell")
+	var before := crab.hp
+	sim._spell(h, 10.0, 1, false)
+	assert_almost_eq(crab.hp, before - 10.0 * k, 0.001, "a spell is not")
+	var spiny := _typed("monster_underwater_01")
+	spiny.ab["reflect_melee"] = 1.0
+	var sim2 := _sim_with([h], [spiny])
+	assert_null(sim2._spell(h, 10.0, 1, false, true), "Reflecting turns a Ki strike back")
+	assert_eq(spiny.hp, 100.0)
+	assert_lt(h.hp, 100.0, "the Martial Artist takes it")
+
+
 func test_reflect_turns_melee_back() -> void:
 	var h := _hero()
 	var m := _typed("monster_underwater_01")
