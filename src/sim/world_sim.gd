@@ -12,7 +12,11 @@ var party: PartyMover
 var clock: GameClock
 var light_radius: int
 var combat: GridCombat
+var items: ItemDB
+var inventory: Inventory
+var gear: Gear
 var messages: Array[String] = []   # every message, oldest first; the HUD shows the last 10 (UI-04)
+var _base: Array[Dictionary] = []  # each member's stats before gear (Gear.base_of)
 
 
 static func create(p_floor: int, campaign_seed: int, p_dungeon: DungeonData, p_balance: BalanceData) -> WorldSim:
@@ -55,15 +59,67 @@ func _setup(combat_seed: int) -> void:
 	combat.lose_track_s = float(dungeon.c("LOSE_TRACK_S"))
 	combat.level = int(dungeon.party["level"])
 	var maker := CampaignSim.new(balance, 0, "careful")   # one source of hero stats for the game and the sim
-	var shields: Dictionary = dungeon.party.get("shields", {})   # placeholder until items (data/party.json)
 	for cls in dungeon.party["members"]:
 		var h := maker.make_hero(String(cls), combat.level)
-		var block := float(shields.get(cls, 0.0))
-		if block > 0.0:   # the Soldier's shield blocks +30% (class-abilities.md, data/actions.json)
-			block += float(combat.get_actions().data["classes"].get(cls, {}).get("shield_bonus", 0.0))
-		h.shield = block
 		combat.members.append(h)
 		combat.orders.append(GridCombat.ORDER_ATTACK)
+		_base.append(Gear.base_of(h))
+	items = ItemDB.load_from()
+	inventory = Inventory.new(items, dungeon.party["members"])
+	inventory.gold = int(dungeon.party.get("gold", 0))
+	var loadout: Dictionary = dungeon.party.get("loadout", {})
+	for i in combat.members.size():   # the starting gear and pack (data/party.json)
+		var kit: Dictionary = loadout.get(combat.members[i].cls, {})
+		var worn: Dictionary = kit.get("worn", {})
+		for slot: String in worn:
+			var why := inventory.equip_new(i, String(worn[slot]), slot)
+			if why != "":
+				push_error("party.json: %s can't wear %s: %s" % [combat.members[i].cls, worn[slot], why])
+		for entry: Array in kit.get("pack", []):
+			inventory.add(i, String(entry[0]), int(entry[1]))
+	combat.inventory = inventory
+	gear = Gear.new(items, balance, combat.get_actions().data)
+	refresh_gear()
+
+
+## Sets every member's combat stats from what they wear, and the party's step time from what they
+## carry (MOV-11). Called after any change to the inventory.
+func refresh_gear() -> void:
+	for i in combat.members.size():
+		gear.apply(combat.members[i], inventory.worn[i], _base[i])
+	party.step_s = float(balance.c("ENCUMBERED_STEP_CD_S")) if inventory.encumbered() else float(balance.c("STEP_CD_S"))
+
+
+## Moves an item (a drag and drop, INV-04). Returns "" or why it can't, which also goes in the log.
+## Works while paused.
+func move_item(from: Dictionary, to: Dictionary) -> String:
+	return _item_result(inventory.move(from, to, combat.active))
+
+
+## Gives an item to a member's pack (a drop on their party card).
+func give_item(from: Dictionary, member: int) -> String:
+	return _item_result(inventory.give(from, member, combat.active))
+
+
+## Member i uses the item in their pack slot (a tap): now, or when their cooldown allows, like any
+## combat action (TIM-02). Returns false if it can't be used.
+func use_item_at(member: int, slot: int) -> bool:
+	var acts := combat.get_actions()
+	acts.item_choice[member] = slot
+	var why := acts.blocked_reason(member, "use_item")
+	if why != "" and why != "Cooling down":
+		acts.item_choice.erase(member)
+		add_message(why + ".")
+		return false
+	return _act(member, "use_item")
+
+
+func _item_result(why: String) -> String:
+	if why == "":
+		refresh_gear()
+	else:
+		add_message(why + ".")
+	return why
 
 
 
@@ -101,6 +157,11 @@ func set_order(member: int, order: String) -> void:
 ## Member i uses a combat action (CMB-05): now if it can, or as soon as its cooldown is over, which is
 ## how actions chosen while paused work (TIM-02). Returns false if the action can't be used at all.
 func act(member: int, action: String) -> bool:
+	combat.get_actions().item_choice.erase(member)   # Use Item from a key or button: the smart pick
+	return _act(member, action)
+
+
+func _act(member: int, action: String) -> bool:
 	if combat.game_over:
 		return false
 	var ok := combat.queue(member, action, clock.paused)

@@ -57,6 +57,7 @@ func make_hero(cls: String, level: int) -> CombatSim.Hero:
 	h.ac = 10.0 + dex_mod + int(row["prof"])
 	h.atk = int(row["attack_bonus"])
 	h.armor = float(row["armor_by_class"][cls])
+	h.rarity = float(row["rarity"])
 	if cls in ["Doctor", "Occultist", "Martial Artist"]:
 		h.pool_max = float(row["pool"])
 		h.res = h.pool_max
@@ -64,13 +65,25 @@ func make_hero(cls: String, level: int) -> CombatSim.Hero:
 		h.stamina_max = float(row["stamina"])
 		h.stamina = h.stamina_max
 	_setup_weapon(h, level)
+	if level - int(c("LAG_FLOORS")) < 1:   # nothing found yet: the starting gear (data/party.json)
+		_starting_gear(h)
 	return h
 
 
+## The class's starting gear (STARTING_GEAR, balance.md §3): on the floors before any found gear is
+## expected (LAG_FLOORS), it replaces the expected weapon and armor.
+func _starting_gear(h: CombatSim.Hero) -> void:
+	var g: Dictionary = c("STARTING_GEAR")[h.cls]
+	if int(g["die"]) > 0:   # 0: the Martial Artist keeps her unarmed die
+		h.die = int(g["die"])
+	h.flat = float(g["flat"])
+	h.twin = bool(g["twin"])
+	h.weapon_cd = _cooldown(float(g["cd_pts"]))
+	h.armor = float(g["armor"])
+
+
 func _cooldown(points: float) -> float:
-	var clamp: Array = c("CD_SUM_CLAMP")
-	var pct := clampf(float(c("CD_POINT")) * points, float(clamp[0]), float(clamp[1]))
-	return float(c("BASE_ACTION_CD_S")) * (1.0 + pct)
+	return Rules.gear_cooldown(float(c("BASE_ACTION_CD_S")), points, float(c("CD_POINT")), c("CD_SUM_CLAMP"))
 
 
 func _best_melee(f: int, max_die: int) -> Array:   # [die, cooldown] with the best damage per second
@@ -110,7 +123,7 @@ func _setup_weapon(h: CombatSim.Hero, f: int) -> void:
 				h.die = int(row["weapon_die"])
 				h.weapon_cd = float(row["weapon_cd"])
 		"Martial Artist":
-			h.die = 6 + int(0.6 * f)
+			h.die = Rules.unarmed_die(f)
 			var cut := maxi(1, f - int(c("LAG_FLOORS")))
 			var best_dps := -1.0
 			for g in c("UNARMED_GEAR"):

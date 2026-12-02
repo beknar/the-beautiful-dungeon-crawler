@@ -41,6 +41,18 @@ static func action_cooldown(base: float, mult: float, min_cd: float) -> float:
 	return maxf(min_cd, base * mult)
 
 
+## A character's action cooldown from their gear (balance.md §1, Q-13): the base × (1 + the summed
+## cooldown points × `point`), with the percentage clamped to `clamp` ([min, max], ±50%). Hasted,
+## Slowed and fatigue multiply the result later (action_cooldown).
+static func gear_cooldown(base: float, points: float, point: float, clamp: Array) -> float:
+	return base * (1.0 + clampf(point * points, float(clamp[0]), float(clamp[1])))
+
+
+## The Martial Artist's unarmed die, 1d(6 + ⌊0.6 × level⌋) (Q-12, GDD §11.2a).
+static func unarmed_die(level: int) -> int:
+	return 6 + int(0.6 * level)
+
+
 ## All hero damage is multiplied by 1 + DAMAGE_PER_LEVEL per level above 1 (CMB-07, Q-75).
 static func level_mult(level: int, per_level: float) -> float:
 	return 1.0 + per_level * (level - 1)
@@ -48,7 +60,8 @@ static func level_mult(level: int, per_level: float) -> float:
 
 ## A hero's weapon attack (CMB-06..08, CMB-16). Rolls to hit, then weapon damage × `mult`, times
 ## crit_mult on a crit. A twin-wielder (`h.twin`) then rolls the off-hand, which adds the stat mod only
-## if `offhand_mod`. Returns the total damage, 0 on a miss.
+## if `offhand_mod`, with its own die and rarity if set (h.off_die, h.off_rarity). Returns the total
+## damage, 0 on a miss.
 static func hero_weapon_attack(rng: RandomNumberGenerator, h: CombatSim.Hero, attack_bonus: int, ac: int, rarity: float,
 		lvl_mult: float, mult: float, crit_chance: float, crit_mult: float, offhand_mod: bool) -> float:
 	var r := roll_hit(rng, attack_bonus, ac, crit_chance)
@@ -60,7 +73,9 @@ static func hero_weapon_attack(rng: RandomNumberGenerator, h: CombatSim.Hero, at
 		var r2 := roll_hit(rng, attack_bonus, ac, crit_chance)
 		if r2 != Roll.MISS:
 			var off_mod := float(h.key_mod) if offhand_mod else 0.0
-			dmg += weapon_damage(rng, h.die, off_mod, rarity, h.flat, lvl_mult) * mult \
+			var off_die := h.off_die if h.off_die > 0 else h.die
+			var off_rar := h.off_rarity if h.off_rarity >= 0.0 else rarity
+			dmg += weapon_damage(rng, off_die, off_mod, off_rar, h.flat, lvl_mult) * mult \
 					* (crit_mult if r2 == Roll.CRIT else 1.0)
 	return dmg
 

@@ -59,7 +59,7 @@ func test_blocked_reasons() -> void:
 	assert_eq(acts.blocked_reason(SOLDIER, "attack"), "Nothing ahead")
 	assert_eq(acts.blocked_reason(OCCULTIST, "attack"), "Needs the front row")
 	assert_eq(acts.blocked_reason(SOLDIER, "cast"), "No spells")
-	assert_eq(acts.blocked_reason(SOLDIER, "use_item"), "Comes with items")
+	assert_eq(acts.blocked_reason(SOLDIER, "use_item"), "HP is full")   # potion and bread, nothing to restore
 	assert_eq(acts.blocked_reason(SOLDIER, "ultimate"), "Unlocks at level 8")
 	assert_eq(acts.blocked_reason(SOLDIER, "flee"), "Not in a fight")
 	assert_eq(acts.blocked_reason(SOLDIER, "defend"), "")

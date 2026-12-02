@@ -4,8 +4,8 @@ extends Control
 ## advances it every frame; the view and panels only read sim state and send commands.
 ##
 ## Layout: 16 px outer padding and gaps. Left: the first-person view (with the compass, message log
-## and movement pad over it) and the party bar below. Right column, 340 px: minimap, quests,
-## inventory. Quests and inventory are placeholders until the Vertical Slice.
+## and movement pad over it) and the party bar below. Right column, 340 px: minimap, quests (a
+## placeholder until quests), and the selected member's pack (InventoryPanel, UI-10).
 
 const PAD := 16.0
 const VIEW_RECT := Rect2(PAD, PAD, 1052, 642)                                 # UI-02
@@ -45,10 +45,13 @@ var _press_order: Dictionary[String, int] = {}   # movement keys held down, by w
 var _press_counter := 0
 var _pad_blocked := false   # a held movement-pad button that bumped; not repeated until it's let go
 var hud_buttons: Dictionary[String, Button] = {}   # the on-screen Inventory, Character, Pause, Menu buttons (Q-29)
-var screen_panel: PanelContainer   # the Inventory / Character screen (placeholder until the Vertical Slice)
+var screen_panel: PanelContainer   # the Inventory / Character screen, over the view (UI-15)
 var _screen_title: Label
-var _screen_body: Label
+var _screen_paused: Label
 var screen_shown := ""   # "inventory", "character" or "" when closed
+var inventory_panel: InventoryPanel     # right column: the selected member's pack (UI-10)
+var inventory_screen: InventoryScreen   # I: every pack and the shared slots
+var character_sheet: CharacterSheet     # C: the selected member's equipment and combat stats
 var action_bar: ActionBar   # the selected member's combat actions (CMB-05, UI-14)
 var _rows_sig := ""   # the members' rows at the last party-bar layout
 var _trigger_down: Dictionary = {}   # "act_attack" / "act_defend" -> the trigger is held past the deadzone
@@ -281,6 +284,8 @@ func select_member(i: int) -> void:
 	selected = clampi(i, 0, cards.size() - 1)
 	for c in cards:
 		c.set_selected(c.index == selected)
+	inventory_panel.show_member(selected)
+	character_sheet.show_member(selected)
 	if screen_shown == "character":   # the open sheet follows the selection
 		open_screen("character")
 
@@ -289,9 +294,10 @@ func toggle_full_map() -> void:
 	full_map.visible = not full_map.visible
 
 
-## Opens the Inventory or Character screen (UI-15). Until the item system and character sheets exist
-## (Vertical Slice), it's a placeholder that says what will be there. Time keeps running, as with the
-## full map: pause with P or the Pause button.
+## Opens the Inventory screen (every pack and the shared slots) or the selected member's Character
+## sheet (UI-15). Both cover the first-person view; the pack panel in the right column stays, so gear
+## can be dragged between it and the sheet. Time keeps running, as with the full map: pause with P or
+## the Pause button.
 func open_screen(which: String) -> void:
 	if menu.visible:
 		return
@@ -299,11 +305,11 @@ func open_screen(which: String) -> void:
 	screen_shown = which
 	var hero: CombatSim.Hero = world.combat.members[selected]
 	if which == "inventory":
-		_screen_title.text = "INVENTORY"
-		_screen_body.text = "Every member's pack (25 items, 240 weight) and the party's 60 shared equipment slots.\n\nDrag items between packs, party cards, the character sheet and the view to give, equip, use or drop them (INV-04). Tap to use; long-press for details.\n\nComes with the item system (Vertical Slice)."
+		_screen_title.text = "INVENTORY  ·  every pack and the shared equipment"
 	else:
 		_screen_title.text = "CHARACTER  ·  %s, level %d" % [hero.cls, hero.level]
-		_screen_body.text = "Attributes, skills, the 8 equipment slots and the combat actions of the selected member.\n\nDrag gear between the equipment slots and the pack. Right-click or long-press a party card to open its sheet.\n\nComes with the character sheets (Vertical Slice)."
+	inventory_screen.visible = which == "inventory"
+	character_sheet.visible = which == "character"
 	screen_panel.visible = true
 
 
@@ -475,6 +481,7 @@ func _build_party_bar() -> void:
 		card.sheet_requested.connect(func(i: int):
 			select_member(i)
 			open_screen("character"))
+		card.item_given.connect(func(from: Dictionary, i: int): world.give_item(from, i))
 		add_child(card)
 		cards.append(card)
 	layout_party_bar()
@@ -515,7 +522,16 @@ func _build_right_column() -> void:
 	minimap.clicked.connect(toggle_full_map)
 	v.add_child(minimap)
 	add_child(_placeholder("Quests", QUEST_RECT, "QUESTS", "No quests yet."))
-	add_child(_placeholder("Inventory", INVENTORY_RECT, "INVENTORY", "0 / 240 wt\n\nGold 0"))
+	inventory_panel = InventoryPanel.new()
+	inventory_panel.name = "Inventory"
+	inventory_panel.position = INVENTORY_RECT.position
+	inventory_panel.size = INVENTORY_RECT.size
+	var s := HudTheme.box(HudTheme.PANEL, HudTheme.BORDER, HudTheme.PANEL_RADIUS, 1, int(PAD))
+	s.content_margin_top = 10
+	s.content_margin_bottom = 10
+	inventory_panel.add_theme_stylebox_override("panel", s)
+	add_child(inventory_panel)
+	inventory_panel.setup(world)
 
 
 func _placeholder(node_name: String, rect: Rect2, title: String, body: String) -> PanelContainer:
@@ -555,7 +571,7 @@ func _build_pause_banner() -> void:
 
 
 func _build_screen_panel() -> void:
-	screen_panel = HudTheme.panel("ScreenPanel", Rect2(VIEW_RECT.position + Vector2(126, 96), Vector2(800, 420)), int(PAD))
+	screen_panel = HudTheme.panel("ScreenPanel", VIEW_RECT, int(PAD))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	screen_panel.add_child(v)
@@ -572,13 +588,25 @@ func _build_screen_panel() -> void:
 	close.custom_minimum_size = Vector2(0, HUD_BUTTON_H)
 	HudTheme.style_button(close, 14)
 	close.pressed.connect(close_screen)
+	_screen_paused = HudTheme.label("PAUSED", 16, HudTheme.ACCENT)   # the pause banner is under this screen
+	_screen_paused.name = "Paused"
+	head.add_child(_screen_paused)
 	head.add_child(close)
-	_screen_body = HudTheme.label("", 15, HudTheme.TEXT)
-	_screen_body.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_screen_body.custom_minimum_size = Vector2(760, 0)
-	v.add_child(_screen_body)
+	var bar: Control = get_node("HudButtons")   # stays on top, at the right of this row (Pause still works)
+	var room := Control.new()
+	room.custom_minimum_size = Vector2(bar.size.x + 4.0, 0)
+	head.add_child(room)
+	inventory_screen = InventoryScreen.new()
+	inventory_screen.name = "InventoryScreen"
+	v.add_child(inventory_screen)
+	inventory_screen.setup(world)
+	character_sheet = CharacterSheet.new()
+	character_sheet.name = "CharacterSheet"
+	v.add_child(character_sheet)
+	character_sheet.setup(world)
 	screen_panel.visible = false
 	add_child(screen_panel)
+	move_child(bar, -1)
 
 
 func _build_menu() -> void:
@@ -594,6 +622,7 @@ func _refresh(delta: float) -> void:
 	compass.text = "%s  ·  %s" % [dir, world.dungeon.floor_name(world.floor_num)]
 	facing_label.text = "Facing %s" % dir.substr(0, 1)
 	pause_banner.visible = world.clock.paused and not menu.visible
+	_screen_paused.visible = world.clock.paused
 	while _shown_messages < world.messages.size():
 		if _shown_messages > 0:
 			message_log.newline()
@@ -605,3 +634,8 @@ func _refresh(delta: float) -> void:
 	for c in cards:
 		c.refresh(delta)
 	action_bar.refresh(selected)
+	inventory_panel.refresh()
+	if screen_shown == "inventory":
+		inventory_screen.refresh()
+	elif screen_shown == "character":
+		character_sheet.refresh()
