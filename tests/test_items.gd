@@ -232,6 +232,36 @@ func test_starting_gear_sets_the_stats() -> void:
 	assert_eq(w.inventory.at(Inventory.pack_at(DOCTOR, 1)).id, "small_mana_potion")
 
 
+## Q-94: the balance simulation's floor-1 heroes act exactly like the live game's with the same starting
+## gear: die, armor and the action cooldown from weapon plus armor points.
+func test_simulation_starting_gear_matches_the_live_game() -> void:
+	var w := _world()
+	var sim := CampaignSim.new(balance, 1, "careful")
+	for m: CombatSim.Hero in w.combat.members:
+		var h := sim.make_hero(m.cls, 1)
+		assert_eq(h.die, m.die, "%s die" % m.cls)
+		assert_almost_eq(h.armor, m.armor, 0.001, "%s armor" % m.cls)
+		assert_almost_eq(h.weapon_cd, m.weapon_cd, 0.001, "%s action cooldown" % m.cls)
+		assert_eq(h.twin, m.twin, "%s two blades" % m.cls)
+		assert_almost_eq(h.flat, m.flat, 0.001, "%s flat bonus" % m.cls)
+
+
+## Q-95: from floor 2 the simulation's party has floor 1's found gear; later armor brings its own points.
+func test_simulation_gear_after_floor_1() -> void:
+	var sim := CampaignSim.new(balance, 1, "careful")
+	var s2 := sim.make_hero("Soldier", 2)
+	assert_eq(s2.die, 9, "the best floor-1 weapon")
+	assert_almost_eq(s2.armor, 0.42, 0.001, "Templar's Armor")
+	assert_almost_eq(s2.weapon_cd, 2.0 * (1.0 - 0.025 * 3), 0.001, "weapon 0 + Templar's Armor -3")
+	var occ := sim.make_hero("Occultist", 20)
+	assert_almost_eq(occ.weapon_cd, 1.6, 0.001, "the Occultist keeps her Dagger (-8)")
+	var s20 := sim.make_hero("Soldier", 20)
+	var row := balance.row(20)
+	var pts := float(row["weapon_cd_pts"]) + float(row["armor_cd_pts_by_class"]["Soldier"])
+	assert_gt(float(row["armor_cd_pts_by_class"]["Soldier"]), 0.0, "heavy armor slows the Soldier")
+	assert_almost_eq(s20.weapon_cd, 2.0 * (1.0 + 0.025 * pts), 0.001)
+
+
 func test_equipment_changes_update_the_stats() -> void:
 	var w := _world()
 	assert_eq(w.move_item(Inventory.worn_at(SOLDIER, "off_hand"), Inventory.pack_at(SOLDIER, 10)), "")

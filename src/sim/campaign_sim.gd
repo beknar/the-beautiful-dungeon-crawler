@@ -65,37 +65,40 @@ func make_hero(cls: String, level: int) -> CombatSim.Hero:
 		h.stamina_max = float(row["stamina"])
 		h.stamina = h.stamina_max
 	_setup_weapon(h, level)
-	if level - int(c("LAG_FLOORS")) < 1:   # nothing found yet: the starting gear (data/party.json)
+	if level <= int(c("STARTING_GEAR_FLOORS")):   # nothing found yet: the starting gear (data/party.json, Q-95)
 		_starting_gear(h)
 	return h
 
 
 ## The class's starting gear (STARTING_GEAR, balance.md §3): on the floors before any found gear is
-## expected (LAG_FLOORS), it replaces the expected weapon and armor.
+## expected (STARTING_GEAR_FLOORS), it replaces the expected weapon and armor.
 func _starting_gear(h: CombatSim.Hero) -> void:
 	var g: Dictionary = c("STARTING_GEAR")[h.cls]
 	if int(g["die"]) > 0:   # 0: the Martial Artist keeps her unarmed die
 		h.die = int(g["die"])
 	h.flat = float(g["flat"])
 	h.twin = bool(g["twin"])
-	h.weapon_cd = _cooldown(float(g["cd_pts"]))
+	h.weapon_cd = _cooldown(float(g["cd_pts"]) + float(g["armor_pts"]))
 	h.armor = float(g["armor"])
 
 
+## An action's cooldown from the summed weapon and armor cooldown points (balance.md §1, Q-94).
 func _cooldown(points: float) -> float:
 	return Rules.gear_cooldown(float(c("BASE_ACTION_CD_S")), points, float(c("CD_POINT")), c("CD_SUM_CLAMP"))
 
 
-func _best_melee(f: int, max_die: int) -> Array:   # [die, cooldown] with the best damage per second
+## [die, cooldown] of the found melee weapon (die at most max_die) with the best damage per second,
+## worn with armor of armor_pts cooldown points.
+func _best_melee(f: int, max_die: int, armor_pts: float) -> Array:
 	var cut := maxi(1, f - int(c("LAG_FLOORS")))
 	var km := int(data.row(f)["key_mod"])
-	var best := [1, 2.0]
+	var best := [1, _cooldown(armor_pts)]
 	var best_dps := -1.0
 	for w in c("MELEE"):
 		var die := int(w[0])
 		if die > max_die or int(w[1]) > cut:
 			continue
-		var cd := _cooldown(float(w[2]))
+		var cd := _cooldown(float(w[2]) + armor_pts)
 		var dps := ((die + 1) / 2.0 + km) / cd
 		if dps > best_dps:
 			best_dps = dps
@@ -103,25 +106,29 @@ func _best_melee(f: int, max_die: int) -> Array:   # [die, cooldown] with the be
 	return best
 
 
+## The expected found weapon, and the action cooldown from its points plus the armor's (Q-94).
 func _setup_weapon(h: CombatSim.Hero, f: int) -> void:
 	var row := data.row(f)
+	var armor_pts := float(row["armor_cd_pts_by_class"][h.cls])
+	var weapon_cd := _cooldown(float(row["weapon_cd_pts"]) + armor_pts)   # the expected weapon, worn with this armor
 	match h.cls:
 		"Soldier":
 			h.die = int(row["weapon_die"])
-			h.weapon_cd = float(row["weapon_cd"])
+			h.weapon_cd = weapon_cd
 		"Assassin":
-			var sb := _best_melee(f, 8)
+			var sb := _best_melee(f, 8, armor_pts)
 			var km := float(h.key_mod)
 			var rar := float(row["rarity"])
 			var twin_dps := (((int(sb[0]) + 1) / 2.0 + km + rar) + ((int(sb[0]) + 1) / 2.0 + rar)) / float(sb[1])
-			var single_dps := ((int(row["weapon_die"]) + 1) / 2.0 + km + rar) / float(row["weapon_cd"])
+			var one := _best_melee(f, 1 << 30, armor_pts)   # her best single weapon, picked for her own armor
+			var single_dps := ((int(one[0]) + 1) / 2.0 + km + rar) / float(one[1])
 			if twin_dps > single_dps:
 				h.die = int(sb[0])
 				h.weapon_cd = float(sb[1])
 				h.twin = true
 			else:
-				h.die = int(row["weapon_die"])
-				h.weapon_cd = float(row["weapon_cd"])
+				h.die = int(one[0])
+				h.weapon_cd = float(one[1])
 		"Martial Artist":
 			h.die = Rules.unarmed_die(f)
 			var cut := maxi(1, f - int(c("LAG_FLOORS")))
@@ -129,18 +136,19 @@ func _setup_weapon(h: CombatSim.Hero, f: int) -> void:
 			for g in c("UNARMED_GEAR"):
 				if int(g[1]) > cut:
 					continue
-				var cd := _cooldown(float(g[2]))
+				var cd := _cooldown(float(g[2]) + armor_pts)
 				var dps := ((h.die + 1) / 2.0 + h.key_mod + float(g[3])) / cd
 				if dps > best_dps:
 					best_dps = dps
 					h.flat = float(g[3])
 					h.weapon_cd = cd
 		"Doctor":
-			var w := _best_melee(f, 12)
+			var w := _best_melee(f, 12, armor_pts)
 			h.die = int(w[0])
 			h.weapon_cd = float(w[1])
-		"Occultist":
+		"Occultist":   # she casts, so she holds the fastest Short Blade (the Dagger, Q-94)
 			h.die = 1
+			h.weapon_cd = _cooldown(float(c("OCCULTIST_WEAPON_CD_PTS")) + armor_pts)
 
 
 func _level_up(f: int) -> void:
