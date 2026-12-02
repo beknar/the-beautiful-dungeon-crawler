@@ -1,12 +1,12 @@
 # Balance simulation report
 
-Merged by `tools/merge_balance_sim.gd` from 30 parts of `tools/run_balance_sim.gd` (Linux, Godot 4.7.2-stable (official)), using `data/balance.json`: 80 seeds per policy (seeds 0–79), 30 floors each, 2596.2 s of simulation in total. Each value is an average over the seeds. Percentages of HP are of the party's total max HP at the start of the fight.
+Merged by `tools/merge_balance_sim.gd` from 30 parts of `tools/run_balance_sim.gd` (Linux, Godot 4.7.2-stable (official)), using `data/balance.json`: 80 seeds per policy (seeds 0–79), 30 floors each, 2686.2 s of simulation in total. Each value is an average over the seeds. Percentages of HP are of the party's total max HP at the start of the fight.
 
 **Summary**
 
-- careful: regular fight 30 s, damage 39% of party HP, a member falls in 3% of regular fights, elite fight 50 s, bosses beaten at the first attempt 79%, 9.3 wipes per campaign, 5.3 fights per rest, hungry 13% / starving 0% of the time
-- typical: regular fight 28 s, damage 36% of party HP, a member falls in 6% of regular fights, elite fight 56 s, bosses beaten at the first attempt 32%, 21.3 wipes per campaign, 5.4 fights per rest, hungry 12% / starving 0% of the time
-- careless: regular fight 29 s, damage 37% of party HP, a member falls in 33% of regular fights, elite fight 43 s, bosses beaten at the first attempt 2%, 71.0 wipes per campaign, 2.7 fights per rest, hungry 2% / starving 0% of the time
+- careful: regular fight 30 s, damage 40% of party HP, a member falls in 3% of regular fights, elite fight 54 s, bosses beaten at the first attempt 78%, 9.2 wipes per campaign, 5.3 fights per rest, hungry 13% / starving 0% of the time
+- typical: regular fight 28 s, damage 38% of party HP, a member falls in 7% of regular fights, elite fight 60 s, bosses beaten at the first attempt 31%, 21.4 wipes per campaign, 5.4 fights per rest, hungry 11% / starving 0% of the time
+- careless: regular fight 30 s, damage 38% of party HP, a member falls in 36% of regular fights, elite fight 47 s, bosses beaten at the first attempt 3%, 71.5 wipes per campaign, 2.7 fights per rest, hungry 0% / starving 0% of the time
 
 ## Careful play
 
@@ -37,11 +37,11 @@ Merged by `tools/merge_balance_sim.gd` from 30 parts of `tools/run_balance_sim.g
 | 23 | 29 | 38% | 5% | 6% | 52 | 24% | – | 0.00 | 3.1 (5.8) | fatigue 2.8, resource 0.3 | 3.1 | 476 / 409 | 62 (47) | 15% / 0% | 62 | 60 | 65% / 40% / 73% |
 | 24 | 30 | 40% | 5% | 6% | 53 | 23% | – | 0.00 | 3.1 (5.7) | fatigue 2.9, resource 0.2, hp 0.1 | 3.2 | 476 / 409 | 61 (47) | 15% / 0% | 62 | 60 | 65% / 40% / 73% |
 | 25 | 28 | 39% | 6% | 6% | 52 | 25% | 247 (81%) | 0.33 | 4.9 (5.7) | fatigue 4.7, resource 0.2 | 9.7 | 714 / 607 | 61 (47) | 12% / 0% | 59 | 94 | 65% / 51% / 73% |
-| 26 | 30 | 32% | 0% | 1% | 35 | 3% | – | 0.00 | 3.1 (5.7) | fatigue 3.0, resource 0.1 | 1.8 | 476 / 407 | 59 (46) | 14% / 0% | 65 | 59 | 62% / 44% / 68% |
-| 27 | 30 | 31% | 1% | 0% | 32 | 1% | – | 0.00 | 3.1 (5.8) | fatigue 3.0, resource 0.1 | 1.3 | 476 / 423 | 61 (46) | 16% / 0% | 64 | 59 | 61% / 42% / 67% |
-| 28 | 30 | 31% | 1% | 0% | 31 | 1% | – | 0.00 | 3.0 (6.0) | fatigue 3.0 | 1.4 | 476 / 406 | 60 (46) | 17% / 0% | 64 | 59 | 60% / 41% / 66% |
-| 29 | 30 | 30% | 1% | 1% | 30 | 3% | – | 0.00 | 3.0 (5.9) | fatigue 3.0 | 1.6 | 476 / 411 | 60 (46) | 17% / 0% | 64 | 59 | 60% / 38% / 66% |
-| 30 | 31 | 29% | 1% | 1% | 31 | 4% | 189 (81%) | 0.36 | 4.8 (5.8) | fatigue 4.7 | 12.2 | 714 / 604 | 59 (47) | 13% / 0% | 60 | 92 | 60% / 49% / 67% |
+| 26 | 30 | 41% | 1% | 5% | 55 | 25% | – | 0.00 | 3.4 (5.3) | fatigue 2.9, resource 0.5 | 3.5 | 476 / 424 | 63 (46) | 13% / 0% | 62 | 61 | 65% / 54% / 73% |
+| 27 | 30 | 42% | 2% | 5% | 55 | 23% | – | 0.00 | 3.3 (5.5) | fatigue 2.8, resource 0.5 | 3.2 | 476 / 419 | 64 (47) | 14% / 0% | 60 | 61 | 64% / 53% / 73% |
+| 28 | 30 | 41% | 3% | 6% | 53 | 25% | – | 0.00 | 3.2 (5.6) | fatigue 2.8, resource 0.3, hp 0.1 | 3.4 | 476 / 404 | 63 (47) | 14% / 0% | 61 | 60 | 63% / 50% / 74% |
+| 29 | 29 | 38% | 2% | 4% | 55 | 26% | – | 0.00 | 3.1 (5.7) | fatigue 2.9, resource 0.3 | 3.1 | 476 / 405 | 61 (47) | 14% / 0% | 61 | 60 | 63% / 48% / 74% |
+| 30 | 30 | 38% | 2% | 5% | 54 | 26% | 195 (76%) | 0.25 | 5.0 (5.7) | fatigue 4.5, resource 0.4, hp 0.1 | 8.4 | 714 / 607 | 60 (47) | 11% / 0% | 58 | 94 | 63% / 58% / 73% |
 
 ## Typical play
 
@@ -72,11 +72,11 @@ Merged by `tools/merge_balance_sim.gd` from 30 parts of `tools/run_balance_sim.g
 | 23 | 27 | 36% | 6% | 9% | 59 | 43% | – | 0.01 | 3.2 (5.6) | fatigue 2.9, hp 0.3 | 3.0 | 476 / 421 | 63 (47) | 15% / 0% | 61 | 60 | 65% / 35% / 75% |
 | 24 | 28 | 37% | 6% | 10% | 61 | 44% | – | 0.03 | 3.2 (5.6) | fatigue 2.9, hp 0.3 | 3.2 | 476 / 416 | 64 (47) | 15% / 0% | 61 | 61 | 65% / 34% / 74% |
 | 25 | 27 | 37% | 6% | 10% | 60 | 45% | 212 (23%) | 1.80 | 5.0 (5.6) | fatigue 4.4, hp 0.6 | 7.4 | 714 / 598 | 61 (48) | 9% / 0% | 57 | 98 | 64% / 41% / 73% |
-| 26 | 30 | 30% | 1% | 1% | 35 | 6% | – | 0.00 | 3.0 (5.9) | fatigue 3.0 | 1.4 | 476 / 398 | 58 (46) | 14% / 0% | 66 | 59 | 63% / 38% / 68% |
-| 27 | 31 | 32% | 2% | 1% | 33 | 6% | – | 0.00 | 3.0 (5.9) | fatigue 3.0 | 1.2 | 476 / 418 | 59 (46) | 16% / 0% | 64 | 59 | 61% / 37% / 67% |
-| 28 | 30 | 31% | 2% | 2% | 32 | 6% | – | 0.00 | 3.1 (5.8) | fatigue 3.0, hp 0.1 | 1.3 | 476 / 411 | 59 (46) | 17% / 0% | 63 | 59 | 60% / 36% / 67% |
-| 29 | 30 | 30% | 2% | 1% | 33 | 8% | – | 0.00 | 3.0 (6.0) | fatigue 3.0 | 1.1 | 476 / 408 | 58 (47) | 17% / 0% | 64 | 59 | 60% / 34% / 66% |
-| 30 | 30 | 29% | 2% | 1% | 32 | 8% | 202 (29%) | 1.51 | 4.9 (5.7) | fatigue 4.9, hp 0.1 | 12.5 | 714 / 621 | 60 (47) | 12% / 0% | 60 | 94 | 59% / 41% / 66% |
+| 26 | 28 | 39% | 2% | 7% | 59 | 38% | – | 0.00 | 3.1 (5.7) | fatigue 3.0, hp 0.2 | 2.9 | 476 / 403 | 59 (47) | 13% / 0% | 64 | 60 | 65% / 48% / 74% |
+| 27 | 29 | 40% | 4% | 8% | 61 | 44% | – | 0.04 | 3.2 (5.7) | fatigue 3.0, hp 0.2 | 3.1 | 476 / 421 | 61 (46) | 15% / 0% | 62 | 61 | 64% / 49% / 74% |
+| 28 | 29 | 40% | 3% | 9% | 57 | 39% | – | 0.00 | 3.2 (5.6) | fatigue 3.0, hp 0.3 | 3.1 | 476 / 415 | 62 (46) | 16% / 0% | 61 | 60 | 63% / 46% / 74% |
+| 29 | 28 | 35% | 3% | 7% | 55 | 33% | – | 0.00 | 3.2 (5.6) | fatigue 2.9, hp 0.3 | 3.0 | 476 / 412 | 61 (47) | 15% / 0% | 61 | 60 | 63% / 42% / 73% |
+| 30 | 28 | 37% | 3% | 9% | 55 | 40% | 172 (26%) | 1.51 | 5.0 (5.6) | fatigue 4.5, hp 0.6 | 7.3 | 714 / 604 | 60 (47) | 10% / 0% | 57 | 96 | 61% / 48% / 73% |
 
 ## Careless play
 
@@ -107,8 +107,8 @@ Merged by `tools/merge_balance_sim.gd` from 30 parts of `tools/run_balance_sim.g
 | 23 | 28 | 35% | 20% | 43% | 51 | 67% | – | 0.76 | 7.0 (2.6, 5.2 short) | fatigue 0.2, hp 3.9, down 2.8 | 3.0 | 473 / 470 | 97 (80) | 0% / 0% | 46 | 62 | 73% / 20% / 79% |
 | 24 | 31 | 38% | 21% | 45% | 49 | 65% | – | 0.89 | 6.8 (2.6, 5.0 short) | fatigue 0.1, hp 3.9, down 2.9 | 3.0 | 472 / 468 | 97 (79) | 0% / 0% | 46 | 62 | 72% / 21% / 78% |
 | 25 | 29 | 36% | 21% | 44% | 53 | 66% | 86 (0%) | 3.94 | 10.7 (2.6, 8.2 short) | fatigue 0.2, hp 5.9, down 4.6 | 5.0 | 709 / 715 | 93 (79) | 0% / 0% | 45 | 97 | 72% / 21% / 77% |
-| 26 | 30 | 31% | 8% | 21% | 35 | 28% | – | 0.00 | 3.5 (5.1, 0.5 short) | fatigue 1.6, hp 1.2, down 0.7 | 2.7 | 475 / 336 | 77 (61) | 0% / 0% | 66 | 59 | 67% / 35% / 74% |
-| 27 | 32 | 32% | 7% | 23% | 32 | 30% | – | 0.01 | 3.1 (5.8) | fatigue 1.1, hp 1.2, down 0.8 | 2.8 | 475 / 367 | 67 (51) | 10% / 0% | 62 | 59 | 64% / 35% / 70% |
-| 28 | 31 | 31% | 8% | 23% | 31 | 29% | – | 0.00 | 3.2 (5.6) | fatigue 1.2, hp 1.4, down 0.6 | 2.9 | 475 / 416 | 67 (48) | 13% / 0% | 60 | 59 | 63% / 33% / 70% |
-| 29 | 30 | 30% | 7% | 24% | 30 | 27% | – | 0.00 | 3.3 (5.5) | fatigue 1.1, hp 1.3, down 0.9 | 3.0 | 475 / 413 | 67 (47) | 11% / 0% | 59 | 59 | 63% / 31% / 70% |
-| 30 | 31 | 29% | 7% | 27% | 33 | 31% | 99 (11%) | 2.11 | 5.0 (5.6) | fatigue 1.6, hp 1.9, down 1.5 | 5.6 | 712 / 616 | 67 (48) | 9% / 0% | 57 | 93 | 62% / 34% / 70% |
+| 26 | 32 | 41% | 14% | 43% | 56 | 66% | – | 0.28 | 4.9 (3.7, 1.9 short) | fatigue 0.8, hp 1.5, down 2.6 | 3.0 | 472 / 415 | 89 (70) | 0% / 0% | 55 | 62 | 70% / 45% / 75% |
+| 27 | 31 | 40% | 14% | 42% | 56 | 64% | – | 0.16 | 4.7 (3.8, 1.0 short) | fatigue 0.4, hp 1.6, down 2.7 | 2.9 | 472 / 435 | 87 (66) | 1% / 0% | 46 | 62 | 68% / 44% / 74% |
+| 28 | 33 | 40% | 14% | 45% | 54 | 62% | – | 0.17 | 4.7 (3.9, 0.9 short) | fatigue 0.4, hp 1.4, down 2.8 | 3.0 | 472 / 439 | 85 (65) | 1% / 0% | 47 | 62 | 66% / 43% / 74% |
+| 29 | 32 | 37% | 13% | 41% | 53 | 57% | – | 0.05 | 4.5 (4.0, 0.5 short) | fatigue 0.4, hp 1.5, down 2.5 | 3.0 | 472 / 438 | 85 (62) | 1% / 0% | 46 | 61 | 66% / 40% / 76% |
+| 30 | 32 | 36% | 12% | 44% | 55 | 57% | 97 (16%) | 1.98 | 7.0 (4.0, 0.7 short) | fatigue 0.6, hp 2.3, down 4.2 | 5.1 | 709 / 685 | 85 (60) | 1% / 0% | 43 | 96 | 66% / 42% / 75% |
