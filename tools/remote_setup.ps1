@@ -54,7 +54,7 @@ foreach ($h in $cfg.hosts) {
         if (-not (Test-Path $GodotZip)) { throw "-GodotZip not found: $GodotZip" }
         & scp @ssh -q $GodotZip "$($h.ssh):$d/godot/godot.zip"
         if ($LASTEXITCODE -ne 0) { throw "scp to $($h.name) failed" }
-        Invoke-Remote $h.ssh "cd '$d/godot' && unzip -o -q godot.zip && rm godot.zip && bin=`$(ls Godot_v*_linux.x86_64 | head -1) && chmod +x `"`$bin`" && ln -sf `"`$bin`" godot && ./godot --version"
+        Invoke-Remote $h.ssh "cd '$d/godot' && { if command -v unzip >/dev/null; then unzip -o -q godot.zip; else python3 -m zipfile -e godot.zip .; fi; } && rm godot.zip && bin=`$(ls Godot_v*_linux.x86_64 | head -1) && chmod +x `"`$bin`" && ln -sf `"`$bin`" godot && ./godot --version"
     }
     & scp @ssh -q $tarball "$($h.ssh):$d/project.tar"
     if ($LASTEXITCODE -ne 0) { throw "scp to $($h.name) failed" }
