@@ -53,6 +53,7 @@ data/balance.json   generated balance constants and per-floor tables (from tools
 data/dungeon.json   hand-authored exploration and floor-generation constants (tick, light radius, floor sizes, rooms, doors, encounters)
 data/monsters.json  monster types (name, act, tier, walking speed, and its AI profile and abilities: Act I approved, Acts II–VI proposed); stats come from the tier and balance.json. The balance simulation uses the typed monsters on their act's floors
 data/party.json     the Prototype's test party
+data/recipes.json   crafting recipes and materials (Q-44, proposed; not used by code yet)
 src/sim/            pure-GDScript simulation (RefCounted, no Nodes). Balance: BalanceData, CombatSim, CampaignSim. Exploration: DungeonData, FloorMap, FloorGenerator, PartyMover, AutoMap, GameClock, WorldSim. Combat: GridCombat, FloorMonster. Shared formulas: Rules (hit, damage, crit, modifiers, row targeting), used by both CombatSim and GridCombat
 tools/              balance_model.py (generates data/); run_balance_sim.gd, merge_balance_sim.gd, boss_grid.gd and debug_sim.gd (headless runners); balance_report.gd (shared by the runners); remote_setup.ps1 and distributed_sim.ps1 (simulation hosts); print_floor.gd (prints a generated floor as text)
 reports/            balance_sim.md, balance_sim.json and boss_grid.md (simulation output; regenerate, don't hand-edit). reports/parts/ and reports/grid_parts/ hold part files (git-ignored)

@@ -252,7 +252,7 @@ The X values come from the source of the effect (spell, item or monster) and are
 
 ## 9. Survival: Hunger, Fatigue, Rest
 
-- **Hunger and fatigue are both on.** The floors supply just enough food to keep the party **slightly above starvation**: **95% of what the party burns**. Crafting can make more (Q-44: crafting is not designed yet). Full rules and numbers are in `balance.md` §5 (Q-26, approved 2026-11-30). In summary:
+- **Hunger and fatigue are both on.** The floors supply just enough food to keep the party **slightly above starvation**: **95% of what the party burns**. Cooking makes up the rest (§11.9, Q-44). Full rules and numbers are in `balance.md` §5 (Q-26, approved 2026-11-30). In summary:
   - **Satiety** (0–100, start 60) drains **100 per hour** of unpaused time.
     - **Hungry** below 50: regeneration −25%.
     - **Starving** below 25: also −15% damage, and rests restore half the HP.
@@ -340,7 +340,7 @@ The monster roster, per-act assignments and boss picks are in [`bestiary.md`](be
 | Lava | No | No | −X HP per turn |
 | Teleport | No | No | Moves the party elsewhere |
 | Fog | No | Partially | Obscures sight and can hide monsters. The tile must be searched to find objects on it |
-| Grass | No | No | Walking through can turn up crafting items and food |
+| Grass | No | No | Walking through can turn up crafting items (common parts, §11.9) and food |
 
 ## 11. Items, Inventory and Economy
 
@@ -604,6 +604,58 @@ Rings weigh 0. Each grants a percentage bonus.
 
 Corrections from the spec: Dexterity Ring 9 "+90% De" was read as +90% DEX, and Dexterity Ring 10 "+10%0" as +100% DEX. **Rings of the same type don't stack** (Q-16): a character wearing two only gets the stronger one's bonus, so two rings are worth wearing only if they're different types.
 
+### 11.9 Crafting (Q-44, *proposed*)
+
+Drafted 2026-12-01 from the crafting in [beknar/claude-ue5](https://github.com/beknar/claude-ue5) (`docs/game-guide.md`). The project lead chose the shape: **craft at a safe room, no durability**. Every value here is *proposed*. The recipes are data (`data/recipes.json`).
+
+**Where and when.** The party crafts at a **safe room** (§9), out of combat, wherever it could rest. Crafting uses materials from any member's pack. Each craft takes **30 s of game time**, which counts toward hunger and fatigue like walking. Crafting is the only thing at a safe room that takes time without resting.
+
+**Who.** Each recipe group belongs to a class, as in claude-ue5 (there, only the Mage and Martial Artist brew potions):
+
+| Group | Crafter | Makes |
+|---|---|---|
+| **Alchemy** | Doctor or Occultist | Healing and mana potions, antidotes, elixirs |
+| **Cooking** | Anyone | Meals |
+| **Gunsmithing** | Soldier or Assassin | Ammunition |
+| **Socketing** | Soldier | Socket stones |
+| **Scribing** | Occultist | Scrolls |
+
+**Materials.** All stack to **60** (INV-02) and weigh 0.1 each.
+
+| Kind | Materials | Where they come from |
+|---|---|---|
+| **Common parts** | Scrap Metal, Wire, Cloth, Chemicals, Duct Tape, Batteries | Grass (TIL-06), chests and caches, breaking down gear |
+| **Family parts** | Ichor (zombies, mutants), Venom Sac (parasites, spiders), Chitin (insects, shells), Circuit Shard (machines, cyberspace), Fang (orcs, beasts), Horn (demons, horned brutes) | Monster drops (`bestiary.md`, "Extra loot") |
+| **Essences** | Faint (Acts I–II), Bright (III–IV), Radiant (V–VI) | Tier-4 monsters (15%), minibosses and bosses |
+
+**Recipes** (examples; the full list is `data/recipes.json`):
+
+| Recipe | Group | Materials | Makes |
+|---|---|---|---|
+| Healing Potion | Alchemy | 2 Ichor, 1 Chemicals (Large and up: + 1 essence of the act) | One healing potion of the best tier found so far, one tier lower |
+| Mana Potion | Alchemy | 2 Chemicals, 1 Batteries (Large and up: + 1 essence) | One mana potion, as above |
+| Antidote | Alchemy | 1 Venom Sac, 1 Chemicals | Cures Poisoned, and blocks it for 30 s |
+| Elixir of Iron Hide *(learned)* | Alchemy | 2 Chitin, 1 Bright essence | −25% damage taken for 60 s |
+| Elixir of Might *(learned)* | Alchemy | 2 Horn, 1 Bright essence | +25% damage for 60 s |
+| Elixir of Swiftness *(learned)* | Alchemy | 2 Fang, 1 Bright essence | Action cooldowns −20% for 60 s |
+| Elixir of Regeneration *(learned)* | Alchemy | 3 Ichor, 1 Radiant essence | Heals 2% of max HP per second for 30 s |
+| Field Meal | Cooking | 2 found foods | One meal: the satiety and healing of both, **+25%** |
+| Hunter's Stew | Cooking | 2 found foods, 1 Fang | As Field Meal, and −15% damage taken for 120 s |
+| Feast Pie *(learned)* | Cooking | 3 found foods, 1 Horn | As Field Meal, and +15% damage for 120 s |
+| Ammunition | Gunsmithing | 1 Scrap Metal, 1 Chemicals (arrows and bolts: 1 Cloth, 1 Fang) | 10 rounds of one type the party uses (§11.2b) |
+| Red / White / Green / Blue Stone *(learned)* | Socketing | 2 Horn / Chitin / Ichor / Circuit Shard, 1 essence | Red: +10% damage. White: −8% damage taken. Green: heals 0.5% of max HP per second in combat. Blue: +10% Mana, Faith or Ki regeneration |
+| Scroll *(learned)* | Scribing | 1 Circuit Shard, 1 essence | One cast of a tome spell the party has learned, usable by anyone |
+
+**Rules.**
+- **No durability and no repair.** Gear never wears out.
+- **No crafted item beats the best found** (claude-ue5's rule). Crafted potions are one tier below the best tier the party has found so far. Stones are modest, and ammunition is standard.
+- **Sockets.** Every weapon and armour piece of Uncommon rarity or better has **one socket**. A stone is set or swapped at a safe room, and a replaced stone is lost.
+- **Unlocks.** The basic recipes are known from the start. Advanced (*learned*) recipes come from **Recipe** items found in chests from Act II on. A recipe needing an essence can only be made once that essence can drop.
+- **Breaking down.** At a safe room, unwanted equipment breaks down into common parts: 1 per rarity tier, plus 1 (a Rare item gives 3). Uncommon or better also has a 25% chance of an essence of its act.
+- **Food gap.** Found food covers 95% of what the party burns (SRV-02). A Field Meal gives +25% on top of its ingredients, so cooking about a fifth of the food found closes the gap.
+
+The balance simulation doesn't model crafting yet (`balance.md`).
+
 ## 12. Quests
 
 | Quest | Type | Giver | Objectives | Reward |
@@ -789,4 +841,4 @@ All keys must be rebindable. **Touch** (Android and mobile web): the movement pa
 ## 20. Not Yet Designed
 
 These systems are referenced but have no spec yet. Each is tracked in `requirements.md`:
-crafting (Q-44), monster abilities, AI and loot beyond Act I (Q-45; base stats are in `balance.md`, the roster and Act I in `bestiary.md`), touch buttons for pause and the menu (Q-29), and post-escape content and DLC (Q-20, Q-30).
+post-escape content and DLC (Q-20, Q-30). Drafted and awaiting review: crafting (Q-44, §11.9) and the Act II–VI monsters' abilities, AI and loot (Q-45, `bestiary.md`).
