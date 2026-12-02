@@ -124,9 +124,11 @@ FATIGUE_COOLDOWN_PENALTY = {"tired": 0.10, "exhausted": 0.25, "collapsing": 0.50
 EXHAUSTED_HIT_PENALTY = -2      # Exhausted and Collapsing: -2 to hit; Collapsing: no special moves or ultimates
 
 # ---- Floor pacing and loot (Q-26, Q-58) ----
-FLOOR_MINUTES = {"regular": 60, "boss": 90}      # boss floors are 100 x 100 and take about 90 minutes (Q-58)
-FIGHT_MIX = {"regular": 11, "elite": 4, "wanderer": 3}   # 18 fights per regular floor
-BOSS_FLOOR_FIGHT_SCALE = 1.5                      # boss floors: 1.5x the fights, plus the boss
+# Every floor takes about an hour, 30 h in all (Q-10, 2026-12-01). Boss floors were 90 minutes with
+# 1.5x the fights and food (Q-58); now 60 minutes, 18 fights plus the boss and 1x food.
+FLOOR_MINUTES = {"regular": 60, "boss": 60}
+FIGHT_MIX = {"regular": 11, "elite": 4, "wanderer": 3}   # 18 fights per floor
+BOSS_FLOOR_FIGHT_SCALE = 1.0                      # boss floors: the same fights, plus the boss
 SAFE_ROOM_EVERY_FIGHTS = 2                        # about one safe room per 2 fights' worth of map
 FOOD_BUDGET_PER_MEMBER = 95     # satiety placed per member per floor-hour: 5% less than a member burns (crafting makes up the rest, Q-44)
 SNACK_BELOW = 50                # snacking players eat a snack below this satiety (see SIM_POLICIES "snack")

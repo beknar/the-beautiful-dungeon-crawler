@@ -16,7 +16,7 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | Platforms | PC (Windows), Web, Android |
 | Engine | Godot 4.7, GDScript, with the [godot-ai](https://github.com/hi-godot/godot-ai) MCP server for agent work |
 | Audience | Old-school PC players and casual mobile and web players, ages 13+ |
-| Length | 30 floors, about 1 hour each and 90 minutes for boss floors (about 33 hours in the simulation; target still open, Q-10) |
+| Length | 30 floors, about 1 hour each, boss floors included: about 30 hours (Q-10) |
 | Party | 5 members: start with one and recruit the rest along the way |
 | Classes | Soldier, Doctor, Assassin, Occultist, Martial Artist |
 | Business model | Free, with small paid DLCs |

@@ -21,8 +21,8 @@ This document describes **what the game is and how it plays**. Values marked *(p
 | Platforms | PC (Windows), Web, Android |
 | Engine | Godot 4.7 (GDScript), driven by the godot-ai MCP server (§18) |
 | Audience | Old-school PC gamers and casual mobile and web gamers, ages 13+ |
-| Session length | About 1 hour per floor. Boss floors take about 90 minutes (Q-58) |
-| Total playtime | 24 hours stated. 24 regular floors × 1 h plus 6 boss floors × 1.5 h comes to about 33 h, which the simulation also measures (Q-10) |
+| Session length | About 1 hour per floor, boss floors included (Q-10, Q-58) |
+| Total playtime | About 30 hours: 30 floors × 1 h (Q-10, decided 2026-12-01; boss floors were 90 minutes) |
 | Rating target | ESRB T / PEGI 12 *(proposed, Q-28)* |
 | Monetization | Free base game, small paid DLCs (DLC content TBD, Q-30) |
 

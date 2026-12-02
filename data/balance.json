@@ -470,14 +470,14 @@
   "EXHAUSTED_HIT_PENALTY": -2,
   "FLOOR_MINUTES": {
    "regular": 60,
-   "boss": 90
+   "boss": 60
   },
   "FIGHT_MIX": {
    "regular": 11,
    "elite": 4,
    "wanderer": 3
   },
-  "BOSS_FLOOR_FIGHT_SCALE": 1.5,
+  "BOSS_FLOOR_FIGHT_SCALE": 1.0,
   "SAFE_ROOM_EVERY_FIGHTS": 2,
   "FOOD_BUDGET_PER_MEMBER": 95,
   "SNACK_BELOW": 50,
