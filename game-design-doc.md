@@ -604,9 +604,9 @@ Rings weigh 0. Each grants a percentage bonus.
 
 Corrections from the spec: Dexterity Ring 9 "+90% De" was read as +90% DEX, and Dexterity Ring 10 "+10%0" as +100% DEX. **Rings of the same type don't stack** (Q-16): a character wearing two only gets the stronger one's bonus, so two rings are worth wearing only if they're different types.
 
-### 11.9 Crafting (Q-44, *proposed*)
+### 11.9 Crafting (Q-44)
 
-Drafted 2026-12-01 from the crafting in [beknar/claude-ue5](https://github.com/beknar/claude-ue5) (`docs/game-guide.md`). The project lead chose the shape: **craft at a safe room, no durability**. Every value here is *proposed*. The recipes are data (`data/recipes.json`).
+Drafted 2026-12-01 from the crafting in [beknar/claude-ue5](https://github.com/beknar/claude-ue5) (`docs/game-guide.md`). The project lead chose the shape: **craft at a safe room, no durability**. **Approved 2026-12-01.** The recipes are data (`data/recipes.json`).
 
 **Where and when.** The party crafts at a **safe room** (§9), out of combat, wherever it could rest. Crafting uses materials from any member's pack. Each craft takes **30 s of game time**, which counts toward hunger and fatigue like walking. Crafting is the only thing at a safe room that takes time without resting.
 
@@ -852,4 +852,4 @@ Browsers keep some function keys for themselves (F5 reloads the page, F11 goes f
 ## 20. Not Yet Designed
 
 These systems are referenced but have no spec yet. Each is tracked in `requirements.md`:
-post-escape content and DLC (Q-20, Q-30). Drafted and awaiting review: crafting (Q-44, §11.9) and the Act II–VI monsters' abilities, AI and loot (Q-45, `bestiary.md`).
+post-escape content and DLC (Q-20, Q-30).

@@ -72,7 +72,7 @@ BLEED_MAX_STACKS = 3             # GDD 8.4
 COLLISION_HP_PER_TILE = 0.05     # forced movement into a blocker: 5% of max HP per tile not travelled (GDD 8.4)
 COLLISION_STUN_S = 0.5
 KNOCKBACK_WALL_CHANCE = 0.5      # simulation only: how often a wall is right behind a knocked-back party
-MEDIC_HEAL_BELOW = 0.7           # a medic monster heals an ally below this share of its max HP (Q-45, Acts II-VI; proposed)
+MEDIC_HEAL_BELOW = 0.7           # a medic monster heals an ally below this share of its max HP (Q-45, Acts II-VI)
 HUNTER_FOCUS_CHANCE = 0.25       # a hunter goes for the weakest member it can reach this often, else anyone (Q-92; was 0.5)
 # Simulation only (Q-92, 2026-12-01): on these floors, monster types with hunter or ambusher AI
 # are drawn this much as often as the other types of their tier (a tier with only such types is unchanged).

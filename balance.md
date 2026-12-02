@@ -170,7 +170,7 @@ The floor generator places loot against a **budget per floor**, not by pure chan
 
 | Loot | Budget |
 |---|---|
-| **Food** | **95 satiety per party member per floor-hour**, 5% less than a member burns. Boss floors take an hour like the rest, so they get the same food (they had 1.5× while they were 90 minutes, Q-10). Sources: **40% monster drops** (in proportion to monster tier, so a tier-4 drops about 2.2× as much as a tier-3), **40% placed** in rooms and chests, **20% grass** (moved to placed on floors without grass). Cooking is meant to cover the gap (GDD §11.9, Q-44, *proposed*; the simulation doesn't model crafting yet) |
+| **Food** | **95 satiety per party member per floor-hour**, 5% less than a member burns. Boss floors take an hour like the rest, so they get the same food (they had 1.5× while they were 90 minutes, Q-10). Sources: **40% monster drops** (in proportion to monster tier, so a tier-4 drops about 2.2× as much as a tier-3), **40% placed** in rooms and chests, **20% grass** (moved to placed on floors without grass). Cooking is meant to cover the gap (GDD §11.9, Q-44; the simulation doesn't model crafting yet) |
 | **Healing potions** | **1 per party member per floor**, of the best tier found 2 floors after it starts dropping. **From floor 16, regular floors drop 1 per 2 members** (rounded up: 3 for a full party). Boss floors keep the full supply (Q-87) |
 | **Mana potions** | **1 per Mana, Faith or Ki user per floor**. A mana potion restores whichever of the three the drinker uses (Q-48) |
 | **Equipment** | **6 pieces per floor**, weighted toward the newest items available. Rarity weights (Common / Uncommon / Rare / Very Rare / Legendary): floors 1–5: 85/15/0/0/0. 6–12: 40/45/15/0/0. 13–20: 15/40/35/10/0. 21–27: 0/25/40/30/5. 28–30: 0/0/35/45/20. That matches the expected rarity bonus in §2 for a party keeping its best finds |
@@ -356,7 +356,7 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 4. **Potions (Q-87).** A careful party drinks 2–4 potions per regular floor from floor 16, against 6 dropped (was under 1 against 8).
 5. **Bosses for careful play (Q-88).** First-attempt wins of 71–80% across the six boss floors, in 189–260 s (`reports/boss_grid.md`: 40 seeds, 160 trial fights per floor; retuned 2026-12-01 for the back-row flank cut and between-fight healing, Q-92, and again for the harder late fights, Q-91). A floor's estimate moves by about ±10–15 points between runs, because each change to an earlier boss changes how the party reaches the later ones.
 
-6. **Typical play meets its boss targets (Q-90).** First-attempt wins over 40 seeds (160 trial fights per boss), after the 2026-12-01 retunes (Q-92, Q-91, Q-45). Every careful and typical figure is within 5 points of its target (about the noise between runs) except floor 10's typical rate (28%). Careless play's 21% on floor 30 is a little over the range accepted under Q-86 (13–19%):
+6. **Typical play meets its boss targets (Q-90).** First-attempt wins over 40 seeds (160 trial fights per boss), after the 2026-12-01 retunes (Q-92, Q-91, Q-45). Every careful and typical figure is within 5 points of its target (about the noise between runs) except floor 10's typical rate (28%). Careless play's 21% on floor 30 is a little over the range accepted under Q-86 (13–19%). The project lead accepted both (2026-12-01, Q-45):
 
    | Boss floor | 5 | 10 | 15 | 20 | 25 | 30 |
    |---|---|---|---|---|---|---|
@@ -500,9 +500,9 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
    | No timed attacks | 8% | 3% | 30% | 63% | 77% |
    | No abilities at all (as before) | 8% | 0% | 2% | 9% | 17% |
 
-**Proposed, 2026-12-01 (Q-45, Q-10, Q-93):**
+**Decided 2026-12-01 (Q-45, Q-10, Q-93):**
 
-10. **Acts II–VI monsters in the simulation (Q-45, values *proposed*).** The drafted Act II–VI roster (`bestiary.md`) is in the simulation with its abilities and AI. The new abilities are Poisoned and Weakened on hit, shooters that reach either row, medics and stun immunity. Two other changes landed in the same runs:
+10. **Acts II–VI monsters in the simulation (Q-45, approved 2026-12-01).** The drafted Act II–VI roster (`bestiary.md`) is in the simulation with its abilities and AI. The new abilities are Poisoned and Weakened on hit, shooters that reach either row, medics and stun immunity. Two other changes landed in the same runs:
     - boss floors are now 18 fights plus the boss, in about an hour (Q-10);
     - Ki strikes count as melee (Q-93).
 
@@ -523,7 +523,7 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
     - **Playtime:** the campaign takes 30.7 h (careful) to 31.6 h (careless). Boss floors take 64–70 minutes (Q-10).
     - **Bosses:** finding 6.
 
-    **Off target:**
+    **Off target, accepted by the project lead (2026-12-01):**
     - floor 10's typical boss rate (28–31%, target 40–60%);
     - careless play on the floor 30 boss (16–21%). It saves its ultimates for bosses and never drinks mana potions, so it reaches the last boss fully stocked;
     - careful falls of 6–7% on floors 22, 24, 26 and 29–30.
@@ -538,7 +538,7 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 
 The statuses modelled are stun, curse, damage over time and Wounded, plus, from the Act I monsters, Bleeding, Poisoned, Slowed, Shielded (Curl Up), Reflecting and Knocked Back. Also:
 - Party level is set to the floor number.
-- Each monster is a random type of its tier from its floor's act (`data/monsters.json`), with its abilities and AI: Act I approved, Acts II–VI *proposed* (Q-45). Shooters reach either row, medics heal the most-hurt ally below 70% HP (`MEDIC_HEAL_BELOW`), and Poisoned and Weakened come from monster hits.
+- Each monster is a random type of its tier from its floor's act (`data/monsters.json`), with its abilities and AI: approved for all six acts (Q-45). Shooters reach either row, medics heal the most-hurt ally below 70% HP (`MEDIC_HEAL_BELOW`), and Poisoned and Weakened come from monster hits.
 - Generic monsters and Act I brutes attack from front, side or rear in the assumed 70/20/10 mix. Guards come from the front. Hunters come from the front, a side or the rear 60/30/10. Ambushers make their first attack from a side (60%) or the rear (40%), then come round to the front (`AMBUSHER_THEN_FRONT`). Swarms spread over the open sides, and a pouncer lands on a side (`SIM_AI_DIRECTIONS`). Hunters go for the weakest member they can reach a quarter of the time (`HUNTER_FOCUS_CHANCE`), anyone otherwise.
 - A monster's Bleeding stack takes 5% of its raw hit every 0.5 s (`MONSTER_BLEED_TICK_SHARE`). A knocked-back party hits a wall half the time (`KNOCKBACK_WALL_CHANCE`). Statuses end with the fight.
 - Ki attacks count as melee (Q-93, decided 2026-12-01): Hard Shell cuts them and Reflecting can turn them back, the whole strike including its burst. Eye of the Storm still counts as a spell.
@@ -552,5 +552,5 @@ The statuses modelled are stun, curse, damage over time and Wounded, plus, from 
 **Still open:** these numbers depend on systems not designed yet.
 - Crafting (Q-44). It's meant to cover the 5% food gap.
 - Shrine revive cost: decided as 20% of the floor's earnable gold, meaning all the gold found there plus the sale value of all its loot (Q-19). It needs a gold budget and item sale prices per floor, which aren't modelled yet, so a revive costs a flat 20 gold until then.
-- Monster abilities, AI and loot (Q-45). Floor bosses have the abilities in §3 (Q-88). The Act I monsters' abilities and AI are simulated (finding 9, Q-92), and so are the proposed Acts II–VI ones (finding 10). Not simulated: Grappled, walking speed, minibosses, encounter rules (caged monsters, passive giants), loot and crafting (Q-44).
+- Monster abilities, AI and loot (Q-45). Floor bosses have the abilities in §3 (Q-88). The Act I monsters' abilities and AI are simulated (finding 9, Q-92), and so are the Acts II–VI ones (finding 10). Not simulated: Grappled, walking speed, minibosses, encounter rules (caged monsters, passive giants), loot and crafting (Q-44).
 - Ammunition and revive scrolls (Q-47, Q-71). The simulated party has no ranged users, so ammunition doesn't affect it yet.

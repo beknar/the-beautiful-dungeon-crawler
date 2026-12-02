@@ -50,9 +50,11 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | **Beta** | Content complete, balanced |
 | **Release** | PC, Web, Android |
 
-**Next decisions** (see `requirements.md` §5):
-- **Q-44:** review the drafted crafting design (GDD §11.9, `data/recipes.json`): safe-room crafting, no durability, cooking covers the 5% food gap.
-- **Q-45:** review the drafted Act II–VI monsters (abilities, AI and loot in `bestiary.md`, already in the balance simulation and tuned). Off target: floor 10's typical boss rate and careless play on the floor 30 boss.
+**Next decisions** (see `requirements.md` §5; none blocks a milestone):
+- **Q-33, Q-56:** asset licensing and conversion of the Fab packs, needed before any monster model comes into Godot.
+- **Q-18:** the quests beyond the floor-1 slice.
+- **Q-14, Q-50:** armor balance, spelling and drop floors.
+- **Q-20:** the hub and the ending after the escape.
 
 ## Getting started
 

@@ -1,5 +1,5 @@
 {
-  "_about": "Crafting recipes (Q-44, GDD §11.9, CRF-01..06). Drafted 2026-12-01 from claude-ue5's crafting; every value is proposed. 'group' sets who can craft it (crafters); 'learned' recipes come from Recipe items found in chests from Act II on; 'act' is the first act the recipe can be made in (when its essence can drop). Inputs are material ids from 'materials'; 'food' means any found food (GDD §11.6). A crafted potion is one tier below the best tier the party has found so far (CRF-04). Each craft takes craft_s seconds of game time at a safe room.",
+  "_about": "Crafting recipes (Q-44, GDD §11.9, CRF-01..06). Drafted 2026-12-01 from claude-ue5's crafting; approved 2026-12-01. 'group' sets who can craft it (crafters); 'learned' recipes come from Recipe items found in chests from Act II on; 'act' is the first act the recipe can be made in (when its essence can drop). Inputs are material ids from 'materials'; 'food' means any found food (GDD §11.6). A crafted potion is one tier below the best tier the party has found so far (CRF-04). Each craft takes craft_s seconds of game time at a safe room.",
   "craft_s": 30,
   "groups": {
     "alchemy": ["Doctor", "Occultist"],

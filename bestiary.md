@@ -4,7 +4,7 @@ Monster roster for **The Beautiful Dungeon Crawler**. See [`game-design-doc.md`]
 
 | | |
 |---|---|
-| Status | Draft 1: the roster. Base stats per tier are in `balance.md` §3. **Act I abilities, AI and loot are approved** ([below](#act-i-abilities-ai-and-loot-q-45), 2026-11-30). **Acts II–VI are drafted** (2026-12-01, *proposed*, [below](#acts-iivi-abilities-ai-and-loot-q-45)) and in the balance simulation (Q-45) |
+| Status | Draft 1: the roster. Base stats per tier are in `balance.md` §3. **Act I abilities, AI and loot are approved** ([below](#act-i-abilities-ai-and-loot-q-45), 2026-11-30). **Acts II–VI abilities, AI and loot are approved** (2026-12-01, [below](#acts-iivi-abilities-ai-and-loot-q-45)) and in the balance simulation (Q-45) |
 | Source | [beknar/claude-ue5](https://github.com/beknar/claude-ue5): `docs/monsters.md` (107 creatures ranked by looks) and `docs/humanoid_enemies.md` (140 humanoid enemies). Those pages have a picture of every model |
 | Asset location | `I:\game assets\3d epicgames media packs\VaultCache\FabLibrary` (Fab library cache, in Unreal format). The *Creatures Insects Pack* and *Humanoids Monsters Pack* exist only in Unity format |
 
@@ -250,7 +250,7 @@ The careful party's Doctor also heals between fights, and floor 4–5 monster da
 
 ## Acts II–VI: abilities, AI and loot (Q-45)
 
-Drafted 2026-12-01 from the ideas in [beknar/claude-ue5](https://github.com/beknar/claude-ue5) (`docs/game-guide.md`, `monster_tiers.json`, the regional rosters). **Every value is *proposed***, pending the project lead's review. The types and abilities are in `data/monsters.json` and in the balance simulation, which was retuned for them (`balance.md`, finding 10).
+Drafted 2026-12-01 from the ideas in [beknar/claude-ue5](https://github.com/beknar/claude-ue5) (`docs/game-guide.md`, `monster_tiers.json`, the regional rosters). **Approved by the project lead 2026-12-01.** The types and abilities are in `data/monsters.json` and in the balance simulation, which was retuned for them (`balance.md`, finding 10).
 
 **Where the ideas come from.**
 - **Afflictions by family** (claude-ue5's Poison, Weaken and Slow):
@@ -400,7 +400,7 @@ The family parts are **Ichor** (zombies and mutants), **Venom Sac** (parasites a
 | 85 | Horned | 4 | **Pounce:** 25% chance on hit of Bleeding (1 stack, 4 s). Starts a fight by leaping onto a side tile | hunter | 50%: equipment. 50%: Horn. 15%: tier essence. Medium gold |
 | 94 | Fantasy Animal (raptor) | 4 | **Pounce:** starts a fight by leaping onto a side tile. Fast | hunter | 50%: equipment. 50%: Fang. 15%: tier essence. Medium gold |
 
-### Minibosses and floor bosses *(proposed)*
+### Minibosses and floor bosses
 
 Floor bosses keep the floor-boss kit (GDD §8.2a, Q-88), with their own HP and damage tuning (`balance.md` §3). The minibosses aren't in the simulation yet, like The Commander.
 
@@ -432,5 +432,5 @@ Floor bosses keep the floor-boss kit (GDD §8.2a, Q-88), with their own HP and d
 - **No mimic model.** *The Mimic Hunt* needs a chest that moves and attacks (Q-52).
 - **Nothing digital for cyberspace.** No model looks like a program or ICE. Cyberspace relies on demons and futuristic soldiers, plus a new glitch variant (Q-51).
 - **Missing animations.** The fish-men (Monsters Underwater) and many UE4-mannequin models have no fighting clips of their own. claude-ue5 borrows the Fantasy Pack's clips, so Godot needs retargeting (Q-53).
-- **Abilities, AI and loot:** Act I is approved; Acts II–VI are drafted and *proposed* (above, Q-45).
+- **Abilities, AI and loot:** approved for all six acts (above, Q-45, resolved 2026-12-01).
 - **No drone models.** claude-ue5 has hovering Sentry, Grenadier and Bomber Drones that would suit the datacenter and cyberspace, but no drone is in the Fab library list here. The cyberspace shooters are Dystopian Troopers for now.
