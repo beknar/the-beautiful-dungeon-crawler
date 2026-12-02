@@ -36,9 +36,12 @@ MELEE = [  # (die, first floor, cooldown points)  GDD 11.2
     (22, 16, 3),
     (23, 21, 3),   # Dark Knight's Sword: cooldown +4 -> +3 (2026-11-29, Q-76)
     (24, 26, 3)]   # Ursag's Horn Blade: cooldown +5 -> +3 (2026-11-29, Q-76)
-LIGHT = [(10, 1), (13, 3), (16, 4), (19, 6), (22, 11), (24, 16), (27, 21), (30, 26), (33, 4), (36, 6), (39, 8)]
-MEDIUM = [(42, 1), (45, 4), (48, 6), (51, 11), (54, 16), (57, 21), (60, 26)]
-HEAVY = [(63, 16), (66, 18), (69, 21), (72, 23), (75, 26), (78, 27), (81, 28)]
+# Armor: (damage taken cut %, first floor, cooldown points)  GDD 11.3. The cooldown points add to the
+# weapon's in every action's cooldown (balance.md §1; in the simulation since Q-94, 2026-12-02).
+LIGHT = [(10, 1, -11), (13, 3, -10), (16, 4, -9), (19, 6, -8), (22, 11, -7), (24, 16, -6), (27, 21, -5),
+         (30, 26, -4), (33, 4, -11), (36, 6, -10), (39, 8, -9)]
+MEDIUM = [(42, 1, -3), (45, 4, -2), (48, 6, -1), (51, 11, 0), (54, 16, 0), (57, 21, 0), (60, 26, 0)]
+HEAVY = [(63, 16, 1), (66, 18, 2), (69, 21, 3), (72, 23, 4), (75, 26, 5), (78, 27, 6), (81, 28, 7)]
 
 def rarity_bonus(f):         # expected rarity bonus added to each weapon hit
     return 0 if f <= 5 else 1 if f <= 12 else 2 if f <= 20 else 3 if f <= 27 else 4
@@ -103,16 +106,21 @@ UNARMED_GEAR = [  # (name, first floor, cooldown points, flat bonus per hit); Ma
     ("Brass Knuckles", 1, 1, 1), ("Iron Knuckles", 6, 1, 2), ("Spiked Knuckles", 11, 1, 2),
     ("Steel Cestus", 16, 2, 3), ("Titanium Knuckles", 21, 2, 3), ("Shock Knuckles", 26, 2, 4)]
 # Starting gear ("basic gear", decided 2026-12-02; data/party.json holds the items). Gear is assumed
-# found LAG_FLOORS after it starts dropping, so on floors 1-2 the simulation's heroes still carry this,
-# and floor_row sizes those floors' monster HP and damage for it (2026-12-02). Per class: weapon die,
-# weapon cooldown points, armor share, twin (two weapons), flat bonus per hit (unarmed gear).
+# found LAG_FLOORS after it starts dropping. The party carries this on the first STARTING_GEAR_FLOORS
+# floors, and floor_row sizes those floors' monsters for it. From floor 2 the party is assumed to have
+# found floor 1's gear (Q-95, decided 2026-12-02: floor 1's finds are a felt power jump, and floor 2 is
+# tuned for a party that picked them up). Per class: weapon die, weapon cooldown points, armor share,
+# armor cooldown points, twin (two weapons), flat bonus per hit (unarmed gear).
+STARTING_GEAR_FLOORS = 1
 STARTING_GEAR = {
-    "Soldier":        {"die": 1, "cd_pts": -8, "armor": 0.10, "twin": False, "flat": 0},   # Dagger, Orc Warrior's Armor, Viking Round Shield
-    "Assassin":       {"die": 1, "cd_pts": -8, "armor": 0.10, "twin": True,  "flat": 0},   # two Daggers, Orc Warrior's Armor
-    "Martial Artist": {"die": 0, "cd_pts": -1, "armor": 0.10, "twin": False, "flat": 0},   # Cotton Wraps (die 0: her unarmed die), Orc Warrior's Armor
-    "Doctor":         {"die": 1, "cd_pts": -8, "armor": 0.10, "twin": False, "flat": 0},   # Dagger, Orc Warrior's Armor, Viking Round Shield
-    "Occultist":      {"die": 1, "cd_pts": 0,  "armor": 0.0,  "twin": False, "flat": 0},   # Dagger (the simulation has never given her its speed, Q-94)
+    "Soldier":        {"die": 1, "cd_pts": -8, "armor": 0.10, "armor_pts": -11, "twin": False, "flat": 0},   # Dagger, Orc Warrior's Armor, Viking Round Shield
+    "Assassin":       {"die": 1, "cd_pts": -8, "armor": 0.10, "armor_pts": -11, "twin": True,  "flat": 0},   # two Daggers, Orc Warrior's Armor
+    "Martial Artist": {"die": 0, "cd_pts": -1, "armor": 0.10, "armor_pts": -11, "twin": False, "flat": 0},   # Cotton Wraps (die 0: her unarmed die), Orc Warrior's Armor
+    "Doctor":         {"die": 1, "cd_pts": -8, "armor": 0.10, "armor_pts": -11, "twin": False, "flat": 0},   # Dagger, Orc Warrior's Armor, Viking Round Shield
+    "Occultist":      {"die": 1, "cd_pts": -8, "armor": 0.0,  "armor_pts": 0,   "twin": False, "flat": 0},   # Dagger
 }
+# The Occultist casts, so she holds the fastest Short Blade she may use (INV-08): the Dagger, on every floor (Q-94).
+OCCULTIST_WEAPON_CD_PTS = -8
 
 RECRUIT_FLOORS = [1, 2, 3, 4]  # one recruit found on each of floors 1-4 (decided 2026-11-29, Q-27)
 # The player picks each recruit's class. The simulation assumes one of each, starting with the Soldier.
@@ -288,13 +296,24 @@ TIERS = {  # hp, damage, attack bonus, AC adjustments by tier (bestiary.md)
 def mod(score): return (score - 10) // 2
 def prof(level): return 2 + (level - 1) // 3
 def key_stat(level): return min(30, KEY_START + (level - 1) // 2)
-def best(items, f):
-    cutoff = max(1, f - LAG_FLOORS)
-    vals = [v for v, start in items if start <= cutoff]
-    return max(vals) if vals else 0
+def action_cd(points):
+    """An action's cooldown from the summed weapon + armor cooldown points (Rules.gear_cooldown)."""
+    return BASE_ACTION_CD_S * (1 + max(CD_SUM_CLAMP[0], min(CD_SUM_CLAMP[1], CD_POINT * points)))
 
-def best_weapon(f, km):
-    """The found melee weapon with the best damage per second (die, rarity, level bonus, cooldown)."""
+def best_armor(c, f):
+    """(cut, cooldown points) of the found armor with the most protection the class can wear."""
+    cutoff = max(1, f - LAG_FLOORS)
+    pick = (0, 0)
+    for kind, table in (("light", LIGHT), ("medium", MEDIUM), ("heavy", HEAVY)):
+        if kind in c["armor"]:
+            for pct, start, pts in table:
+                if start <= cutoff and pct > pick[0]:
+                    pick = (pct, pts)
+    return pick[0] / 100, pick[1]
+
+def best_weapon(f, km, armor_pts):
+    """The found melee weapon with the best damage per second (die, rarity, level bonus, and the action
+    cooldown from its points plus the wearer's armor points). Returns (die, hit, cooldown points)."""
     cutoff = max(1, f - LAG_FLOORS)
     level_mult = 1 + DAMAGE_PER_LEVEL * (f - 1)
     pick = None
@@ -302,13 +321,12 @@ def best_weapon(f, km):
         if start > cutoff:
             continue
         hit = ((die + 1) / 2 + km + rarity_bonus(f)) * level_mult
-        cd = BASE_ACTION_CD_S * (1 + max(CD_SUM_CLAMP[0], min(CD_SUM_CLAMP[1], CD_POINT * cd_pts)))
-        if pick is None or hit / cd > pick[1] / pick[2]:
-            pick = (die, hit, cd)
+        if pick is None or hit / action_cd(cd_pts + armor_pts) > pick[1] / action_cd(pick[2] + armor_pts):
+            pick = (die, hit, cd_pts)
     return pick
 
 def on_starting_gear(f):     # nothing found yet: the party still carries its starting gear
-    return f - LAG_FLOORS < 1
+    return f <= STARTING_GEAR_FLOORS
 
 def sim_party(f):            # the classes in the simulation's party on floor f (SIM_CLASS_ORDER)
     return SIM_CLASS_ORDER[:party_size(f)]
@@ -322,23 +340,29 @@ def starting_gear_dps(f, km):
         hit = (die + 1) / 2 + km + g["flat"]
         if g["twin"]:
             hit += (die + 1) / 2 + (km if OFFHAND_ADDS_STAT_MOD else 0)
-        cd = BASE_ACTION_CD_S * (1 + max(CD_SUM_CLAMP[0], min(CD_SUM_CLAMP[1], CD_POINT * g["cd_pts"])))
-        rates.append(hit * level_mult / cd)
+        rates.append(hit * level_mult / action_cd(g["cd_pts"] + g["armor_pts"]))
     return sum(rates) / len(rates)
 
 def floor_row(f):
     L = f
     km = mod(key_stat(L))
-    die, avg_hit, weapon_cd = best_weapon(f, km)
+    found_armor = {name: best_armor(c, f) for name, c in CLASSES.items()}
+    # The expected weapon is the Soldier's pick (the simulation's Soldier holds it).
+    die, avg_hit, weapon_pts = best_weapon(f, km, found_armor["Soldier"][1])
+    weapon_cd = action_cd(weapon_pts)   # the weapon alone, for the table
     bonus = prof(L) + km
     t3_ac = round(bonus + 20 * (1 - HIT_TARGET))           # gives HIT_TARGET by construction
     per_action = (HIT_TARGET + CRIT_CHANCE * (CRIT_MULT - 1)) * avg_hit
     class_factor = (4 + DOCTOR_DAMAGE_SHARE) / 5
-    member_dps = per_action * ABILITY_UPLIFT * class_factor / weapon_cd
+    # Each member acts at the cooldown of the expected weapon plus their own armor's points (the Occultist
+    # with her Dagger), averaged over the classes (Q-94).
+    member_cd = sum(action_cd((OCCULTIST_WEAPON_CD_PTS if n == "Occultist" else weapon_pts) + found_armor[n][1])
+                    for n in CLASSES) / len(CLASSES)
+    member_dps = per_action * ABILITY_UPLIFT * class_factor / member_cd
     # The weapon columns stay the expected found gear (spells scale with avg_hit through k_factor),
-    # but on floors 1-2 the monsters are sized for the starting gear the party actually carries.
+    # but on the starting-gear floors the monsters are sized for the gear the party actually carries.
     if on_starting_gear(f):
-        member_dps *= starting_gear_dps(f, km) / (avg_hit / weapon_cd)
+        member_dps *= starting_gear_dps(f, km) / (avg_hit / member_cd)
     t3_hp = member_dps * REGULAR_FIGHT_S * OVERKILL_EFF * MONSTER_HP_SCALE[f - 1]
 
     hp = {}
@@ -350,17 +374,13 @@ def floor_row(f):
     hero_ac = 10 + sum(dexmods) / len(dexmods) + prof(L)
     t3_atk = round(hero_ac - 20 * (1 - MONSTER_HIT_TARGET))
 
-    def armor_for(c):
-        pick = 0
-        for kind, table in (("light", LIGHT), ("medium", MEDIUM), ("heavy", HEAVY)):
-            if kind in c["armor"]:
-                pick = max(pick, best(table, f))
-        return pick / 100
     if on_starting_gear(f):   # the starting armor, averaged over the members actually in the party
         armor_by_class = {name: STARTING_GEAR[name]["armor"] for name in CLASSES}
+        armor_pts = {name: STARTING_GEAR[name]["armor_pts"] for name in CLASSES}
         members = sim_party(f)
     else:
-        armor_by_class = {name: armor_for(c) for name, c in CLASSES.items()}
+        armor_by_class = {name: found_armor[name][0] for name in CLASSES}
+        armor_pts = {name: found_armor[name][1] for name in CLASSES}
         members = list(CLASSES)
     front = [armor_by_class[n] for n in members if CLASSES[n]["row"] == "front"]
     back = [armor_by_class[n] for n in members if CLASSES[n]["row"] == "back"]
@@ -386,6 +406,7 @@ def floor_row(f):
     return {
         "floor": f, "level": L, "party": p, "prof": prof(L), "key_mod": km, "weapon_die": die,
         "rarity": rarity_bonus(f), "level_bonus": round(DAMAGE_PER_LEVEL * (L - 1), 2), "weapon_cd": round(weapon_cd, 2),
+        "weapon_cd_pts": weapon_pts, "armor_cd_pts_by_class": armor_pts,
         "avg_hit": round(avg_hit, 1), "attack_bonus": bonus,
         "pool": POOL_BASE + POOL_PER_LEVEL * (L - 1), "stamina": STAMINA_BASE + STAMINA_PER_LEVEL * (L - 1),
         "regen_in_combat": round(IN_COMBAT_REGEN_BASE + IN_COMBAT_REGEN_PER_MOD * km, 2),
