@@ -56,6 +56,7 @@ Every number here is a **starting point for the simulation**, not a final value.
 | **Hero AC** | **10 + DEX mod + proficiency**. Armor stays % damage reduction (GDD §11.3), separate from AC |
 | Monster attack bonus (tier 3) | Set so a tier-3 monster hits an average hero **60%** of the time: hero AC − 8. Tier adjustment: T1 −2, T2 −1, T4 +1, T5 +2 |
 | Expected weapon | The model picks the found melee weapon with the best **damage per second** (die, rarity, level bonus and its cooldown points together), assuming it was found 2 floors after it starts dropping |
+| Expected armor and action cooldown | Each class wears the found armor with the most protection it may use, found 2 floors after it starts dropping. Every hero's action cooldown comes from the weapon's plus the armor's cooldown points (Q-94): the weapon pick counts the armor's points, because the ±50% clamp applies to the sum. The Occultist holds the Dagger (−8), the fastest Short Blade, on every floor. Floor 1 uses the starting gear (§3); from floor 2 the party has floor 1's gear (Q-95) |
 
 ### Converting claude-ue5 abilities (Q-60)
 
@@ -85,7 +86,7 @@ Every number here is a **starting point for the simulation**, not a final value.
 | Stamina pool | **100 + 2 per level after the first** (100 → 158). Costs are fixed, so more Stamina means more uses |
 | Regeneration (Q-77, Q-82) | **In combat:** a flat **2 + 0.2 × key-stat mod per second** for Mana, Faith and Ki alike (2.6/s at level 1, 3.4/s at 20, 4.0/s at 30). **Out of combat:** Mana, Faith and Ki trickle back at **0.2% of the pool per second** (about 8 minutes from empty). **Resting** in a safe room refills them fully. HP never regenerates on its own: only resting, food, potions and healing restore it. Stamina regenerates 1.5/s + 0.1/s per CON mod point at all times. "In combat" lasts from the trigger until no hostile monster has been engaged or aware of the party for 5 s |
 | XP | **To go from level L to L+1: 100 × L²** (Q-31). Pacing: about 18 fights per floor give 80% of a level, quests give the other 20%, so party level ≈ floor |
-| Starting gear | **Basic gear** (decided 2026-12-02, GDD §11.1): Dagger and Orc Warrior's Armor; Cotton Wraps for the Martial Artist; a Viking Round Shield for the Soldier and the Doctor; the Occultist a Dagger only. The simulation's heroes carry it on floors 1–2 (`STARTING_GEAR`), before any found gear is expected (`LAG_FLOORS`), and those floors' monsters are sized for it (finding 11) |
+| Starting gear | **Basic gear** (decided 2026-12-02, GDD §11.1): Dagger and Orc Warrior's Armor; Cotton Wraps for the Martial Artist; a Viking Round Shield for the Soldier and the Doctor; the Occultist a Dagger only. The simulation's heroes carry it on floor 1 (`STARTING_GEAR`, `STARTING_GEAR_FLOORS`), and floor 1's monsters are sized for it. From floor 2 they wear floor 1's found gear (Q-95, findings 11 and 12) |
 | Recruits | **One recruit on each of floors 1–4** (Q-27), joining at the party's level, so the party is full from floor 4. The "Party" column is the size after that floor's recruit. The simulation recruits one of each class in the order Soldier (start), Doctor, Assassin, Occultist, Martial Artist |
 
 ### Monsters
@@ -101,10 +102,10 @@ Monster stats are set per **floor** for a tier-3 monster and scaled by tier. A m
 | 5 (miniboss) | ×6.0 | ×2.0 | +2 / +2 | Quest and act minibosses |
 | **Floor boss** | Its own formula (below) | Its own formula | +2 / +2 | Floors 5, 10, 15, 20, 25, 30 |
 
-- **Tier-3 HP** = one party member's expected damage per second × 30 s × 0.9 × the floor's **HP multiplier**, so one member takes about 30 s to kill one tier-3. On floors 1–2, before any found gear is expected, the expected damage per second and the armor cut come from the starting gear (`STARTING_GEAR`) of the members in the simulation's party (finding 11). Member damage assumes about 50% extra from abilities on top of basic attacks, and counts the Doctor at 40%. The model's ability uplift is too high early and too low late, so the **HP multiplier** (`MONSTER_HP_SCALE`, Q-83, Q-85) is calibrated by the simulation until careful regular fights take about 30 s on every floor: ×0.41–0.69 on floors 1–5 (recalibrated with the Act I monster abilities on, Q-92; floor 1 0.47 → 0.52 for the starting gear, finding 11), ×0.84–1.07 on floors 6–10, rising to ×1.62 on floor 30 (floors 6–30 recalibrated with the Act II–VI abilities on, Q-45). It applies to every monster, bosses included.
-- **Tier-3 damage per hit** = **45%** of an average member's HP ÷ 4.5 hits × the floor's **damage multiplier** (`MONSTER_DMG_SCALE`: ×0.9 on floor 1 for the starting gear, finding 11; ×0.9 on floors 4–5, Q-92; from floor 6, ×0.9–1.15 per floor so careful regular fights deal about 40–45% of party HP with the Act II–VI abilities on, Q-91, Q-45; ×1 elsewhere). The "raw" column below is before the party's armor, which is what monster data stores.
-- **Elite fights:** every monster in an elite fight gets the floor's **elite HP multiplier** on top (`ELITE_HP_SCALE`: ×1.25–1.45 on floors 9–30, ×1 elsewhere, Q-91, recalibrated for Q-45), so careful elite fights last about 50–60 s.
-- **Floor boss HP** = tier-3 HP × party size × 6 × 1.25 × the boss's **HP tuning** (`BOSS_HP_MULT`: ×0.32–0.59; retuned with `tools/boss_grid.gd` after the back-row flank cut, Q-92, and for the Act II–VI monsters, Q-45). The base is a 3-minute fight against the whole party, with room for ultimates. The tuning brings a careful party's fight to about 3 minutes.
+- **Tier-3 HP** = one party member's expected damage per second × 30 s × 0.9 × the floor's **HP multiplier**, so one member takes about 30 s to kill one tier-3. Each member's damage per second uses their action cooldown from weapon plus armor points (Q-94). On floor 1 the expected damage per second and the armor cut come from the starting gear (`STARTING_GEAR`) of the members in the simulation's party (findings 11 and 12). Member damage assumes about 50% extra from abilities on top of basic attacks, and counts the Doctor at 40%. The model's ability uplift is too high early and too low late, so the **HP multiplier** (`MONSTER_HP_SCALE`, Q-83, Q-85) is calibrated by the simulation until careful regular fights take about 30 s on every floor: ×0.38–0.69 on floors 1–5, ×0.79–0.96 on floors 6–10, rising to ×1.52 on floor 30 (all floors recalibrated once the simulation counted armor in the action cooldown, Q-94, finding 12). It applies to every monster, bosses included.
+- **Tier-3 damage per hit** = **45%** of an average member's HP ÷ 4.5 hits × the floor's **damage multiplier** (`MONSTER_DMG_SCALE`: ×0.9 on floor 1 for the starting gear, finding 11; ×0.9–0.95 on floors 4–5, Q-92; from floor 6, ×0.9–1.15 per floor so careful regular fights deal about 40–45% of party HP, Q-91, Q-45; ×0.95 on floors 26–30, where more damage raised careful falls well over 5%, finding 12; ×1 elsewhere). The "raw" column below is before the party's armor, which is what monster data stores.
+- **Elite fights:** every monster in an elite fight gets the floor's **elite HP multiplier** on top (`ELITE_HP_SCALE`: ×1.25–1.5 on floors 9–30, ×1 elsewhere, Q-91, recalibrated for Q-45 and Q-94), so careful elite fights last about 50–60 s.
+- **Floor boss HP** = tier-3 HP × party size × 6 × 1.25 × the boss's **HP tuning** (`BOSS_HP_MULT`: ×0.34–0.56; retuned with `tools/boss_grid.gd` after the back-row flank cut, Q-92, for the Act II–VI monsters, Q-45, and for armor in the action cooldown, Q-94). The base is a 3-minute fight against the whole party, with room for ultimates. The tuning brings a careful party's fight to about 3 minutes.
 - **Floor boss damage** = 2 × the party's total HP over 3 minutes × the boss's **damage tuning** (`BOSS_DMG_MULT`: ×1.13 on floor 5 rising to ×4.91 on floor 30; floors 10–30 retuned for Q-91 and Q-45). The tuning sets a careful party's first-attempt win rate to 75–80% (`tools/boss_grid.gd`). It rises steeply because late healing (Mass Cure, Sanctuary, Purifying Light, Miracle, potions) outgrows the base formula, even with Cure and Triage capped (`HEAL_CAPS`, Q-90). **Boss attacks apply Wounded** (healing received −50%, GDD §8.4) (Q-81). The budget is split (Q-88):
   - **30% basic hits** on whoever the boss faces.
   - **10% area attack** on the whole party every 6 s.
@@ -227,7 +228,7 @@ The tables assume an on-level party on each floor (level = floor), with gear fou
 | 19 | 19 | 5 | +8 | +7 | d22 (2.15 s) | +2 | +36% | 27.9 | +15 | 370 | 136 | 20.2 | 1.115 |
 | 20 | 20 | 5 | +8 | +7 | d22 (2.15 s) | +2 | +38% | 28.3 | +15 | 385 | 138 | 20.2 | 1.132 |
 | 21 | 21 | 5 | +8 | +8 | d21 (2.1 s) | +3 | +40% | 30.8 | +16 | 400 | 140 | 20.4 | 1.232 |
-| 22 | 22 | 5 | +9 | +8 | d21 (2.1 s) | +3 | +42% | 31.2 | +17 | 415 | 142 | 21.4 | 1.25 |
+| 22 | 22 | 5 | +9 | +8 | d22 (2.15 s) | +3 | +42% | 31.9 | +17 | 415 | 142 | 21.4 | 1.278 |
 | 23 | 23 | 5 | +9 | +8 | d23 (2.15 s) | +3 | +44% | 33.1 | +17 | 430 | 144 | 21.4 | 1.325 |
 | 24 | 24 | 5 | +9 | +8 | d23 (2.15 s) | +3 | +46% | 33.6 | +17 | 445 | 146 | 21.4 | 1.343 |
 | 25 | 25 | 5 | +10 | +9 | d23 (2.15 s) | +3 | +48% | 35.5 | +19 | 460 | 148 | 22.6 | 1.421 |
@@ -278,36 +279,36 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 
 | Floor | T3 AC | T3 atk | T3 HP | Armor cut | T3 dmg (net) | T3 dmg (raw) | T3 XP (split) | Doctor covers |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 12 | +5 | 32 | 10% | 1.7 | 1.9 | 4 | 100% |
-| 2 | 12 | +5 | 28 | 10% | 2.9 | 3.2 | 18 | 100% |
-| 3 | 12 | +5 | 61 | 28% | 3.8 | 5.4 | 40 | 72% |
-| 4 | 13 | +6 | 73 | 28% | 4.3 | 6.1 | 71 | 56% |
-| 5 | 14 | +7 | 84 | 30% | 5.2 | 7.4 | 111 | 60% |
-| 6 | 14 | +7 | 115 | 38% | 7.1 | 11.3 | 160 | 60% |
-| 7 | 15 | +8 | 134 | 38% | 7.7 | 12.3 | 218 | 60% |
-| 8 | 15 | +8 | 164 | 40% | 8.6 | 14.5 | 284 | 61% |
-| 9 | 16 | +8 | 196 | 40% | 9.6 | 16.1 | 360 | 65% |
-| 10 | 17 | +9 | 205 | 41% | 10.6 | 18.0 | 444 | 66% |
-| 11 | 17 | +9 | 216 | 41% | 10.4 | 17.6 | 538 | 67% |
-| 12 | 17 | +9 | 220 | 41% | 11.2 | 19.1 | 640 | 69% |
-| 13 | 19 | +10 | 266 | 43% | 12.8 | 22.5 | 751 | 72% |
-| 14 | 19 | +10 | 270 | 43% | 13.7 | 24.1 | 871 | 74% |
-| 15 | 19 | +10 | 275 | 43% | 15.4 | 27.0 | 1000 | 75% |
-| 16 | 20 | +11 | 337 | 43% | 18.0 | 31.6 | 1138 | 75% |
-| 17 | 21 | +11 | 367 | 43% | 18.1 | 31.9 | 1284 | 76% |
-| 18 | 21 | +11 | 386 | 48% | 21.0 | 40.6 | 1440 | 75% |
-| 19 | 22 | +12 | 411 | 48% | 21.1 | 40.9 | 1604 | 75% |
-| 20 | 22 | +12 | 423 | 49% | 22.2 | 43.8 | 1778 | 74% |
-| 21 | 23 | +12 | 461 | 49% | 22.2 | 43.8 | 1960 | 75% |
-| 22 | 24 | +13 | 456 | 49% | 24.3 | 48.0 | 2151 | 75% |
-| 23 | 24 | +13 | 480 | 51% | 24.2 | 49.7 | 2351 | 74% |
-| 24 | 24 | +13 | 514 | 51% | 26.4 | 54.2 | 2560 | 74% |
-| 25 | 26 | +15 | 523 | 52% | 23.7 | 49.8 | 2778 | 75% |
-| 26 | 26 | +15 | 602 | 52% | 24.6 | 51.7 | 3004 | 74% |
-| 27 | 26 | +15 | 622 | 52% | 24.2 | 50.8 | 3240 | 74% |
-| 28 | 27 | +16 | 702 | 54% | 25.1 | 54.8 | 3484 | 74% |
-| 29 | 28 | +16 | 739 | 55% | 25.9 | 58.1 | 3738 | 74% |
-| 30 | 28 | +16 | 787 | 56% | 26.8 | 61.6 | 4000 | 74% |
+| 1 | 12 | +5 | 49 | 10% | 1.7 | 1.9 | 4 | 100% |
+| 2 | 12 | +5 | 45 | 28% | 2.9 | 4.1 | 18 | 100% |
+| 3 | 12 | +5 | 66 | 28% | 3.8 | 5.4 | 40 | 72% |
+| 4 | 13 | +6 | 80 | 28% | 4.6 | 6.5 | 71 | 56% |
+| 5 | 14 | +7 | 97 | 30% | 5.2 | 7.4 | 111 | 60% |
+| 6 | 14 | +7 | 124 | 38% | 7.1 | 11.3 | 160 | 60% |
+| 7 | 15 | +8 | 141 | 38% | 7.7 | 12.3 | 218 | 60% |
+| 8 | 15 | +8 | 170 | 40% | 8.6 | 14.5 | 284 | 61% |
+| 9 | 16 | +8 | 200 | 40% | 9.6 | 16.1 | 360 | 65% |
+| 10 | 17 | +9 | 204 | 41% | 10.6 | 18.0 | 444 | 66% |
+| 11 | 17 | +9 | 210 | 41% | 10.4 | 17.6 | 538 | 67% |
+| 12 | 17 | +9 | 218 | 41% | 11.2 | 19.1 | 640 | 69% |
+| 13 | 19 | +10 | 262 | 43% | 12.8 | 22.5 | 751 | 72% |
+| 14 | 19 | +10 | 269 | 43% | 13.7 | 24.1 | 871 | 74% |
+| 15 | 19 | +10 | 273 | 43% | 15.4 | 27.0 | 1000 | 75% |
+| 16 | 20 | +11 | 336 | 43% | 18.0 | 31.6 | 1138 | 75% |
+| 17 | 21 | +11 | 362 | 43% | 18.1 | 31.9 | 1284 | 76% |
+| 18 | 21 | +11 | 383 | 48% | 21.0 | 40.6 | 1440 | 75% |
+| 19 | 22 | +12 | 395 | 48% | 21.1 | 40.9 | 1604 | 75% |
+| 20 | 22 | +12 | 401 | 49% | 22.2 | 43.8 | 1778 | 74% |
+| 21 | 23 | +12 | 449 | 49% | 22.2 | 43.8 | 1960 | 75% |
+| 22 | 24 | +13 | 465 | 49% | 24.3 | 48.0 | 2151 | 75% |
+| 23 | 24 | +13 | 485 | 51% | 24.2 | 49.7 | 2351 | 74% |
+| 24 | 24 | +13 | 504 | 51% | 26.4 | 54.2 | 2560 | 74% |
+| 25 | 26 | +15 | 519 | 52% | 25.5 | 53.5 | 2778 | 75% |
+| 26 | 26 | +15 | 615 | 52% | 24.6 | 51.7 | 3004 | 74% |
+| 27 | 26 | +15 | 632 | 52% | 25.5 | 53.6 | 3240 | 74% |
+| 28 | 27 | +16 | 688 | 54% | 26.4 | 57.9 | 3484 | 74% |
+| 29 | 28 | +16 | 737 | 55% | 27.4 | 61.3 | 3738 | 74% |
+| 30 | 28 | +16 | 760 | 56% | 28.3 | 65.0 | 4000 | 74% |
 
 **Doctor covers** is the share of a regular fight's damage (before healing) that the Doctor can undo with **Cure alone**, limited by her Faith and Cure's 6 s cooldown. Her full kit is in finding 2 below.
 
@@ -315,19 +316,19 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 
 | Boss floor | Party | Boss HP | Boss damage per second (raw) |
 |---|---|---|---|
-| 5 | 5 | 1851 | 5.2 |
-| 10 | 5 | 3532 | 13.0 |
-| 15 | 5 | 5460 | 26.9 |
-| 20 | 5 | 7305 | 63.7 |
-| 25 | 5 | 7852 | 98.2 |
-| 30 | 5 | 9445 | 186.6 |
+| 5 | 5 | 2031 | 5.2 |
+| 10 | 5 | 3521 | 13.0 |
+| 15 | 5 | 5737 | 26.9 |
+| 20 | 5 | 7214 | 63.7 |
+| 25 | 5 | 7792 | 98.2 |
+| 30 | 5 | 9686 | 186.6 |
 
 ---
 
 ## What the numbers show
 
 **Settled by the 2026-11-29 decisions:**
-- **The damage curve grows** (Q-75). The average hit goes 8 → 41.9 (5.2×). Tier-3 HP goes 32 → 894 with the HP multiplier (Q-85, Q-92).
+- **The damage curve grows** (Q-75). The average hit goes 8 → 41.9 (5.2×). Tier-3 HP goes 49 → 760 with the HP multiplier (Q-85, Q-92, Q-94).
 - **The floor-13 jump is gone.** The biggest remaining jumps in damage per second are about +20% on floors 8, 13 and 16.
 - **The slow two-handed swords are worth using** (Q-76). With +3 cooldown, Dark Knight's Sword is the best pick from floor 23 and Ursag's Horn Blade from floor 28.
 - **The Occultist's exposure is accepted.**
@@ -524,7 +525,7 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
     - **Playtime:** the campaign takes 30.7 h (careful) to 31.6 h (careless). Boss floors take 64–70 minutes (Q-10).
     - **Bosses:** finding 6.
 
-    **Review fixes (PR #12, 2026-12-01).** An ambusher's opening hit now keeps its side or rear direction, so the back row takes 75% of it (CMB-15); before, it counted as from the front. Each burst hit of a Ki strike can now be reflected (Q-93). An 80-seed re-run moved the averages by a point or less: careful falls 3%, careless 40%, careful elite fights 50 s. Careful play's first-attempt wins on the floor 15 boss fell to 67–69% in both the grid and the campaign run, so its damage was cut slightly (`BOSS_DMG_MULT` 1.85 → 1.79). **Final (80 seeds):** first-attempt boss wins on floors 5–30 are careful 73/78/76/85/73/85% and typical 35/40/38/26/16/24%, about the run-to-run noise. In the grid at ×1, careful play wins 74–84%. (`reports/` now holds finding 11's run.)
+    **Review fixes (PR #12, 2026-12-01).** An ambusher's opening hit now keeps its side or rear direction, so the back row takes 75% of it (CMB-15); before, it counted as from the front. Each burst hit of a Ki strike can now be reflected (Q-93). An 80-seed re-run moved the averages by a point or less: careful falls 3%, careless 40%, careful elite fights 50 s. Careful play's first-attempt wins on the floor 15 boss fell to 67–69% in both the grid and the campaign run, so its damage was cut slightly (`BOSS_DMG_MULT` 1.85 → 1.79). **Final (80 seeds):** first-attempt boss wins on floors 5–30 are careful 73/78/76/85/73/85% and typical 35/40/38/26/16/24%, about the run-to-run noise. In the grid at ×1, careful play wins 74–84%. (`reports/` now holds finding 12's run.)
 
     **Off target, accepted by the project lead (2026-12-01):**
     - floor 10's typical boss rate (28–31%, target 40–60%);
@@ -545,7 +546,19 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
     | Typical, tuned | 30 / 30 | 47% / 48% | 9% / 2% | 52% / 24% | 6.2 / 0.7 |
     | Careless, tuned | 30 / 30 | 49% / 51% | 17% / 22% | 76% / 71% | 8.6 / 5.2 |
 
-    Careful play is back on target (40–50%, 30 s fights), with falls and wipes about where they were before basic gear. Wipes per campaign are careful 10.8, typical 23.3 and careless 72.3 (before basic gear: 9.7, 23.0, 69.7). Careful first-attempt boss wins are 74/75/84/75/72/75% on floors 5–30 (76% overall) and typical 46/31/48/21/23/28%. Those bosses didn't change, and the two halves of the run differ by up to 8 points on one boss (floor 30: 71% and 79%), so 80-seed boss rates move by about that much from run to run. The simulation still never finds gear on floors 1–2 (floor 1's loot comes with the next piece of work), and it leaves armor's cooldown points out of the action cooldown and never gives the Occultist her dagger's speed (Q-94).
+    Careful play is back on target (40–50%, 30 s fights), with falls and wipes about where they were before basic gear. Wipes per campaign are careful 10.8, typical 23.3 and careless 72.3 (before basic gear: 9.7, 23.0, 69.7). Careful first-attempt boss wins are 74/75/84/75/72/75% on floors 5–30 (76% overall) and typical 46/31/48/21/23/28%. Those bosses didn't change, and the two halves of the run differ by up to 8 points on one boss (floor 30: 71% and 79%), so 80-seed boss rates move by about that much from run to run. The simulation still never finds gear on floors 1–2 (floor 1's loot comes with the next piece of work), and it leaves armor's cooldown points out of the action cooldown and never gives the Occultist her dagger's speed (Q-94). Both points are settled in finding 12: Q-94 is fixed, and from floor 2 the simulation assumes floor 1's finds (Q-95).
+
+12. **Armor and the Occultist's weapon in the action cooldown (Q-94), floor-1 finds (Q-95), 2026-12-02.** The project lead accepted Q-94's proposal: every simulated hero's action cooldown now comes from the weapon's plus the armor's cooldown points, as §1 and the live game already had it, and the Occultist holds the Dagger (−8) on every floor. Armor points are mostly negative (light −11 to −4, medium −3 to 0, heavy +1 to +7), so simulated heroes got faster. Examples: the starting Soldier went from 1.6 s to 1.05 s, the Occultist from 2.0 s to 1.6 s, and a floor-20 Soldier in Elephant Warrior's Armor (+2) acts every 2.25 s. A GUT test checks that the simulation's floor-1 heroes match the live game's starting gear exactly. For Q-95 the project lead chose to split floors 1 and 2: only floor 1 uses the starting gear (`STARTING_GEAR_FLOORS` = 1), and from floor 2 the party wears floor 1's finds (the best floor-1 weapon and armor its classes can use).
+
+    **Re-tune (farm hosts only).** The model now divides each member's damage by their own cooldown, so tier-3 HP rose with the faster heroes, which overshot: the first 80-seed run had careful regular fights of 31–36 s and bosses at 41–80%. Two calibration rounds set every floor's `MONSTER_HP_SCALE` (now ×0.38 on floor 2 up to ×1.52 on floor 30), `ELITE_HP_SCALE` on floors 25 and 28, and `MONSTER_DMG_SCALE` on floors 4 and 25–30. Raising floors 26–30 to 40% damage doubled careful falls there (2–4% → 7–10%), so they stay at ×0.95: 37–39% damage with 4–5% falls. A 3 × 4 boss grid (40 seeds) and two 160-seed runs set `BOSS_HP_MULT` on floors 5, 15, 20 and 30 to 0.56, 0.56, 0.48 and 0.34 (were 0.59, 0.53, 0.46, 0.32).
+
+    **Result (160 seeds):**
+    - **Careful:** regular fights 29–31 s on every floor, dealing 41–49% of party HP on floors 1–25 and 37–39% on 26–30. Falls are 5% or less except floor 1 (8%, as before) and floors 22 and 24 (6%). Elite fights take 45–58 s.
+    - **Floors 1 / 2:** 31 / 31 s, 49% / 42% damage, falls 8% / 0%.
+    - **First-attempt boss wins** on floors 5–30: careful 79/82/81/76/80/80% (was 74/75/84/75/72/75%), typical 34/40/37/17/23/27%, careless 0/0/0/0/1/10%.
+    - **Wipes per campaign:** careful 11.2, typical 25.2, careless 75.8 (were 10.8, 23.3, 72.3).
+
+    **Off target, for the project lead:** typical play on the floor 5 boss (34%, target 40–60%) and the floor 20 boss (17%, target 20–40%); damage on floors 26–30 (37–39%, target 40–50%), kept lower for falls; careful falls on floor 1 (8%) and floors 22 and 24 (6%). `reports/` holds the final 160-seed run.
 
 **What the simulation simplifies.** Only the main abilities are modelled:
 - Soldier: Shield Bash.
