@@ -234,12 +234,15 @@ BOSS_GROSS_ATTRITION = 2.0   # boss deals 2x party HP over the fight; healing mu
 # Per-floor monster HP multiplier (Q-83, Q-85), calibrated with the simulation so a careful party's
 # regular fights take about REGULAR_FIGHT_S on every floor. Applies to all monsters and to bosses.
 # Floors 1-5 recalibrated with the Act I abilities and Q-92 options (b)-(d) on (were 0.51, 0.45, 0.64, 0.77, 0.85).
+# Floor 1 0.47 -> 0.52 once floors 1-2 were sized for the starting gear (balance.md finding 11, 2026-12-02).
 # Floors 6-30 recalibrated with the proposed Act II-VI abilities on (Q-45, 2026-12-01; floors 21-30 were
 # 1.39-1.84).
 # Monster damage tuning by floor (any floor not listed: 1.0). Floors 4-5 cut to bring careful falls
 # under 5% (Q-92, 2026-12-01). Floors 13-30 raised so careful regular fights deal about 40-45% of party
 # HP (Q-91, 2026-12-01; were 1.0, about 28-35%), then retuned from floor 6 with the Act II-VI abilities
-# on (Q-45, 2026-12-01; were x1.25-1.45 on floors 13-30). Applies to every monster on the floor, not to the boss's own damage.
+# on (Q-45, 2026-12-01; were x1.25-1.45 on floors 13-30). Floor 1 cut by 10% once its monsters were
+# sized for the starting gear (balance.md finding 11, 2026-12-02). Applies to every monster on the floor,
+# not to the boss's own damage.
 MONSTER_DMG_SCALE = {1: 0.9, 4: 0.9, 5: 0.9, 6: 1.05, 11: 0.9, 12: 0.9,
                      13: 0.95, 14: 0.95, 15: 1.0, 16: 1.1, 17: 1.05, 18: 1.15, 19: 1.1,
                      20: 1.1, 21: 1.05, 22: 1.1, 23: 1.05, 24: 1.1, 25: 0.95,
@@ -250,7 +253,7 @@ MONSTER_DMG_SCALE = {1: 0.9, 4: 0.9, 5: 0.9, 6: 1.05, 11: 0.9, 12: 0.9,
 ELITE_HP_SCALE = {9: 1.4, 10: 1.3, 11: 1.25, 12: 1.35, 13: 1.35, 14: 1.35, 15: 1.25, 16: 1.25, 17: 1.3,
                   18: 1.35, 19: 1.35, 20: 1.35, 21: 1.35, 22: 1.45, 23: 1.4, 24: 1.4, 25: 1.35,
                   26: 1.3, 27: 1.4, 28: 1.35, 29: 1.4, 30: 1.4}
-MONSTER_HP_SCALE = [0.47, 0.41, 0.59, 0.69, 0.69, 0.84, 0.96, 0.96, 1.04, 1.07, 1.11, 1.11, 1.11, 1.11, 1.11, 1.15, 1.17, 1.21, 1.27, 1.29, 1.26, 1.23, 1.25, 1.32, 1.27, 1.44, 1.47, 1.54, 1.54, 1.62]   # index 0 = floor 1
+MONSTER_HP_SCALE = [0.52, 0.41, 0.59, 0.69, 0.69, 0.84, 0.96, 0.96, 1.04, 1.07, 1.11, 1.11, 1.11, 1.11, 1.11, 1.15, 1.17, 1.21, 1.27, 1.29, 1.26, 1.23, 1.25, 1.32, 1.27, 1.44, 1.47, 1.54, 1.54, 1.62]   # index 0 = floor 1
 
 # Per-boss tuning (balance.md §4 boss targets), calibrated with tools/boss_grid.gd.
 # All six retuned with tools/boss_grid.gd after the back row started taking less from flank hits
@@ -307,11 +310,14 @@ def best_weapon(f, km):
 def on_starting_gear(f):     # nothing found yet: the party still carries its starting gear
     return f - LAG_FLOORS < 1
 
+def sim_party(f):            # the classes in the simulation's party on floor f (SIM_CLASS_ORDER)
+    return SIM_CLASS_ORDER[:party_size(f)]
+
 def starting_gear_dps(f, km):
-    """The classes' average basic-attack damage per second with their starting gear (STARTING_GEAR)."""
+    """The party's average basic-attack damage per second with its starting gear (STARTING_GEAR)."""
     level_mult = 1 + DAMAGE_PER_LEVEL * (f - 1)
     rates = []
-    for g in STARTING_GEAR.values():
+    for g in (STARTING_GEAR[name] for name in sim_party(f)):
         die = g["die"] or 6 + int(0.6 * f)   # 0: the Martial Artist's unarmed die (Rules.unarmed_die)
         hit = (die + 1) / 2 + km + g["flat"]
         if g["twin"]:
@@ -350,10 +356,14 @@ def floor_row(f):
             if kind in c["armor"]:
                 pick = max(pick, best(table, f))
         return pick / 100
-    armor_by_class = {name: armor_for(c) for name, c in CLASSES.items()}
-    worn = {name: STARTING_GEAR[name]["armor"] for name in CLASSES} if on_starting_gear(f) else armor_by_class
-    front = [worn[name] for name, c in CLASSES.items() if c["row"] == "front"]
-    back = [worn[name] for name, c in CLASSES.items() if c["row"] == "back"]
+    if on_starting_gear(f):   # the starting armor, averaged over the members actually in the party
+        armor_by_class = {name: STARTING_GEAR[name]["armor"] for name in CLASSES}
+        members = sim_party(f)
+    else:
+        armor_by_class = {name: armor_for(c) for name, c in CLASSES.items()}
+        members = list(CLASSES)
+    front = [armor_by_class[n] for n in members if CLASSES[n]["row"] == "front"]
+    back = [armor_by_class[n] for n in members if CLASSES[n]["row"] == "back"]
     reduction = FRONT_HIT_SHARE * sum(front) / len(front) + (1 - FRONT_HIT_SHARE) * sum(back) / len(back)
 
     t3_net = REGULAR_ATTRITION * avg_member_hp / HITS_PER_T3

@@ -101,7 +101,7 @@ Monster stats are set per **floor** for a tier-3 monster and scaled by tier. A m
 | 5 (miniboss) | ×6.0 | ×2.0 | +2 / +2 | Quest and act minibosses |
 | **Floor boss** | Its own formula (below) | Its own formula | +2 / +2 | Floors 5, 10, 15, 20, 25, 30 |
 
-- **Tier-3 HP** = one party member's expected damage per second × 30 s × 0.9 × the floor's **HP multiplier**, so one member takes about 30 s to kill one tier-3. On floors 1–2, before any found gear is expected, the expected damage per second and the armor cut come from the starting gear (`STARTING_GEAR`, finding 11). Member damage assumes about 50% extra from abilities on top of basic attacks, and counts the Doctor at 40%. The model's ability uplift is too high early and too low late, so the **HP multiplier** (`MONSTER_HP_SCALE`, Q-83, Q-85) is calibrated by the simulation until careful regular fights take about 30 s on every floor: ×0.41–0.69 on floors 1–5 (recalibrated with the Act I monster abilities on, Q-92), ×0.84–1.07 on floors 6–10, rising to ×1.62 on floor 30 (floors 6–30 recalibrated with the Act II–VI abilities on, Q-45). It applies to every monster, bosses included.
+- **Tier-3 HP** = one party member's expected damage per second × 30 s × 0.9 × the floor's **HP multiplier**, so one member takes about 30 s to kill one tier-3. On floors 1–2, before any found gear is expected, the expected damage per second and the armor cut come from the starting gear (`STARTING_GEAR`) of the members in the simulation's party (finding 11). Member damage assumes about 50% extra from abilities on top of basic attacks, and counts the Doctor at 40%. The model's ability uplift is too high early and too low late, so the **HP multiplier** (`MONSTER_HP_SCALE`, Q-83, Q-85) is calibrated by the simulation until careful regular fights take about 30 s on every floor: ×0.41–0.69 on floors 1–5 (recalibrated with the Act I monster abilities on, Q-92; floor 1 0.47 → 0.52 for the starting gear, finding 11), ×0.84–1.07 on floors 6–10, rising to ×1.62 on floor 30 (floors 6–30 recalibrated with the Act II–VI abilities on, Q-45). It applies to every monster, bosses included.
 - **Tier-3 damage per hit** = **45%** of an average member's HP ÷ 4.5 hits × the floor's **damage multiplier** (`MONSTER_DMG_SCALE`: ×0.9 on floor 1 for the starting gear, finding 11; ×0.9 on floors 4–5, Q-92; from floor 6, ×0.9–1.15 per floor so careful regular fights deal about 40–45% of party HP with the Act II–VI abilities on, Q-91, Q-45; ×1 elsewhere). The "raw" column below is before the party's armor, which is what monster data stores.
 - **Elite fights:** every monster in an elite fight gets the floor's **elite HP multiplier** on top (`ELITE_HP_SCALE`: ×1.25–1.45 on floors 9–30, ×1 elsewhere, Q-91, recalibrated for Q-45), so careful elite fights last about 50–60 s.
 - **Floor boss HP** = tier-3 HP × party size × 6 × 1.25 × the boss's **HP tuning** (`BOSS_HP_MULT`: ×0.32–0.59; retuned with `tools/boss_grid.gd` after the back-row flank cut, Q-92, and for the Act II–VI monsters, Q-45). The base is a 3-minute fight against the whole party, with room for ultimates. The tuning brings a careful party's fight to about 3 minutes.
@@ -278,8 +278,8 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 
 | Floor | T3 AC | T3 atk | T3 HP | Armor cut | T3 dmg (net) | T3 dmg (raw) | T3 XP (split) | Doctor covers |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 12 | +5 | 32 | 9% | 1.7 | 1.9 | 4 | 100% |
-| 2 | 12 | +5 | 29 | 9% | 2.9 | 3.2 | 18 | 100% |
+| 1 | 12 | +5 | 32 | 10% | 1.7 | 1.9 | 4 | 100% |
+| 2 | 12 | +5 | 28 | 10% | 2.9 | 3.2 | 18 | 100% |
 | 3 | 12 | +5 | 61 | 28% | 3.8 | 5.4 | 40 | 72% |
 | 4 | 13 | +6 | 73 | 28% | 4.3 | 6.1 | 71 | 56% |
 | 5 | 14 | +7 | 84 | 30% | 5.2 | 7.4 | 111 | 60% |
@@ -524,7 +524,7 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
     - **Playtime:** the campaign takes 30.7 h (careful) to 31.6 h (careless). Boss floors take 64–70 minutes (Q-10).
     - **Bosses:** finding 6.
 
-    **Review fixes (PR #12, 2026-12-01).** An ambusher's opening hit now keeps its side or rear direction, so the back row takes 75% of it (CMB-15); before, it counted as from the front. Each burst hit of a Ki strike can now be reflected (Q-93). An 80-seed re-run moved the averages by a point or less: careful falls 3%, careless 40%, careful elite fights 50 s. Careful play's first-attempt wins on the floor 15 boss fell to 67–69% in both the grid and the campaign run, so its damage was cut slightly (`BOSS_DMG_MULT` 1.85 → 1.79). **Final (80 seeds):** first-attempt boss wins on floors 5–30 are careful 73/78/76/85/73/85% and typical 35/40/38/26/16/24%, about the run-to-run noise. In the grid at ×1, careful play wins 74–84%. `reports/` holds this run.
+    **Review fixes (PR #12, 2026-12-01).** An ambusher's opening hit now keeps its side or rear direction, so the back row takes 75% of it (CMB-15); before, it counted as from the front. Each burst hit of a Ki strike can now be reflected (Q-93). An 80-seed re-run moved the averages by a point or less: careful falls 3%, careless 40%, careful elite fights 50 s. Careful play's first-attempt wins on the floor 15 boss fell to 67–69% in both the grid and the campaign run, so its damage was cut slightly (`BOSS_DMG_MULT` 1.85 → 1.79). **Final (80 seeds):** first-attempt boss wins on floors 5–30 are careful 73/78/76/85/73/85% and typical 35/40/38/26/16/24%, about the run-to-run noise. In the grid at ×1, careful play wins 74–84%. (`reports/` now holds finding 11's run.)
 
     **Off target, accepted by the project lead (2026-12-01):**
     - floor 10's typical boss rate (28–31%, target 40–60%);
@@ -533,19 +533,19 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 
 11. **Starting with basic gear (2026-12-02), tuned.** The project lead chose basic starting gear (GDD §11.1): a Dagger and Orc Warrior's Armor (10%), Cotton Wraps for the Martial Artist, a Viking Round Shield for the Soldier and the Doctor, and a Dagger only for the Occultist. Gear is assumed found `LAG_FLOORS` (2) floors after it starts dropping, so the simulation's heroes carry `STARTING_GEAR` on floors 1–2 instead of the best floor-1 weapon (1d9) and armor (42%). With monsters still sized for that found gear, careful regular fights on floors 1–2 took 40–43 s and dealt 90% of party HP.
 
-    **Tuning (asked for by the project lead, 2026-12-02).** On floors 1–2 the model now sizes the monsters for the starting gear: tier-3 HP uses the classes' average starting-gear damage per second, and the armor cut uses the starting armor (9% instead of 28%). The weapon columns, and with them spell damage (`k_factor`), still show the expected found gear. Floor 1's monster damage is then cut by 10% (`MONSTER_DMG_SCALE`), because one run put it at 51%. Tier-3 HP is 32 / 29 on floors 1 / 2 (was 47 / 42), and the raw hit is 1.9 / 3.2 (was 2.7 / 4.1). Floors 3–30 didn't change.
+    **Tuning (asked for by the project lead, 2026-12-02).** On floors 1–2 the model now sizes the monsters for the starting gear of the members in the simulation's party (Soldier and Doctor on floor 1, plus the Assassin on floor 2). Tier-3 HP uses their average starting-gear damage per second, and the armor cut and `armor_by_class` use their starting armor (10% instead of 28%). The weapon columns, and with them spell damage (`k_factor`), still show the expected found gear, because spells don't depend on the weapon. The simulation then set floor 1's HP multiplier to ×0.52 (was 0.47) for 30 s fights, and its monster damage to ×0.9 (`MONSTER_DMG_SCALE`). Tier-3 HP is 32 / 28 on floors 1 / 2 (was 47 / 42), and the raw hit is 1.9 / 3.2 (was 2.7 / 4.1). Floors 3–30 didn't change.
 
-    **Result (80 seeds, farm hosts):**
+    **Result (160 seeds, farm hosts):**
 
     | Floors 1 / 2 | Regular s | Regular dmg | Regular falls | Elite falls | Wipes |
     |---|---|---|---|---|---|
     | Careful, found gear (before) | 30 / 31 | 44% / 41% | 8% / 0% | 51% / 5% | 5.3 / 0.2 |
     | Careful, basic gear, untuned | 40 / 43 | 90% / 90% | 29% / 7% | 74% / 64% | 11.6 / 4.1 |
-    | **Careful, basic gear, tuned** | 30 / 29 | 47% / 47% | 8% / 0% | 51% / 8% | 6.0 / 0.2 |
-    | Typical, tuned | 30 / 30 | 48% / 51% | 9% / 3% | 51% / 26% | 6.2 / 0.8 |
-    | Careless, tuned | 30 / 30 | 50% / 53% | 19% / 26% | 78% / 73% | 9.0 / 6.1 |
+    | **Careful, basic gear, tuned** | 30 / 29 | 46% / 46% | 8% / 0% | 49% / 9% | 5.9 / 0.2 |
+    | Typical, tuned | 30 / 30 | 47% / 48% | 9% / 2% | 52% / 24% | 6.2 / 0.7 |
+    | Careless, tuned | 30 / 30 | 49% / 51% | 17% / 22% | 76% / 71% | 8.6 / 5.2 |
 
-    Careful play is back on target (40–50%, 30 s fights). Wipes per campaign are careful 10.3, typical 22.9 and careless 72.8 (before basic gear: 9.7, 23.0, 69.7). Floor 1's careful falls (8%) and wipes (6.0) are about what they were before basic gear: the party is one or two members there. The simulation still never finds gear on floors 1–2 (floor 1's loot comes with the next piece of work), and it leaves armor's cooldown points out of the action cooldown and never gives the Occultist her dagger's speed (Q-94).
+    Careful play is back on target (40–50%, 30 s fights), with falls and wipes about where they were before basic gear. Wipes per campaign are careful 10.8, typical 23.3 and careless 72.3 (before basic gear: 9.7, 23.0, 69.7). Careful first-attempt boss wins are 74/75/84/75/72/75% on floors 5–30 (76% overall) and typical 46/31/48/21/23/28%. Those bosses didn't change, and the two halves of the run differ by up to 8 points on one boss (floor 30: 71% and 79%), so 80-seed boss rates move by about that much from run to run. The simulation still never finds gear on floors 1–2 (floor 1's loot comes with the next piece of work), and it leaves armor's cooldown points out of the action cooldown and never gives the Occultist her dagger's speed (Q-94).
 
 **What the simulation simplifies.** Only the main abilities are modelled:
 - Soldier: Shield Bash.
