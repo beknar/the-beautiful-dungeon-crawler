@@ -51,7 +51,7 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | **Release** | PC, Web, Android |
 
 **Next decisions** (see `requirements.md` §5; none blocks a milestone):
-- **Q-33, Q-56:** asset licensing and conversion of the Fab packs, needed before any monster model comes into Godot.
+- **Q-56:** converting the Fab packs (Unreal or Unity) for Godot, needed before any monster model comes in. Their licences are cleared (Q-33).
 - **Q-18:** the quests beyond the floor-1 slice.
 - **Q-14, Q-50:** armor balance, spelling and drop floors.
 - **Q-20:** the hub and the ending after the escape.
@@ -67,7 +67,7 @@ This is a Godot 4.7.2 project. On this machine Godot is installed and the `GODOT
 
 ### Assets
 
-Art direction and source assets live outside the repo, on local asset drives. See the table in `AGENTS.md`. Every asset brought into the repo is listed with its source and license in an asset manifest. Assets whose license is unknown don't ship.
+Art direction and source assets live outside the repo, on the local asset drive (I:). See the table in `AGENTS.md`. Every asset brought into the repo is listed with its source and license in an asset manifest. Assets whose license is unknown don't ship.
 
 ## Repository
 

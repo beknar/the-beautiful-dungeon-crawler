@@ -12,7 +12,7 @@ The shared instructions for every agent are in `AGENTS.md`, imported above. This
 ## Tools
 
 - **godot-ai MCP:** use it to inspect and edit scenes and nodes, run the game, send input, take screenshots and run tests. The Godot editor must be open for it to work. If the tools are missing, the addon or editor isn't running: tell the user instead of hand-editing `.tscn` files as a workaround. Plain-text edits to `.gd` and `data/*.json` files are fine without it.
-- **Subagents:** use an Explore subagent to search the asset drives (`I:\`, `F:\`) and the claude-ue5 catalogs. They're large, and only the matching paths should come back to the main context. Never read binary assets (images, models, audio) into context.
+- **Subagents:** use an Explore subagent to search the asset drive (`I:\`; drive `F:` is outdated, don't use it) and the claude-ue5 catalogs. They're large, and only the matching paths should come back to the main context. Never read binary assets (images, models, audio) into context.
 - **Blender MCP:** use it only for models that aren't in the asset libraries. Save the `.blend` source next to the export and add both to `assets/MANIFEST.md`.
 - **Image server** (`http://192.168.1.35:9090`): fallback only, and only reachable on the LAN. Never send project details to any outside service.
 

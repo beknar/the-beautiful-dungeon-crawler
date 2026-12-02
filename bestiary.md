@@ -8,7 +8,7 @@ Monster roster for **The Beautiful Dungeon Crawler**. See [`game-design-doc.md`]
 | Source | [beknar/claude-ue5](https://github.com/beknar/claude-ue5): `docs/monsters.md` (107 creatures ranked by looks) and `docs/humanoid_enemies.md` (140 humanoid enemies). Those pages have a picture of every model |
 | Asset location | `I:\game assets\3d epicgames media packs\VaultCache\FabLibrary` (Fab library cache, in Unreal format). The *Creatures Insects Pack* and *Humanoids Monsters Pack* exist only in Unity format |
 
-> **Licensing gate (Q-33).** These are Fab packs, mostly stored as Unreal assets. Before a model is brought into Godot, check that its Fab license allows use outside Unreal Engine (some Fab content is restricted to Unreal Engine), and plan how to convert it (Unreal or Unity → FBX/glTF → Godot). claude-ue5 already has extraction scripts (`pipeline/blender_numpy/unity_extract.py`). Record every converted model in the asset manifest.
+> **Licensing gate (Q-33).** These are Fab packs, mostly stored as Unreal assets. **Cleared 2026-12-01 (Q-33):** claude-ue5's licence survey (`asset_survey/ue_only.json`) marks every pack used here as not UE-only, and the game ships them only compiled into its export, never as raw files. Before a model is brought into Godot, plan how to convert it (Q-56) (Unreal or Unity → FBX/glTF → Godot). claude-ue5 already has extraction scripts (`pipeline/blender_numpy/unity_extract.py`). Record every converted model in the asset manifest.
 
 ## How tiers are used
 
