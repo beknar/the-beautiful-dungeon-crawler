@@ -103,10 +103,9 @@ UNARMED_GEAR = [  # (name, first floor, cooldown points, flat bonus per hit); Ma
     ("Brass Knuckles", 1, 1, 1), ("Iron Knuckles", 6, 1, 2), ("Spiked Knuckles", 11, 1, 2),
     ("Steel Cestus", 16, 2, 3), ("Titanium Knuckles", 21, 2, 3), ("Shock Knuckles", 26, 2, 4)]
 # Starting gear ("basic gear", decided 2026-12-02; data/party.json holds the items). Gear is assumed
-# found LAG_FLOORS after it starts dropping, so on floors 1-2 the simulation's heroes still carry this.
-# Monster numbers are still derived from the expected found gear (floor_row), so floors 1-2 measure how
-# much harder starting with basic gear is. Per class: weapon die, weapon cooldown points, armor share,
-# twin (two weapons), flat bonus per hit (unarmed gear).
+# found LAG_FLOORS after it starts dropping, so on floors 1-2 the simulation's heroes still carry this,
+# and floor_row sizes those floors' monster HP and damage for it (2026-12-02). Per class: weapon die,
+# weapon cooldown points, armor share, twin (two weapons), flat bonus per hit (unarmed gear).
 STARTING_GEAR = {
     "Soldier":        {"die": 1, "cd_pts": -8, "armor": 0.10, "twin": False, "flat": 0},   # Dagger, Orc Warrior's Armor, Viking Round Shield
     "Assassin":       {"die": 1, "cd_pts": -8, "armor": 0.10, "twin": True,  "flat": 0},   # two Daggers, Orc Warrior's Armor
@@ -241,7 +240,7 @@ BOSS_GROSS_ATTRITION = 2.0   # boss deals 2x party HP over the fight; healing mu
 # under 5% (Q-92, 2026-12-01). Floors 13-30 raised so careful regular fights deal about 40-45% of party
 # HP (Q-91, 2026-12-01; were 1.0, about 28-35%), then retuned from floor 6 with the Act II-VI abilities
 # on (Q-45, 2026-12-01; were x1.25-1.45 on floors 13-30). Applies to every monster on the floor, not to the boss's own damage.
-MONSTER_DMG_SCALE = {4: 0.9, 5: 0.9, 6: 1.05, 11: 0.9, 12: 0.9,
+MONSTER_DMG_SCALE = {1: 0.9, 4: 0.9, 5: 0.9, 6: 1.05, 11: 0.9, 12: 0.9,
                      13: 0.95, 14: 0.95, 15: 1.0, 16: 1.1, 17: 1.05, 18: 1.15, 19: 1.1,
                      20: 1.1, 21: 1.05, 22: 1.1, 23: 1.05, 24: 1.1, 25: 0.95,
                      26: 0.95, 27: 0.9, 28: 0.9, 29: 0.9, 30: 0.9}
@@ -305,6 +304,22 @@ def best_weapon(f, km):
             pick = (die, hit, cd)
     return pick
 
+def on_starting_gear(f):     # nothing found yet: the party still carries its starting gear
+    return f - LAG_FLOORS < 1
+
+def starting_gear_dps(f, km):
+    """The classes' average basic-attack damage per second with their starting gear (STARTING_GEAR)."""
+    level_mult = 1 + DAMAGE_PER_LEVEL * (f - 1)
+    rates = []
+    for g in STARTING_GEAR.values():
+        die = g["die"] or 6 + int(0.6 * f)   # 0: the Martial Artist's unarmed die (Rules.unarmed_die)
+        hit = (die + 1) / 2 + km + g["flat"]
+        if g["twin"]:
+            hit += (die + 1) / 2 + (km if OFFHAND_ADDS_STAT_MOD else 0)
+        cd = BASE_ACTION_CD_S * (1 + max(CD_SUM_CLAMP[0], min(CD_SUM_CLAMP[1], CD_POINT * g["cd_pts"])))
+        rates.append(hit * level_mult / cd)
+    return sum(rates) / len(rates)
+
 def floor_row(f):
     L = f
     km = mod(key_stat(L))
@@ -314,6 +329,10 @@ def floor_row(f):
     per_action = (HIT_TARGET + CRIT_CHANCE * (CRIT_MULT - 1)) * avg_hit
     class_factor = (4 + DOCTOR_DAMAGE_SHARE) / 5
     member_dps = per_action * ABILITY_UPLIFT * class_factor / weapon_cd
+    # The weapon columns stay the expected found gear (spells scale with avg_hit through k_factor),
+    # but on floors 1-2 the monsters are sized for the starting gear the party actually carries.
+    if on_starting_gear(f):
+        member_dps *= starting_gear_dps(f, km) / (avg_hit / weapon_cd)
     t3_hp = member_dps * REGULAR_FIGHT_S * OVERKILL_EFF * MONSTER_HP_SCALE[f - 1]
 
     hp = {}
@@ -332,8 +351,9 @@ def floor_row(f):
                 pick = max(pick, best(table, f))
         return pick / 100
     armor_by_class = {name: armor_for(c) for name, c in CLASSES.items()}
-    front = [armor_for(c) for c in CLASSES.values() if c["row"] == "front"]
-    back = [armor_for(c) for c in CLASSES.values() if c["row"] == "back"]
+    worn = {name: STARTING_GEAR[name]["armor"] for name in CLASSES} if on_starting_gear(f) else armor_by_class
+    front = [worn[name] for name, c in CLASSES.items() if c["row"] == "front"]
+    back = [worn[name] for name, c in CLASSES.items() if c["row"] == "back"]
     reduction = FRONT_HIT_SHARE * sum(front) / len(front) + (1 - FRONT_HIT_SHARE) * sum(back) / len(back)
 
     t3_net = REGULAR_ATTRITION * avg_member_hp / HITS_PER_T3

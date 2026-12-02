@@ -85,7 +85,7 @@ Every number here is a **starting point for the simulation**, not a final value.
 | Stamina pool | **100 + 2 per level after the first** (100 → 158). Costs are fixed, so more Stamina means more uses |
 | Regeneration (Q-77, Q-82) | **In combat:** a flat **2 + 0.2 × key-stat mod per second** for Mana, Faith and Ki alike (2.6/s at level 1, 3.4/s at 20, 4.0/s at 30). **Out of combat:** Mana, Faith and Ki trickle back at **0.2% of the pool per second** (about 8 minutes from empty). **Resting** in a safe room refills them fully. HP never regenerates on its own: only resting, food, potions and healing restore it. Stamina regenerates 1.5/s + 0.1/s per CON mod point at all times. "In combat" lasts from the trigger until no hostile monster has been engaged or aware of the party for 5 s |
 | XP | **To go from level L to L+1: 100 × L²** (Q-31). Pacing: about 18 fights per floor give 80% of a level, quests give the other 20%, so party level ≈ floor |
-| Starting gear | **Basic gear** (decided 2026-12-02, GDD §11.1): Dagger and Orc Warrior's Armor; Cotton Wraps for the Martial Artist; a Viking Round Shield for the Soldier and the Doctor; the Occultist a Dagger only. The simulation's heroes carry it on floors 1–2 (`STARTING_GEAR`), before any found gear is expected (`LAG_FLOORS`) |
+| Starting gear | **Basic gear** (decided 2026-12-02, GDD §11.1): Dagger and Orc Warrior's Armor; Cotton Wraps for the Martial Artist; a Viking Round Shield for the Soldier and the Doctor; the Occultist a Dagger only. The simulation's heroes carry it on floors 1–2 (`STARTING_GEAR`), before any found gear is expected (`LAG_FLOORS`), and those floors' monsters are sized for it (finding 11) |
 | Recruits | **One recruit on each of floors 1–4** (Q-27), joining at the party's level, so the party is full from floor 4. The "Party" column is the size after that floor's recruit. The simulation recruits one of each class in the order Soldier (start), Doctor, Assassin, Occultist, Martial Artist |
 
 ### Monsters
@@ -101,8 +101,8 @@ Monster stats are set per **floor** for a tier-3 monster and scaled by tier. A m
 | 5 (miniboss) | ×6.0 | ×2.0 | +2 / +2 | Quest and act minibosses |
 | **Floor boss** | Its own formula (below) | Its own formula | +2 / +2 | Floors 5, 10, 15, 20, 25, 30 |
 
-- **Tier-3 HP** = one party member's expected damage per second × 30 s × 0.9 × the floor's **HP multiplier**, so one member takes about 30 s to kill one tier-3. Member damage assumes about 50% extra from abilities on top of basic attacks, and counts the Doctor at 40%. The model's ability uplift is too high early and too low late, so the **HP multiplier** (`MONSTER_HP_SCALE`, Q-83, Q-85) is calibrated by the simulation until careful regular fights take about 30 s on every floor: ×0.41–0.69 on floors 1–5 (recalibrated with the Act I monster abilities on, Q-92), ×0.84–1.07 on floors 6–10, rising to ×1.62 on floor 30 (floors 6–30 recalibrated with the Act II–VI abilities on, Q-45). It applies to every monster, bosses included.
-- **Tier-3 damage per hit** = **45%** of an average member's HP ÷ 4.5 hits × the floor's **damage multiplier** (`MONSTER_DMG_SCALE`: ×0.9 on floors 4–5, Q-92; from floor 6, ×0.9–1.15 per floor so careful regular fights deal about 40–45% of party HP with the Act II–VI abilities on, Q-91, Q-45; ×1 elsewhere). The "raw" column below is before the party's armor, which is what monster data stores.
+- **Tier-3 HP** = one party member's expected damage per second × 30 s × 0.9 × the floor's **HP multiplier**, so one member takes about 30 s to kill one tier-3. On floors 1–2, before any found gear is expected, the expected damage per second and the armor cut come from the starting gear (`STARTING_GEAR`, finding 11). Member damage assumes about 50% extra from abilities on top of basic attacks, and counts the Doctor at 40%. The model's ability uplift is too high early and too low late, so the **HP multiplier** (`MONSTER_HP_SCALE`, Q-83, Q-85) is calibrated by the simulation until careful regular fights take about 30 s on every floor: ×0.41–0.69 on floors 1–5 (recalibrated with the Act I monster abilities on, Q-92), ×0.84–1.07 on floors 6–10, rising to ×1.62 on floor 30 (floors 6–30 recalibrated with the Act II–VI abilities on, Q-45). It applies to every monster, bosses included.
+- **Tier-3 damage per hit** = **45%** of an average member's HP ÷ 4.5 hits × the floor's **damage multiplier** (`MONSTER_DMG_SCALE`: ×0.9 on floor 1 for the starting gear, finding 11; ×0.9 on floors 4–5, Q-92; from floor 6, ×0.9–1.15 per floor so careful regular fights deal about 40–45% of party HP with the Act II–VI abilities on, Q-91, Q-45; ×1 elsewhere). The "raw" column below is before the party's armor, which is what monster data stores.
 - **Elite fights:** every monster in an elite fight gets the floor's **elite HP multiplier** on top (`ELITE_HP_SCALE`: ×1.25–1.45 on floors 9–30, ×1 elsewhere, Q-91, recalibrated for Q-45), so careful elite fights last about 50–60 s.
 - **Floor boss HP** = tier-3 HP × party size × 6 × 1.25 × the boss's **HP tuning** (`BOSS_HP_MULT`: ×0.32–0.59; retuned with `tools/boss_grid.gd` after the back-row flank cut, Q-92, and for the Act II–VI monsters, Q-45). The base is a 3-minute fight against the whole party, with room for ultimates. The tuning brings a careful party's fight to about 3 minutes.
 - **Floor boss damage** = 2 × the party's total HP over 3 minutes × the boss's **damage tuning** (`BOSS_DMG_MULT`: ×1.13 on floor 5 rising to ×4.91 on floor 30; floors 10–30 retuned for Q-91 and Q-45). The tuning sets a careful party's first-attempt win rate to 75–80% (`tools/boss_grid.gd`). It rises steeply because late healing (Mass Cure, Sanctuary, Purifying Light, Miracle, potions) outgrows the base formula, even with Cure and Triage capped (`HEAL_CAPS`, Q-90). **Boss attacks apply Wounded** (healing received −50%, GDD §8.4) (Q-81). The budget is split (Q-88):
@@ -278,8 +278,8 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 
 | Floor | T3 AC | T3 atk | T3 HP | Armor cut | T3 dmg (net) | T3 dmg (raw) | T3 XP (split) | Doctor covers |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 12 | +5 | 47 | 28% | 1.9 | 2.7 | 4 | 100% |
-| 2 | 12 | +5 | 42 | 28% | 2.9 | 4.1 | 18 | 100% |
+| 1 | 12 | +5 | 32 | 9% | 1.7 | 1.9 | 4 | 100% |
+| 2 | 12 | +5 | 29 | 9% | 2.9 | 3.2 | 18 | 100% |
 | 3 | 12 | +5 | 61 | 28% | 3.8 | 5.4 | 40 | 72% |
 | 4 | 13 | +6 | 73 | 28% | 4.3 | 6.1 | 71 | 56% |
 | 5 | 14 | +7 | 84 | 30% | 5.2 | 7.4 | 111 | 60% |
@@ -317,7 +317,7 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 |---|---|---|---|
 | 5 | 5 | 1851 | 5.2 |
 | 10 | 5 | 3532 | 13.0 |
-| 15 | 5 | 5460 | 27.8 |
+| 15 | 5 | 5460 | 26.9 |
 | 20 | 5 | 7305 | 63.7 |
 | 25 | 5 | 7852 | 98.2 |
 | 30 | 5 | 9445 | 186.6 |
@@ -327,7 +327,7 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 ## What the numbers show
 
 **Settled by the 2026-11-29 decisions:**
-- **The damage curve grows** (Q-75). The average hit goes 8 → 41.9 (5.2×). Tier-3 HP goes 47 → 894 with the HP multiplier (Q-85, Q-92).
+- **The damage curve grows** (Q-75). The average hit goes 8 → 41.9 (5.2×). Tier-3 HP goes 32 → 894 with the HP multiplier (Q-85, Q-92).
 - **The floor-13 jump is gone.** The biggest remaining jumps in damage per second are about +20% on floors 8, 13 and 16.
 - **The slow two-handed swords are worth using** (Q-76). With +3 cooldown, Dark Knight's Sword is the best pick from floor 23 and Ursag's Horn Blade from floor 28.
 - **The Occultist's exposure is accepted.**
@@ -531,18 +531,21 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
     - careless play on the floor 30 boss (16–21%). It saves its ultimates for bosses and never drinks mana potions, so it reaches the last boss fully stocked;
     - careful falls of 6–7% on floors 22, 24, 26 and 29–30.
 
-11. **Starting with basic gear (2026-12-02), open.** The project lead chose basic starting gear (GDD §11.1): a Dagger and Orc Warrior's Armor (10%), Cotton Wraps for the Martial Artist, a Viking Round Shield for the Soldier and the Doctor, and a Dagger only for the Occultist. Gear is assumed found `LAG_FLOORS` (2) floors after it starts dropping, so the simulation's heroes now carry `STARTING_GEAR` on floors 1–2 instead of the best floor-1 weapon (1d9) and armor (42%). Monster numbers are still derived from the expected found gear, so these floors measure how much harder basic gear makes them. Floors 3–30 didn't change.
+11. **Starting with basic gear (2026-12-02), tuned.** The project lead chose basic starting gear (GDD §11.1): a Dagger and Orc Warrior's Armor (10%), Cotton Wraps for the Martial Artist, a Viking Round Shield for the Soldier and the Doctor, and a Dagger only for the Occultist. Gear is assumed found `LAG_FLOORS` (2) floors after it starts dropping, so the simulation's heroes carry `STARTING_GEAR` on floors 1–2 instead of the best floor-1 weapon (1d9) and armor (42%). With monsters still sized for that found gear, careful regular fights on floors 1–2 took 40–43 s and dealt 90% of party HP.
+
+    **Tuning (asked for by the project lead, 2026-12-02).** On floors 1–2 the model now sizes the monsters for the starting gear: tier-3 HP uses the classes' average starting-gear damage per second, and the armor cut uses the starting armor (9% instead of 28%). The weapon columns, and with them spell damage (`k_factor`), still show the expected found gear. Floor 1's monster damage is then cut by 10% (`MONSTER_DMG_SCALE`), because one run put it at 51%. Tier-3 HP is 32 / 29 on floors 1 / 2 (was 47 / 42), and the raw hit is 1.9 / 3.2 (was 2.7 / 4.1). Floors 3–30 didn't change.
 
     **Result (80 seeds, farm hosts):**
 
     | Floors 1 / 2 | Regular s | Regular dmg | Regular falls | Elite falls | Wipes |
     |---|---|---|---|---|---|
-    | Careful, before | 30 / 31 | 44% / 41% | 8% / 0% | 51% / 5% | 5.3 / 0.2 |
-    | Careful, basic gear | 40 / 43 | 90% / 90% | 29% / 7% | 74% / 64% | 11.6 / 4.1 |
-    | Typical, basic gear | 38 / 42 | 89% / 91% | 37% / 21% | 83% / 78% | 13.2 / 6.5 |
-    | Careless, basic gear | 33 / 35 | 81% / 83% | 61% / 59% | 99% / 98% | 21.0 / 17.3 |
+    | Careful, found gear (before) | 30 / 31 | 44% / 41% | 8% / 0% | 51% / 5% | 5.3 / 0.2 |
+    | Careful, basic gear, untuned | 40 / 43 | 90% / 90% | 29% / 7% | 74% / 64% | 11.6 / 4.1 |
+    | **Careful, basic gear, tuned** | 30 / 29 | 47% / 47% | 8% / 0% | 51% / 8% | 6.0 / 0.2 |
+    | Typical, tuned | 30 / 30 | 48% / 51% | 9% / 3% | 51% / 26% | 6.2 / 0.8 |
+    | Careless, tuned | 30 / 30 | 50% / 53% | 19% / 26% | 78% / 73% | 9.0 / 6.1 |
 
-    Wipes per campaign rose from 9.7 to 19.9 (careful), 23.0 to 35.6 (typical) and 69.7 to 95.8 (careless), all of it on floors 1–2. This is the worst case: the simulation never finds gear on floors 1–2, while floor 1's loot (6 equipment pieces, `EQUIPMENT_DROPS_PER_FLOOR`) comes with the next piece of work. Not retuned: the options go to the project lead. The simulation also leaves armor's cooldown points out of the action cooldown, and never gives the Occultist her dagger's speed (Q-94).
+    Careful play is back on target (40–50%, 30 s fights). Wipes per campaign are careful 10.3, typical 22.9 and careless 72.8 (before basic gear: 9.7, 23.0, 69.7). Floor 1's careful falls (8%) and wipes (6.0) are about what they were before basic gear: the party is one or two members there. The simulation still never finds gear on floors 1–2 (floor 1's loot comes with the next piece of work), and it leaves armor's cooldown points out of the action cooldown and never gives the Occultist her dagger's speed (Q-94).
 
 **What the simulation simplifies.** Only the main abilities are modelled:
 - Soldier: Shield Bash.
