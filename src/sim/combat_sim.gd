@@ -502,6 +502,8 @@ func _reserve(h: Hero, share: float) -> float:   # resource a careful player kee
 func _drink_if_needed(h: Hero) -> bool:
 	var hp_at := float(ctx.pol.get("potion_hp", 0.3))
 	var res_at := float(ctx.pol.get("potion_res", 0.15))
+	if ctx.kind != "boss":   # some styles save mana potions for bosses (Q-91)
+		res_at = float(ctx.pol.get("potion_res_non_boss", res_at))
 	if h.hp < hp_at * h.max_hp and ctx.heal_potions > 0:
 		ctx.heal_potions -= 1
 		potions_used += 1

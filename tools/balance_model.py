@@ -134,6 +134,8 @@ SNACK_SATIETY = 10              # a snack between fights, per member
 # The simulation's three play styles (balance.md §4). Every style rests when someone is down.
 #   heal_scale: the Doctor's healing thresholds (1 = careful; 0 = never heals)
 #   potion_hp / potion_res: drink a healing / mana potion below this share of HP / pool (0 = never)
+#   potion_res_non_boss: the mana-potion share in every fight but bosses, if different (saving
+#                        potions for bosses; Q-91, 2026-12-01)
 #   reserves: keep a share of Mana, Faith and Ki in hand instead of spending it all
 #   ults: "save" = elite and boss fights, or when someone is in danger; "ready" = whenever ready;
 #         "big" = elite and boss fights only
@@ -152,7 +154,9 @@ SIM_POLICIES = {
                 "defend": True, "face_adds": True, "sanctuary": True,
                 "rest": {"hp_below": 0.40, "resource_below": 0.25, "fatigue": "tired"},
                 "snack": "reserve", "rest_before_boss": True, "defib_out": True,
-                "heal_out": {"below": 0.70, "keep": 0.25}},
+                "heal_out": {"below": 0.70, "keep": 0.25},
+                # From floor 15 it saves mana potions for bosses (Q-91, 2026-12-01).
+                "late": {"from_floor": 15, "potion_res_non_boss": 0.05}},
     "typical": {"heal_scale": 0.8, "potion_hp": 0.20, "potion_res": 0.10, "reserves": False, "ults": "ready",   # heals earlier (Q-90; was 0.6 / 0.15 / 0.08)
                 "defend": False, "face_adds": True, "sanctuary": False,   # turns when hit from behind (Q-90)
                 "rest": {"hp_below": 0.30, "resource_below": 0.10, "fatigue": "tired"},
@@ -212,15 +216,24 @@ BOSS_GROSS_ATTRITION = 2.0   # boss deals 2x party HP over the fight; healing mu
 # regular fights take about REGULAR_FIGHT_S on every floor. Applies to all monsters and to bosses.
 # Floors 1-5 recalibrated with the Act I abilities and Q-92 options (b)-(d) on (were 0.51, 0.45, 0.64, 0.77, 0.85).
 # Monster damage tuning by floor (any floor not listed: 1.0). Floors 4-5 cut to bring careful falls
-# under 5% (Q-92, 2026-12-01). Applies to every monster on the floor, not to the boss's own damage.
-MONSTER_DMG_SCALE = {4: 0.9, 5: 0.9}
+# under 5% (Q-92, 2026-12-01). Floors 13-25 raised so careful regular fights deal about 40-45% of party
+# HP (Q-91, 2026-12-01; were 1.0, about 28-35%). Applies to every monster on the floor, not to the boss's own damage.
+MONSTER_DMG_SCALE = {4: 0.9, 5: 0.9,
+                     13: 1.25, 14: 1.25, 15: 1.25, 16: 1.3, 17: 1.35, 18: 1.4, 19: 1.3,
+                     20: 1.4, 21: 1.45, 22: 1.4, 23: 1.4, 24: 1.4, 25: 1.35}
+# Elite fights: HP multiplier for every monster in an elite fight (any floor not listed: 1.0), so
+# careful elite fights last about 45-60 s (Q-91, 2026-12-01; were 26-36 s from floor 9).
+ELITE_HP_SCALE = {9: 1.65, 10: 1.5, 11: 1.4, 12: 1.55, 13: 1.35, 14: 1.35, 15: 1.4, 16: 1.4, 17: 1.4,
+                  18: 1.55, 19: 1.5, 20: 1.45, 21: 1.35, 22: 1.35, 23: 1.4, 24: 1.35, 25: 1.4}
 MONSTER_HP_SCALE = [0.47, 0.41, 0.59, 0.69, 0.69, 0.95, 0.96, 0.96, 1.04, 1.07, 1.11, 1.11, 1.11, 1.11, 1.11, 1.15, 1.17, 1.21, 1.27, 1.29, 1.39, 1.39, 1.37, 1.45, 1.4, 1.68, 1.71, 1.75, 1.74, 1.84]   # index 0 = floor 1
 
 # Per-boss tuning (balance.md §4 boss targets), calibrated with tools/boss_grid.gd.
 # All six retuned with tools/boss_grid.gd after the back row started taking less from flank hits
 # (Q-92, 2026-12-01; were HP 0.58, 0.44, 0.41, 0.4, 0.35, 0.29 and damage 1.13, 1.41, 1.96, 2.94, 3.2, 4.51).
+# Floors 10-25 damage retuned for the harder late fights and careful play's potion saving (Q-91,
+# 2026-12-01; were 1.41, 2.02, 3.07, 3.52).
 BOSS_HP_MULT = {5: 0.59, 10: 0.46, 15: 0.48, 20: 0.42, 25: 0.35, 30: 0.28}
-BOSS_DMG_MULT = {5: 1.13, 10: 1.41, 15: 2.02, 20: 3.07, 25: 3.52, 30: 5.19}
+BOSS_DMG_MULT = {5: 1.13, 10: 1.35, 15: 1.85, 20: 2.88, 25: 3.27, 30: 5.19}
 # How a boss's damage budget is split (Q-88). The shares add up to 1. Mostly burst (Crushing Blow)
 # rather than steady damage, so late healing matters less (Q-90; was 0.4 / 0.3 / 0.3).
 BOSS_DAMAGE_SPLIT = {"basic": 0.3, "area": 0.1, "slam": 0.6}
@@ -324,7 +337,7 @@ def floor_row(f):
         "t3_ac": t3_ac, "t3_atk": t3_atk, "t3_hp": round(t3_hp), "t3_dmg_net": round(t3_net, 1),
         "armor_reduction": round(reduction, 2), "t3_dmg_raw": round(t3_raw, 1), "xp_t3": round(xp_t3, 1),
         "k_factor": round(avg_hit / 25, 3), "doctor_cover": round(doctor_cover, 2),
-        "hp_scale": MONSTER_HP_SCALE[f - 1],
+        "hp_scale": MONSTER_HP_SCALE[f - 1], "elite_hp_scale": ELITE_HP_SCALE.get(f, 1.0),
         "boss_hp": round(t3_hp * p * (BOSS_FIGHT_S / REGULAR_FIGHT_S) * BOSS_HP_ALLOWANCE * BOSS_HP_MULT[f]) if f % 5 == 0 else None,
         "boss_dps_raw": round(BOSS_GROSS_ATTRITION * party_hp / BOSS_FIGHT_S / (1 - reduction) * BOSS_DMG_MULT[f], 1) if f % 5 == 0 else None,
     }

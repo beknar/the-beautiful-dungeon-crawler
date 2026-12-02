@@ -51,7 +51,7 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | **Release** | PC, Web, Android |
 
 **Next decisions** (see `requirements.md` §5):
-- **Q-91:** late fights deal too little damage, and late elite fights are short (26–37 s). After the change, re-check careless falls (Q-86).
+- **Q-91:** floors 9–25 are done (harder regular fights, longer elite fights, careful play saves mana potions for bosses, bosses retuned). Still open: floors 26–30 (about 30% damage, elite fights 30–35 s) and the Occultist's Mana use (60–83% per fight).
 - **Q-44:** design crafting (meant to cover the 5% food gap).
 - **Q-45:** design abilities, AI and loot for Acts II–VI (Act I is approved and in the balance simulation).
 - **Q-29:** touch buttons for pause and the menu.

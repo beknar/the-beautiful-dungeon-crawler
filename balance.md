@@ -101,9 +101,10 @@ Monster stats are set per **floor** for a tier-3 monster and scaled by tier. A m
 | **Floor boss** | Its own formula (below) | Its own formula | +2 / +2 | Floors 5, 10, 15, 20, 25, 30 |
 
 - **Tier-3 HP** = one party member's expected damage per second × 30 s × 0.9 × the floor's **HP multiplier**, so one member takes about 30 s to kill one tier-3. Member damage assumes about 50% extra from abilities on top of basic attacks, and counts the Doctor at 40%. The model's ability uplift is too high early and too low late, so the **HP multiplier** (`MONSTER_HP_SCALE`, Q-83, Q-85) is calibrated by the simulation until careful regular fights take about 30 s on every floor: ×0.41–0.69 on floors 1–5 (recalibrated with the Act I monster abilities on, Q-92), about ×1 on floors 6–10, rising to ×1.84 on floor 30. It applies to every monster, bosses included.
-- **Tier-3 damage per hit** = **45%** of an average member's HP ÷ 4.5 hits × the floor's **damage multiplier** (`MONSTER_DMG_SCALE`: ×0.9 on floors 4–5, ×1 elsewhere, Q-92). The "raw" column below is before the party's armor, which is what monster data stores.
+- **Tier-3 damage per hit** = **45%** of an average member's HP ÷ 4.5 hits × the floor's **damage multiplier** (`MONSTER_DMG_SCALE`: ×0.9 on floors 4–5, Q-92; ×1.25–1.45 on floors 13–25, so careful regular fights deal about 40% of party HP, Q-91; ×1 elsewhere). The "raw" column below is before the party's armor, which is what monster data stores.
+- **Elite fights:** every monster in an elite fight gets the floor's **elite HP multiplier** on top (`ELITE_HP_SCALE`: ×1.4–1.65 on floors 9–12 and ×1.35–1.55 on floors 13–25, ×1 elsewhere, Q-91), so careful elite fights last about 50–60 s.
 - **Floor boss HP** = tier-3 HP × party size × 6 × 1.25 × the boss's **HP tuning** (`BOSS_HP_MULT`: ×0.28–0.59; all six retuned with `tools/boss_grid.gd` after the back-row flank cut, Q-92). The base is a 3-minute fight against the whole party, with room for ultimates. The tuning brings a careful party's fight to about 3 minutes.
-- **Floor boss damage** = 2 × the party's total HP over 3 minutes × the boss's **damage tuning** (`BOSS_DMG_MULT`: ×1.13 on floor 5 rising to ×5.19 on floor 30). The tuning sets a careful party's first-attempt win rate to 75–80% (`tools/boss_grid.gd`). It rises steeply because late healing (Mass Cure, Sanctuary, Purifying Light, Miracle, potions) outgrows the base formula, even with Cure and Triage capped (`HEAL_CAPS`, Q-90). **Boss attacks apply Wounded** (healing received −50%, GDD §8.4) (Q-81). The budget is split (Q-88):
+- **Floor boss damage** = 2 × the party's total HP over 3 minutes × the boss's **damage tuning** (`BOSS_DMG_MULT`: ×1.13 on floor 5 rising to ×5.19 on floor 30; floors 10–25 retuned for Q-91). The tuning sets a careful party's first-attempt win rate to 75–80% (`tools/boss_grid.gd`). It rises steeply because late healing (Mass Cure, Sanctuary, Purifying Light, Miracle, potions) outgrows the base formula, even with Cure and Triage capped (`HEAL_CAPS`, Q-90). **Boss attacks apply Wounded** (healing received −50%, GDD §8.4) (Q-81). The budget is split (Q-88):
   - **30% basic hits** on whoever the boss faces.
   - **10% area attack** on the whole party every 6 s.
   - **60% Crushing Blow**: every 30 s the boss winds up for 3 s, with a clear tell, then hits the whole party. Defend gives no cut of its own against it (`defend_cut` 0; the simulation doesn't model shields). It's burst damage that early healing can't undo, so it tests every play style alike (Q-90). It was 40/30/30 with Defend cutting the blow by 75%, but that widened the gap between careful and typical play.
@@ -115,14 +116,14 @@ Monster stats are set per **floor** for a tier-3 monster and scaled by tier. A m
 | Target | Value |
 |---|---|
 | Regular fight | **20–40 s** unpaused (aim: 30 s). Encounter size: one tier-3 equivalent per party member, at most 10 enemies. Example for a full party: 2 × T3 + 3 × T2 + 3 × T1 |
-| Elite or room-guard fight | 45–60 s. Budget ×1.5, including a T4 |
+| Elite or room-guard fight | 45–60 s. Budget ×1.5, including a T4, with `ELITE_HP_SCALE` from floor 9 (Q-91). No falls target; careful play's 14–32% from floor 13 is accepted (Q-91) |
 | Wandering-monster fight | 15–25 s. Budget ×0.6 |
 | Boss fight | **2–4 minutes** (aim: 3). **First-attempt win rate** (Q-89): careful **75–80%**, typical **40–60%** (from floor 15: **20–40%**, Q-90), careless **0–10%** (was 10–25%, Q-86). A lost boss can be retried after a reload |
 | Damage taken, regular fight | **40–50% of party HP before healing** (aim: 45%, raised from 30%). After potions and Doctor healing, the party should end with less HP than it started |
 | Damage taken, boss fight | About 2× party HP before healing. Boss attacks apply Wounded. Healing, potions, Second Wind and Miracle have to close the gap (Defend doesn't cut the Crushing Blow) |
 | Caster resource use | 40–60% of the pool per regular fight. With no free regeneration between fights, the party should need a rest about every 4–6 fights, which ties into hunger (Q-26) |
-| Deaths (simulation play styles) | **Careful play:** no member falls in 95% of regular fights. **Careless play** (no Defend; healing and potions only in emergencies): at least one member falls in 20–30% of regular fights. This is the spec's "death can easily happen" |
-| Play styles (Q-89) | The simulation plays every campaign three ways (`SIM_POLICIES`). **Careful:** heals early, has the Doctor Cure anyone below 70% HP between fights while she keeps a quarter of her Faith (Q-92), drinks potions below 30% HP, keeps Mana, Faith and Ki in reserve, saves ultimates for elites, bosses and emergencies, Defends against Crushing Blow when Defend reduces it (not with the current bosses), turns to face summoned helpers, and rests below 40% HP or when Tired. **Typical:** heals somewhat late (the Doctor's thresholds at 80% of careful's), drinks below 20% HP, keeps no reserves, fires ultimates whenever they're ready, never Defends, turns to face summoned helpers like most players would (Q-90), and rests below 30% HP or when Tired. From floor 15 it gets more careful: it saves ultimates and keeps resources in reserve, like careful play (Q-90). **Careless:** heals only in emergencies (the Doctor's thresholds at 20% of careful's, so Cure below about 12% HP) and drinks potions only below 10% HP, never Defends, keeps no reserves, uses ultimates only in elite and boss fights, snacks when Hungry, and rests only when Exhausted, below 30% HP or someone is down (Q-86; it used to never heal or drink potions) |
+| Deaths (simulation play styles) | **Careful play:** no member falls in 95% of regular fights. **Careless play** (no Defend; healing and potions only in emergencies): at least one member falls in 20–30% of regular fights; up to 48% is accepted on floors 18–25, where late fights hit harder (Q-91). This is the spec's "death can easily happen" |
+| Play styles (Q-89) | The simulation plays every campaign three ways (`SIM_POLICIES`). **Careful:** heals early, has the Doctor Cure anyone below 70% HP between fights while she keeps a quarter of her Faith (Q-92), drinks potions below 30% HP (from floor 15 it saves mana potions for bosses: in other fights it drinks one only below 5% of the pool, Q-91), keeps Mana, Faith and Ki in reserve, saves ultimates for elites, bosses and emergencies, Defends against Crushing Blow when Defend reduces it (not with the current bosses), turns to face summoned helpers, and rests below 40% HP or when Tired. **Typical:** heals somewhat late (the Doctor's thresholds at 80% of careful's), drinks below 20% HP, keeps no reserves, fires ultimates whenever they're ready, never Defends, turns to face summoned helpers like most players would (Q-90), and rests below 30% HP or when Tired. From floor 15 it gets more careful: it saves ultimates and keeps resources in reserve, like careful play (Q-90). **Careless:** heals only in emergencies (the Doctor's thresholds at 20% of careful's, so Cure below about 12% HP) and drinks potions only below 10% HP, never Defends, keeps no reserves, uses ultimates only in elite and boss fights, snacks when Hungry, and rests only when Exhausted, below 30% HP or someone is down (Q-86; it used to never heal or drink potions) |
 | Floor pacing | About 18 fights per floor, about 1 hour per floor. Boss floors: 1.5× the fights and about 90 minutes (Q-58, §5) |
 
 ## 5. Survival and loot (Q-26, approved 2026-11-30)
@@ -186,13 +187,13 @@ Source: `reports/balance_sim.md`, 80 seeds per play style, 30 floors each. The p
 
 | Survival target | Careful | Typical | Careless |
 |---|---|---|---|
-| Rest every 4–6 fights | **5.5 fights per rest**, mostly from fatigue; about 4.5 on floors 4–5 | 5.6 | 3.0, mostly because members fall |
-| Food tight but survivable | Satiety ends most floors around **58–63** from floor 11. Hungry 15% of the time, **never Starving** | Hungry 13%, never Starving | Rests and snacks often, so it's rarely hungry (2%), never Starving |
-| Floor time about 60 / 90 minutes | 58–63 min on regular floors, 91–97 min on boss floors | 58–63 / 93–97 min | 59–65 / 92–98 min |
-| Caster use 40–60% of pool per regular fight | Occultist 60–75% from floor 11, Doctor 29–56% from floor 9 | Occultist 59–76%, Doctor 24–53% | Occultist 56–66%, Doctor 7–33% |
-| Potions | 7–9 per floor on floors 3–8, 3–4 per regular floor from floor 16 (6 drop) | 2–3 per regular floor from floor 16 | none |
+| Rest every 4–6 fights | **5.3 fights per rest**, mostly from fatigue; about 4.5 on floors 4–5 | 5.4 | 2.7, mostly because members fall |
+| Food tight but survivable | Satiety ends most floors around **58–63** from floor 11. Hungry 13% of the time, **never Starving** | Hungry 12%, never Starving | Rests and snacks often, so it's rarely hungry (2%), never Starving |
+| Floor time about 60 / 90 minutes | 59–63 min on regular floors, 92–95 min on boss floors | 59–63 / 94–99 min | 59–65 / 93–98 min |
+| Caster use 40–60% of pool per regular fight | Occultist 60–83% from floor 11, Doctor 38–70% from floor 9 | Occultist 59–82%, Doctor 34–72% | Occultist 62–92%, Doctor 20–35% |
+| Potions (healing and mana) | 7–9 per floor on floors 3–8, 1–5 per regular floor from floor 16 (6 healing potions drop) | 1–4 per regular floor from floor 16 | 3–5 per floor |
 
-The survival rules work as intended. A careful party eats nearly everything it finds and spends some time Hungry. A careless party rests (and eats) far more often because members keep falling. The longer, calibrated fights push the Occultist's Mana use a little over the 40–60% target. The combat findings are in "What the numbers show".
+The survival rules work as intended. A careful party eats nearly everything it finds and spends some time Hungry. A careless party rests (and eats) far more often because members keep falling. The longer, calibrated fights push the Occultist's Mana use over the 40–60% target (up to 83% per regular fight, more since Q-91's longer elite fights; still open under Q-91). The combat findings are in "What the numbers show".
 
 ---
 
@@ -265,19 +266,19 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 | 10 | 17 | +9 | 205 | 41% | 10.6 | 18.0 | 444 | 66% |
 | 11 | 17 | +9 | 216 | 41% | 11.5 | 19.6 | 538 | 67% |
 | 12 | 17 | +9 | 220 | 41% | 12.5 | 21.2 | 640 | 69% |
-| 13 | 19 | +10 | 266 | 43% | 13.4 | 23.6 | 751 | 72% |
-| 14 | 19 | +10 | 270 | 43% | 14.4 | 25.3 | 871 | 74% |
-| 15 | 19 | +10 | 275 | 43% | 15.4 | 27.0 | 1000 | 75% |
-| 16 | 20 | +11 | 337 | 43% | 16.3 | 28.7 | 1138 | 75% |
-| 17 | 21 | +11 | 367 | 43% | 17.3 | 30.4 | 1284 | 76% |
-| 18 | 21 | +11 | 386 | 48% | 18.2 | 35.3 | 1440 | 75% |
-| 19 | 22 | +12 | 411 | 48% | 19.2 | 37.1 | 1604 | 75% |
-| 20 | 22 | +12 | 423 | 49% | 20.2 | 39.8 | 1778 | 74% |
-| 21 | 23 | +12 | 509 | 49% | 21.1 | 41.7 | 1960 | 75% |
-| 22 | 24 | +13 | 516 | 49% | 22.1 | 43.6 | 2151 | 75% |
-| 23 | 24 | +13 | 527 | 51% | 23.0 | 47.3 | 2351 | 74% |
-| 24 | 24 | +13 | 565 | 51% | 24.0 | 49.3 | 2560 | 74% |
-| 25 | 26 | +15 | 577 | 52% | 25.0 | 52.4 | 2778 | 75% |
+| 13 | 19 | +10 | 266 | 43% | 16.8 | 29.5 | 751 | 72% |
+| 14 | 19 | +10 | 270 | 43% | 18.0 | 31.7 | 871 | 74% |
+| 15 | 19 | +10 | 275 | 43% | 19.2 | 33.8 | 1000 | 75% |
+| 16 | 20 | +11 | 337 | 43% | 21.2 | 37.3 | 1138 | 75% |
+| 17 | 21 | +11 | 367 | 43% | 23.3 | 41.0 | 1284 | 76% |
+| 18 | 21 | +11 | 386 | 48% | 25.5 | 49.4 | 1440 | 75% |
+| 19 | 22 | +12 | 411 | 48% | 25.0 | 48.3 | 1604 | 75% |
+| 20 | 22 | +12 | 423 | 49% | 28.2 | 55.8 | 1778 | 74% |
+| 21 | 23 | +12 | 509 | 49% | 30.6 | 60.5 | 1960 | 75% |
+| 22 | 24 | +13 | 516 | 49% | 30.9 | 61.1 | 2151 | 75% |
+| 23 | 24 | +13 | 527 | 51% | 32.3 | 66.2 | 2351 | 74% |
+| 24 | 24 | +13 | 565 | 51% | 33.6 | 69.0 | 2560 | 74% |
+| 25 | 26 | +15 | 577 | 52% | 33.7 | 70.8 | 2778 | 75% |
 | 26 | 26 | +15 | 702 | 52% | 25.9 | 54.5 | 3004 | 74% |
 | 27 | 26 | +15 | 724 | 52% | 26.9 | 56.5 | 3240 | 74% |
 | 28 | 27 | +16 | 797 | 54% | 27.8 | 60.9 | 3484 | 74% |
@@ -291,10 +292,10 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 | Boss floor | Party | Boss HP | Boss damage per second (raw) |
 |---|---|---|---|
 | 5 | 5 | 1851 | 5.2 |
-| 10 | 5 | 3532 | 14.1 |
-| 15 | 5 | 4945 | 30.3 |
-| 20 | 5 | 6670 | 68.0 |
-| 25 | 5 | 7574 | 102.5 |
+| 10 | 5 | 3532 | 13.5 |
+| 15 | 5 | 4945 | 27.8 |
+| 20 | 5 | 6670 | 63.7 |
+| 25 | 5 | 7574 | 95.3 |
 | 30 | 5 | 9387 | 197.2 |
 
 ---
@@ -327,20 +328,20 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 
 **Fixed:**
 1. **Early floors (Q-83).** Regular fights on floors 1–4 take 30–31 s and deal 37–43% of party HP (were 42–63 s and 57–80%). Careful play beats the floor-5 boss about 80% of the time at the first attempt (was never). Careful wipes fell from 17 to about 11 per campaign. Elite fights on floors 4–5 still down a member in 47–71% of fights.
-2. **Ultimates (Q-84).** Cooldowns tick only in combat, so elite fights last 28–58 s (were 4–17 s from floor 9). The shorter ultimate cooldowns of Q-90 brought late elite fights back down to 28–39 s (Q-91).
+2. **Ultimates (Q-84).** Cooldowns tick only in combat, so elite fights last 28–58 s (were 4–17 s from floor 9). The shorter ultimate cooldowns of Q-90 brought late elite fights back down to 28–39 s. Q-91's elite HP multiplier put careful elite fights on floors 9–25 at 50–60 s again; floors 26–30 are still at 30–35 s (finding 8).
 3. **Fight length (Q-85).** With the HP multiplier, careful regular fights take 28–33 s on every floor (were 12–63 s). Careful boss fights take about 200–250 s.
 4. **Potions (Q-87).** A careful party drinks 2–4 potions per regular floor from floor 16, against 6 dropped (was under 1 against 8).
-5. **Bosses for careful play (Q-88).** First-attempt wins of 74–86% across the six boss floors, in 199–233 s (`reports/boss_grid.md`: 40 seeds, 160 trial fights per floor; retuned 2026-12-01 for the back-row flank cut and between-fight healing, Q-92). A floor's estimate moves by about ±10–15 points between runs, because each change to an earlier boss changes how the party reaches the later ones.
+5. **Bosses for careful play (Q-88).** First-attempt wins of 77–86% across the six boss floors, in 190–235 s (`reports/boss_grid.md`: 40 seeds, 160 trial fights per floor; retuned 2026-12-01 for the back-row flank cut and between-fight healing, Q-92, and again for the harder late fights, Q-91). A floor's estimate moves by about ±10–15 points between runs, because each change to an earlier boss changes how the party reaches the later ones.
 
-6. **Typical play meets most of its boss targets (Q-90).** First-attempt wins over 40 seeds (160 trial fights per boss), after the 2026-12-01 retunes (Q-92). Every careful and typical figure is within 5 points of its target (about the noise between runs) except floor 20's careful rate, and floor 10's typical rate in the campaign run below. Floor 10's typical rate can't reach 40% without pushing careful play above 80%:
+6. **Typical play meets its boss targets (Q-90).** First-attempt wins over 40 seeds (160 trial fights per boss), after the 2026-12-01 retunes (Q-92, Q-91). Every careful and typical figure is within 5 points of its target (about the noise between runs) except floor 30's careful rate (86%) and floor 20's typical rate (17%):
 
    | Boss floor | 5 | 10 | 15 | 20 | 25 | 30 |
    |---|---|---|---|---|---|---|
-   | Careful (target 75–80%) | 77% | 74% | 80% | 86% | 81% | 79% |
-   | Typical (target 40–60%; 20–40% from floor 15) | 43% | 38% | 34% | 22% | 28% | 26% |
-   | Careless (target 0–10%, Q-86) | 0% | 0% | 0% | 0% | 1% | 19% |
+   | Careful (target 75–80%) | 77% | 83% | 78% | 79% | 79% | 86% |
+   | Typical (target 40–60%; 20–40% from floor 15) | 43% | 36% | 35% | 17% | 23% | 36% |
+   | Careless (target 0–10%, Q-86) | 0% | 0% | 0% | 0% | 2% | 14% |
 
-   Over whole campaigns (80 seeds, one first attempt each), careful play beats 77% of bosses at the first attempt (73/75/78/80/78/81% on floors 5–30) and typical play 29% (43/25/29/29/23/25%). It was 0% before Q-90. Careless play beats 2% (0/0/0/0/1/13%); see finding 7.
+   Over whole campaigns (80 seeds, one first attempt each), careful play beats 79% of bosses at the first attempt (73/86/81/69/81/81% on floors 5–30) and typical play 32% (43/40/31/26/23/29%). It was 0% before Q-90. Careless play beats 2% (0/0/0/0/0/11%); see finding 7.
 
    **How it got there, 2026-11-30** (each step chosen by the project lead):
    - **Typical play turns to face summoned helpers.** On its own it changed nothing (0–4%).
@@ -385,8 +386,35 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
    - First-attempt boss wins are 0–1%, except floor 30 at 13% (19% in `reports/boss_grid.md`), a little over 0–10%.
    - Careful and typical play don't change.
 
-   **Resolved 2026-12-01:** the floor 4–5 falls and the floor 30 boss are accepted as close enough. Late fights may get harder once Q-91 is settled, so the careless falls get re-checked then.
-8. **Late fights hit softly (Q-91).** From floor 13, careful regular fights deal 28–35% of party HP (target 40–50%; 31–37% before the back-row flank cut, Q-92). From floor 9, elite fights take 26–37 s (target 45–60 s), shorter since the ultimate cooldowns were cut (Q-90). The Occultist spends 60–75% of her Mana per regular fight (target 40–60%).
+   **Resolved 2026-12-01:** the floor 4–5 falls and the floor 30 boss are accepted as close enough. Late fights may get harder once Q-91 is settled, so the careless falls get re-checked then. **Re-checked with Q-91 (2026-12-01):** careless falls on floors 13–25 rose to 34–48%; the project lead accepted up to 48% on floors 18–25.
+
+8. **Late fights (Q-91): floors 9–25 decided 2026-12-01, floors 26–30 still open.** Before: from floor 13, careful regular fights dealt 28–35% of party HP (target 40–50%), and from floor 9 elite fights took 26–37 s (target 45–60 s), shorter since the ultimate cooldowns were cut (Q-90).
+
+   **Decided** (the project lead's choices, values tuned with the simulation on the farm hosts):
+   - Monster damage ×1.25–1.45 on floors 13–25 (`MONSTER_DMG_SCALE`), set per floor for about 43% careful damage. Floors 23–25 were then trimmed by about 0.1 because careful falls reached 6–9%.
+   - Every monster in an elite fight gets more HP from floor 9 (`ELITE_HP_SCALE`). The first try (×1.4–1.9, aimed at 50 s) overshot: fight length grows faster than HP, because the harder-hitting monsters down members and the party deals less damage. Careful elite fights took 57–79 s and downed a member in 9–45% of them. Floors 13–25 were cut to ×1.35–1.55, giving 50–58 s.
+   - Careful play saves mana potions for bosses from floor 15 (`SIM_POLICIES` careful "late", `potion_res_non_boss` 0.05: in other fights it drinks one only below 5% of the pool).
+   - Bosses on floors 10–25 retuned with `tools/boss_grid.gd` (`BOSS_DMG_MULT` 1.41 → 1.35, 2.02 → 1.85, 3.07 → 2.88, 3.52 → 3.27).
+
+   **Why careful play saves potions.** With the harder late fights, typical play beat careful play on the floor 20 boss (85% against 73%), and the grid couldn't fit both targets on floors 15 and 20. A probe (40 seeds, each boss refought with the arriving party's potions or settings changed) found the cause in the arriving party, not its fight settings: typical play, which keeps resources in reserve from floor 15 and drinks mana potions only below 10%, reached floor 20 with 10.6 mana potions, careful play with 4.2. The bosses mostly test mana potions:
+
+   | Floor 20 boss, first-attempt wins | Own potions | 0 potions | 4 potions | 11 potions |
+   |---|---|---|---|---|
+   | Careful party (4.2 on arrival) | 65–74% | 10% | 83% | 99% |
+   | Typical party (10.6 on arrival) | 85–90% | 13% | 83% | 88% |
+
+   Saving potions only in regular fights still left careful play at 5.2, because the longer elite fights used them up, so it saves them in elite fights too. Saving them from floor 1 made careful play so strong on floors 5–10 that typical play fell to 8% on the floor 10 boss, so it starts on floor 15, where typical play's own late caution starts.
+
+   **Result (80 seeds), floors 13–25:**
+   - Careful regular fights deal 38–43% of party HP, and a member falls in 2–6% of them (6% on floors 20–21 and 23–25, a little over 5%). Careful elite fights take 50–58 s and down a member 14–32% of the time (was 0–3%; accepted).
+   - Typical play: 36–41% damage, falls 5–12%. Careless falls 34–48% (accepted up to 48% on floors 18–25).
+   - Wipes per campaign: careful 9.3, typical 21.3, careless 71 (were 8.8, 20.3 and 50). Nobody goes Starving.
+   - Boss wins: finding 6.
+
+   **Still open:**
+   - **Floors 26–30:** careful regular fights deal 29–32%, elite fights take 30–35 s, and careless play does oddly well there: its Doctor spends more Faith per fight (34–35%, against 20–29% on floors 13–25), its falls drop to 21–27%, and it rests half as often.
+   - **The Occultist's Mana:** careful play spends 60–83% per regular fight (target 40–60%).
+
 **Resolved 2026-12-01:**
 
 9. **Act I abilities made floors 3–5 too hard (Q-92, resolved 2026-12-01 with the values below).** *Now, after options (b), (c) and (d), three more levers, healing between fights, a floor 4–5 damage cut and boss retunes:* a member falls in 1%, 2% and 4% of careful regular fights on floors 3–5, **on target** (under 5%). Those fights take 26–30 s and deal 36–40% of party HP, so floors 4–5 are a little under the 40–50% damage target (36% and 38%). Elite fights there down a member 18–49% of the time, and careful wipes are about 9 per campaign. Typical play, which doesn't heal between fights, still loses a member in 5%, 9% and 16% of regular fights on floors 3–5 (the falls target is set for careful play). The back-row flank cut and the healing also apply on floors 6–30. There, careful falls in regular fights are 0–1% (were 2–8%), late regular fights hit softer (Q-91), and all six bosses were retuned. Floor 1, where the Soldier starts alone, is still at 8%. The steps that got here:

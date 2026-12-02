@@ -76,6 +76,19 @@ func test_floors_one_to_five_use_act_one_types() -> void:
 		assert_eq(m.type_id, "", "no Act II types yet: generic monsters")
 
 
+func test_elite_fights_get_more_hp_from_floor_nine() -> void:   # Q-91 ELITE_HP_SCALE
+	var sim := CampaignSim.new(data, 3, "careful")
+	assert_eq(float(data.row(8)["elite_hp_scale"]), 1.0)
+	var row := data.row(13)
+	var scale := float(row["elite_hp_scale"])
+	assert_gt(scale, 1.0)
+	for m in sim._make_monsters(13, "elite", 5):
+		assert_almost_eq(m.max_hp, float(row["t3_hp"]) * float(data.tier(m.tier)["hp"]) * scale, 0.01)
+		assert_eq(m.hp, m.max_hp)
+	for m in sim._make_monsters(13, "regular", 5):
+		assert_almost_eq(m.max_hp, float(row["t3_hp"]) * float(data.tier(m.tier)["hp"]), 0.01, "regular fights don't")
+
+
 func test_ai_sets_the_attack_direction() -> void:
 	var sim := CampaignSim.new(data, 3, "careful")
 	var counts := [0, 0, 0, 0]

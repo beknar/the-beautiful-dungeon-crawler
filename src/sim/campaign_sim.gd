@@ -289,6 +289,11 @@ func _make_monsters(f: int, kind: String, alive_n: int) -> Array:
 			t = 1
 		list.append(CombatSim.make_for_floor(data, row, f, t, rng))   # an act's monster types, if it has any (Q-45)
 		total += float(data.tier(t)["hp"])
+	if kind == "elite":   # Q-91: tougher elite fights (ELITE_HP_SCALE)
+		var hp_scale := float(row.get("elite_hp_scale", 1.0))
+		for m in list:
+			m.max_hp *= hp_scale
+			m.hp = m.max_hp
 	var counts := [0, 0, 0, 0]
 	for m in list:
 		m.dir = _attack_dir(m, counts)

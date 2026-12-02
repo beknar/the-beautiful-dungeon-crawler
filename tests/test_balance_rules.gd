@@ -327,6 +327,21 @@ func test_play_styles_drink_potions_at_their_thresholds() -> void:   # SIM_POLIC
 		assert_eq(sim._drink_if_needed(h), case[2], "%s at %d%% HP" % [case[0], int(float(case[1]) * 100)])
 
 
+func test_careful_play_saves_mana_potions_for_bosses_late() -> void:   # Q-91 potion_res_non_boss
+	var careful := CampaignSim.new(data, 1, "careful")
+	for case in [[15, "regular", 0.10, false], [15, "regular", 0.03, true], [15, "wanderer", 0.10, false],
+			[15, "elite", 0.10, false], [15, "elite", 0.03, true], [15, "boss", 0.10, true], [15, "boss", 0.20, false],
+			[14, "regular", 0.10, true], [14, "elite", 0.10, true]]:   # before floor 15 it drinks as before
+		var h := _hero("Occultist", "back")
+		h.pool_max = 100.0
+		h.res = float(case[2]) * h.pool_max
+		var sim := _sim_with([h])
+		sim.ctx.pol = careful.policy_for_floor(int(case[0]))
+		sim.ctx.kind = case[1]
+		sim.ctx.res_potions = 1
+		assert_eq(sim._drink_if_needed(h), case[3], "floor %d %s fight at %d%% Mana" % [case[0], case[1], int(float(case[2]) * 100)])
+
+
 func test_campaign_is_deterministic() -> void:   # NFR-DET-01
 	var a := CampaignSim.new(data, 42, "careful")
 	var b := CampaignSim.new(data, 42, "careful")
