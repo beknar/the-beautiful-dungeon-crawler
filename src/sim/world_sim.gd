@@ -55,8 +55,14 @@ func _setup(combat_seed: int) -> void:
 	combat.lose_track_s = float(dungeon.c("LOSE_TRACK_S"))
 	combat.level = int(dungeon.party["level"])
 	var maker := CampaignSim.new(balance, 0, "careful")   # one source of hero stats for the game and the sim
+	var shields: Dictionary = dungeon.party.get("shields", {})   # placeholder until items (data/party.json)
 	for cls in dungeon.party["members"]:
-		combat.members.append(maker.make_hero(String(cls), combat.level))
+		var h := maker.make_hero(String(cls), combat.level)
+		var block := float(shields.get(cls, 0.0))
+		if block > 0.0:   # the Soldier's shield blocks +30% (class-abilities.md, data/actions.json)
+			block += float(combat.get_actions().data["classes"].get(cls, {}).get("shield_bonus", 0.0))
+		h.shield = block
+		combat.members.append(h)
 		combat.orders.append(GridCombat.ORDER_ATTACK)
 
 
@@ -90,6 +96,16 @@ func set_light_radius(r: int) -> void:
 ## Sets a member's standing order ("attack" or "hold"). Works while paused (TIM-02).
 func set_order(member: int, order: String) -> void:
 	combat.orders[member] = order
+
+
+## Member i uses a combat action (CMB-05): now if it can, or as soon as its cooldown is over, which is
+## how actions chosen while paused work (TIM-02). Returns false if the action can't be used at all.
+func act(member: int, action: String) -> bool:
+	if combat.game_over:
+		return false
+	var ok := combat.queue(member, action, clock.paused)
+	_drain_events()
+	return ok
 
 
 ## Advances the world by real_delta seconds of real time. Does nothing while paused.

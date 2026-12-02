@@ -52,14 +52,15 @@ addons/gut/         GUT 9.7.1 unit-test framework (third-party; don't edit)
 data/balance.json   generated balance constants and per-floor tables (from tools/balance_model.py)
 data/dungeon.json   hand-authored exploration and floor-generation constants (tick, light radius, floor sizes, rooms, doors, encounters)
 data/monsters.json  monster types (name, act, tier, walking speed, and its AI profile and abilities: approved for all six acts); stats come from the tier and balance.json. The balance simulation uses the typed monsters on their act's floors
-data/party.json     the Prototype's test party
+data/party.json     the Prototype's test party (and placeholder shields until items exist)
+data/actions.json   combat actions: CMB-05 order, each class's level-1 Cast and Special Move (read by CombatActions)
 data/recipes.json   crafting recipes and materials (Q-44; not used by code yet)
-src/sim/            pure-GDScript simulation (RefCounted, no Nodes). Balance: BalanceData, CombatSim, CampaignSim. Exploration: DungeonData, FloorMap, FloorGenerator, PartyMover, AutoMap, GameClock, WorldSim. Combat: GridCombat, FloorMonster. Shared formulas: Rules (hit, damage, crit, modifiers, row targeting), used by both CombatSim and GridCombat
+src/sim/            pure-GDScript simulation (RefCounted, no Nodes). Balance: BalanceData, CombatSim, CampaignSim. Exploration: DungeonData, FloorMap, FloorGenerator, PartyMover, AutoMap, GameClock, WorldSim. Combat: GridCombat, FloorMonster, CombatActions (the eight actions, CMB-05). Shared formulas: Rules (hit, damage, spell damage, crit, flee, modifiers, row targeting), used by both CombatSim and GridCombat
 tools/              balance_model.py (generates data/); run_balance_sim.gd, merge_balance_sim.gd, boss_grid.gd and debug_sim.gd (headless runners); balance_report.gd (shared by the runners); remote_setup.ps1 and distributed_sim.ps1 (simulation hosts); print_floor.gd (prints a generated floor as text)
 reports/            balance_sim.md, balance_sim.json and boss_grid.md (simulation output; regenerate, don't hand-edit). reports/parts/ and reports/grid_parts/ hold part files (git-ignored)
 tests/              GUT tests
 src/view/           rendering that reads sim state: DungeonView (first-person view, placeholder geometry) and dungeon.gdshader (light radius fade, Q-04)
-src/ui/             MainScreen (owns the WorldSim, lays out the 1440 x 900 screen) and the HUD: HudTheme (GDD §14.2 palette), MapCanvas (minimap and full map), PartyCard, MovePad, Controls (input bindings), GameMenu (Esc menu and Options) and DisplaySettings (window mode and size, saved in user://settings.cfg)
+src/ui/             MainScreen (owns the WorldSim, lays out the 1440 x 900 screen) and the HUD: HudTheme (GDD §14.2 palette), MapCanvas (minimap and full map), PartyCard, MovePad, ViewClick (mouse and touch movement on the view), ActionBar (the combat action strip), Controls (input bindings), GameMenu (Esc menu and Options) and DisplaySettings (window mode and size, saved in user://settings.cfg)
 scenes/main.tscn    the main scene (root Control with MainScreen); build UI in code or through godot-ai, don't hand-edit .tscn
 assets/             planned: imported assets plus assets/MANIFEST.md
 ```

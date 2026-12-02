@@ -11,6 +11,18 @@ static func mod(score: int) -> int:
 	return floori((score - 10) / 2.0)
 
 
+## A spell's or Ki attack's base damage before the hit roll and crit: its power × the floor's K factor
+## (balance.md §2: the average hit at that floor ÷ 25, so a power keeps pace with gear and levels).
+static func spell_damage(power: float, k_factor: float) -> float:
+	return power * k_factor
+
+
+## Flee chance (CMB-09, Q-24): 5% + 5% × (the party's best CHA mod − the strongest enemy's CHA mod),
+## plus status effects, clamped to 0–100%.
+static func flee_chance(party_best_cha_mod: int, enemy_cha_mod: int, status_bonus: float = 0.0) -> float:
+	return clampf(0.05 + 0.05 * (party_best_cha_mod - enemy_cha_mod) + status_bonus, 0.0, 1.0)
+
+
 ## Hit rule (CMB-06, CMB-08): d20 + attack bonus + status modifiers > target AC. A natural 1 always
 ## misses. The top `crit_chance` of the die (a natural 20 at 5%) always hits and is a critical hit.
 ## Uses exactly one draw from rng.

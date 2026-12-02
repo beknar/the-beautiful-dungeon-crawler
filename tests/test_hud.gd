@@ -128,6 +128,40 @@ func test_on_screen_buttons() -> void:   # Q-29, UI-15: Inventory, Character, Pa
 	assert_true(screen.menu.visible)
 
 
+func test_action_bar() -> void:   # UI-14, CMB-05
+	await get_tree().process_frame
+	var bar := screen.action_bar
+	assert_eq(bar.buttons.size(), 8)
+	var r := Rect2(bar.position, bar.size)
+	assert_true(MainScreen.VIEW_RECT.encloses(r), "inside the view")
+	var log_panel: Control = screen.get_node("MessageLog")
+	assert_false(r.intersects(log_panel.get_rect()), "clear of the message log")
+	assert_false(r.intersects(screen.move_pad.get_rect()), "clear of the movement pad")
+	screen.select_member(4)
+	screen._refresh(0.0)
+	assert_string_contains(bar.title.text, "Occultist")
+	assert_string_contains(bar.buttons["cast"].tooltip_text, "Fire")
+	assert_true(bar.buttons["use_item"].disabled, "no items yet")
+	screen.select_member(4)
+	bar.buttons["swap_row"].pressed.emit()
+	screen._refresh(0.0)
+	assert_eq(screen.cards[4].hero.row, "front")
+	assert_eq(screen.cards[4].position.y, 674.0, "its card moves to the top row")
+
+
+func test_f_keys_and_shoulder_combos() -> void:   # CTL-04
+	assert_eq(Controls.shoulder_action(JOY_BUTTON_X, true, false), "cast")
+	assert_eq(Controls.shoulder_action(JOY_BUTTON_B, false, true), "flee")
+	assert_eq(Controls.shoulder_action(JOY_BUTTON_RIGHT_SHOULDER, false, true), "ultimate")
+	assert_eq(Controls.shoulder_action(JOY_BUTTON_X, false, false), "", "X alone is still the inventory")
+	var f4 := InputEventAction.new()
+	f4.action = "act_defend"
+	f4.pressed = true
+	screen.select_member(0)
+	screen._unhandled_input(f4)
+	assert_gt(screen.world.combat.members[0].defending, 0.0, "F4 Defends")
+
+
 func test_p_pauses_while_a_screen_is_open() -> void:   # CTL-03 (review fix)
 	screen.open_screen("inventory")
 	var p := InputEventAction.new()

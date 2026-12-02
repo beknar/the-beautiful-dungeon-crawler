@@ -15,8 +15,10 @@ extends RefCounted
 ## - Monsters within ALERT_RADIUS that can see an alerted monster join it. An alerted monster that has
 ##   neither a path to the party nor sight of it for LOSE_TRACK_S gives up; combat ends when no alerted
 ##   monster is left. (Proposed rules, GDD §8.1.)
-## - Not yet: Guarding (CMB-15's guard clause), back-row attacks and Swap Row (PTY-02) come with the
-##   Vertical Slice actions (CMB-05).
+## - The eight actions (CMB-05) are CombatActions: a member's chosen action runs as soon as its
+##   cooldown allows, and can be chosen while paused (queue(), TIM-02). Front-row members with the
+##   "attack" order still swing at the faced monster on their own between actions.
+## - Not yet: Guarding (CMB-15's guard clause), Use Item and the ultimates' effects.
 
 const ORDER_ATTACK := "attack"
 const ORDER_HOLD := "hold"
@@ -36,6 +38,30 @@ var level := 1
 var active := false
 var game_over := false
 var messages: Array[String] = []  # drained by WorldSim into its log
+var actions: CombatActions        # the combat actions (CMB-05); made on first use
+var queued: Dictionary = {}       # member index -> an action waiting for its cooldown (TIM-02)
+var flee_grace := 0.0             # seconds after a successful Flee in which no monster notices the party
+
+
+## The combat actions, made on first use (they read data/actions.json).
+func get_actions() -> CombatActions:
+	if actions == null:
+		actions = CombatActions.new(self)
+	return actions
+
+
+## Member i wants `action`: it's used now if it can be, otherwise it waits until its cooldown is over.
+## With `defer` (chosen while paused, TIM-02) it always waits for the next tick. An action blocked
+## for any other reason is refused. Returns true if it was used or queued.
+func queue(i: int, action: String, defer := false) -> bool:
+	var reason := get_actions().blocked_reason(i, action)
+	if reason == "" and not defer:
+		queued.erase(i)
+		return get_actions().perform(i, action)
+	if reason == "" or reason == "Cooling down":
+		queued[i] = action
+		return true
+	return false
 
 
 func monster_at(p: Vector2i) -> FloorMonster:
@@ -60,18 +86,51 @@ func alive_members() -> Array:
 func tick(dt: float) -> void:
 	if game_over:
 		return
+	flee_grace = maxf(0.0, flee_grace - dt)
 	for m in monsters:
-		if m.alive() and not m.alerted and _sees_party(m):
+		if m.alive() and not m.alerted and flee_grace <= 0.0 and _sees_party(m):
 			alert(m)
 	for m in monsters:
 		if m.alive() and m.alerted:
+			if m.stun_left > 0.0:   # Stunned: no moving, no attacking
+				m.stun_left = maxf(0.0, m.stun_left - dt)
+				continue
 			_monster_act(m, dt)
 	for h in members:   # cooldowns run in real time, in or out of a fight (TIM-04)
-		h.cd = maxf(0.0, h.cd - dt)
+		_tick_member(h, dt)
+	for i in queued.keys():   # chosen actions waiting for their cooldowns
+		var action: String = queued[i]
+		var reason := get_actions().blocked_reason(i, action)
+		if reason == "":
+			queued.erase(i)
+			get_actions().perform(i, action)
+		elif reason != "Cooling down":
+			queued.erase(i)   # no longer possible (nothing ahead, out of Mana, ...)
 	if active:
 		_party_act()
 	update_occupancy()
 	_check_end()
+
+
+## A member's timers: the action cooldown and ability cooldowns run in real time; the ultimate's only
+## in combat (CMB-18); Defend and Iron Skin wear off. Mana, Faith and Ki come back at the in-combat
+## rate in a fight and trickle back outside one (Q-77, Q-82); Stamina comes back all the time.
+func _tick_member(h: CombatSim.Hero, dt: float) -> void:
+	h.cd = maxf(0.0, h.cd - dt)
+	for k in h.abil.keys():
+		if String(k) != "iron_skin_taken":
+			h.abil[k] = maxf(0.0, float(h.abil[k]) - dt)
+	h.defending = maxf(0.0, h.defending - dt)
+	if active:
+		h.ult_cd = maxf(0.0, h.ult_cd - dt)
+	if h.down:
+		return
+	if h.uses_pool():
+		var rate := float(balance.c("IN_COMBAT_REGEN_BASE")) + float(balance.c("IN_COMBAT_REGEN_PER_MOD")) * h.key_mod \
+			if active else float(balance.c("OUT_OF_COMBAT_REGEN")) * h.pool_max
+		h.res = minf(h.pool_max, h.res + rate * dt)
+	if h.stamina_max > 0.0:
+		h.stamina = minf(h.stamina_max, h.stamina + (1.5 + 0.1 * h.con_mod) * dt)
 
 
 ## Starts combat with m, if it isn't already in it, and alerts the monsters near it (CMB-02).
@@ -178,6 +237,10 @@ func _monster_attack(m: FloorMonster, world_dir: int) -> void:
 	var crit := float(balance.c("CRIT_MULT")) if r == Rules.Roll.CRIT else 1.0
 	var dmg := Rules.monster_damage(rng, m.stats.dmg, target.armor, crit) \
 		* Rules.flank_taken(target.row, rel, float(balance.c("BACK_ROW_FLANK_TAKEN")))   # CMB-15, Q-92
+	if target.defending > 0.0:   # a Defending member's shield blocks its share (CMB-11)
+		dmg *= 1.0 - target.shield
+	if float(target.abil.get("iron_skin_left", 0.0)) > 0.0:
+		dmg *= float(target.abil.get("iron_skin_taken", 1.0))
 	target.hp -= dmg
 	messages.append("The %s %s the %s for %d." % [m.name, "crits" if r == Rules.Roll.CRIT else "hits", target.cls, ceili(dmg)])
 	if target.hp <= 0.0:
@@ -186,12 +249,12 @@ func _monster_attack(m: FloorMonster, world_dir: int) -> void:
 		messages.append("The %s falls unconscious." % target.cls)
 
 
+## Front-row members with the "attack" order swing at the faced monster when their cooldown is over,
+## unless they have an action waiting (queue()).
 func _party_act() -> void:
-	var row := balance.row(floor_num)
-	var lvl := Rules.level_mult(level, float(balance.c("DAMAGE_PER_LEVEL")))
 	for i in members.size():
 		var h := members[i]
-		if not h.alive():
+		if not h.alive() or queued.has(i):
 			continue
 		if h.cd > 0.0 or orders[i] != ORDER_ATTACK or h.row != "front":
 			continue
@@ -199,16 +262,43 @@ func _party_act() -> void:
 		if target == null:
 			continue
 		h.cd = Rules.action_cooldown(h.weapon_cd, 1.0, float(balance.c("MIN_ACTION_CD_S")))
-		alert(target)
-		var dmg := Rules.hero_weapon_attack(rng, h, h.atk, target.stats.ac, float(row["rarity"]), lvl, 1.0,
-				float(balance.c("CRIT_CHANCE")), float(balance.c("CRIT_MULT")), bool(balance.c("OFFHAND_ADDS_STAT_MOD")))
-		if dmg <= 0.0:
-			messages.append("The %s misses the %s." % [h.cls, target.name])
-			continue
-		target.stats.hp -= dmg
-		messages.append("The %s hits the %s for %d." % [h.cls, target.name, ceili(dmg)])
-		if not target.alive():
-			messages.append("The %s dies." % target.name)
+		get_actions().cd_total[i] = h.cd
+		hero_strike(h, target, 1.0)
+
+
+## A member's weapon attack on monster m (CMB-06..08), with a damage multiplier (Shadowstep's +25%).
+func hero_strike(h: CombatSim.Hero, m: FloorMonster, mult: float) -> void:
+	alert(m)
+	var row := balance.row(floor_num)
+	var lvl := Rules.level_mult(level, float(balance.c("DAMAGE_PER_LEVEL")))
+	var dmg := Rules.hero_weapon_attack(rng, h, h.atk, m.stats.ac, float(row["rarity"]), lvl, mult,
+			float(balance.c("CRIT_CHANCE")), float(balance.c("CRIT_MULT")), bool(balance.c("OFFHAND_ADDS_STAT_MOD")))
+	if dmg <= 0.0:
+		messages.append("The %s misses the %s." % [h.cls, m.name])
+		return
+	m.stats.hp -= dmg
+	messages.append("The %s hits the %s for %d." % [h.cls, m.name, ceili(dmg)])
+	check_death(m)
+
+
+## A spell or Ki attack from member h on monster m: a hit roll, then Rules.spell_damage (×2 on a
+## crit). Returns the damage dealt, 0 on a miss.
+func hero_spell(h: CombatSim.Hero, m: FloorMonster, power: float) -> float:
+	var r := Rules.roll_hit(rng, h.atk, m.stats.ac, float(balance.c("CRIT_CHANCE")))
+	if r == Rules.Roll.MISS:
+		return 0.0
+	var dmg := Rules.spell_damage(power, float(balance.row(floor_num)["k_factor"])) \
+		* Rules.level_mult(level, float(balance.c("DAMAGE_PER_LEVEL")))
+	if r == Rules.Roll.CRIT:
+		dmg *= float(balance.c("CRIT_MULT"))
+	m.stats.hp -= dmg
+	return dmg
+
+
+func check_death(m: FloorMonster) -> void:
+	if not m.alive() and not m.stats.fled:
+		m.stats.fled = true   # counted once; alive() stays false
+		messages.append("The %s dies." % m.name)
 
 
 func _check_end() -> void:

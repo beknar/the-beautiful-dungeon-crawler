@@ -56,6 +56,7 @@ class Hero:
 	var slowed := 0.0        # Slowed: cooldowns ×2 (GDD §8.4)
 	var weak_left := 0.0     # Weakened (Q-45, Acts II–VI): deals weak_amt less damage while it lasts
 	var weak_amt := 0.0
+	var shield := 0.0        # the share a carried shield blocks while Defending (CMB-11); 0 = no shield
 
 	func alive() -> bool:
 		return not down
@@ -485,7 +486,7 @@ func _spell(h: Hero, source_dmg: float, targets: int, roll: bool, melee := false
 		return null
 	faced.sort_custom(func(a, b): return a.hp < b.hp)
 	var primary: Monster = faced[0]
-	var base := source_dmg * _k()
+	var base := Rules.spell_damage(source_dmg, _k())
 	if roll:
 		var r := _roll_hit(h.atk, primary.ac)
 		if r == Rules.Roll.MISS:

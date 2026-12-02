@@ -164,6 +164,25 @@ Attack, Cast, Use Item, Defend, Swap Row, Flee, Special Move, Ultimate Move.
 
 Ultimate cooldowns count down **only during combat** (Q-84), so a party can't walk around until every ultimate is ready.
 
+**Built for the Vertical Slice (2026-12-01, `data/actions.json`).** Each class has its level-1 kit from `class-abilities.md`:
+
+| Class | Cast | Special Move |
+|---|---|---|
+| Soldier | none | Shield Bash: stuns the monster ahead (needs a shield) |
+| Assassin | none | Shadowstep: hits a monster at a side or behind without turning |
+| Martial Artist | Straight Punch (the basic Ki-Strike, melee) | Iron Skin |
+| Doctor | Cure | Triage |
+| Occultist | Fire | Mana Strike |
+
+More spells and moves come as characters learn them.
+
+How the actions work:
+- **Choosing an action.** An action used while its cooldown is running waits for it. One chosen while paused waits for the game to resume (TIM-02). Front-row members still swing at the faced monster on their own between actions.
+- **Defend.** The member Defends for **2 s** *(proposed)*, and their shield blocks its % (CMB-11).
+- **Flee.** Uses CMB-09. Characters have no attributes yet, so every CHA modifier is 0 and the chance is 5%. On a success, every monster loses track of the party, and none notices it again for **5 s** *(proposed)*.
+- **Cure** heals the member with the lowest share of their HP *(proposed, until heals can be aimed)*.
+- **Use Item** waits for the item system. **Ultimate Moves** unlock at level 8 (`class-abilities.md`).
+
 ### 8.2a Floor bosses
 
 Every floor boss (floors 5, 10, 15, 20, 25, 30) uses the same three abilities (Q-88, CMB-17). Its look and theme come from `bestiary.md`.
@@ -738,7 +757,10 @@ The selected card has a gold outline. A card that has just taken damage flashes 
 
 **On-screen buttons (Q-29, UI-15).** Four buttons are always on screen, in a row at the **top right of the view**, 40 px tall so they're easy to tap: **Inventory** (same as I), **Character** (same as C, the character sheets), **Pause** (same as P) and **Menu** (same as Esc). They work with a mouse and by touch.
 
-**Ability activation (Q-29, UI-14).** The selected member's card shows a strip of **action buttons**, each with its cooldown bar: Attack, Cast, Use Item, Defend, Swap Row, Flee, Special Move and Ultimate Move. Tapping or clicking one does the same as F1–F8. Pick the member by tapping their card, then the action. The strip comes with the combat actions (Vertical Slice).
+**Ability activation (Q-29, UI-14).** The selected member's **action strip** sits at the **bottom centre of the first-person view**, between the message log and the movement pad. It has eight 40 px buttons, each with a cooldown bar that grows: Attack, Cast, Use Item, Defend, Swap Row, Flee, Special Move and Ultimate Move. A title names the member. Tapping or clicking a button does the same as F1–F8. Pick the member by tapping their card, then the action.
+- A greyed button can't be used now; its tooltip says why.
+- A lit button is waiting for its cooldown or for the game to resume.
+- The strip was planned on the selected card, but a 198 × 97 card can't hold eight tappable buttons (changed 2026-12-01).
 
 **Character sheet.** It opens from the Character button, from C, or by right-clicking or long-pressing a party card, which also selects that member. Gear is dragged between the sheet's 8 equipment slots and the pack, by mouse or touch.
 

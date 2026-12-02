@@ -30,7 +30,38 @@ const BINDINGS := {
 	"pause": {"labels": [KEY_P], "buttons": [JOY_BUTTON_Y]},   # Q-29
 	"inventory": {"labels": [KEY_I], "buttons": [JOY_BUTTON_X]},   # UI-15
 	"character": {"labels": [KEY_C], "buttons": [JOY_BUTTON_RIGHT_STICK]},   # UI-15
+	# Combat actions (CTL-04, CMB-05 order): F1-F8. RT and LT are Attack and Defend; the shoulder
+	# combinations (RB + X Cast, ...) are read by MainScreen, since they share the face buttons.
+	"act_attack": {"keys": [KEY_F1], "axis": [JOY_AXIS_TRIGGER_RIGHT, 1.0]},
+	"act_cast": {"keys": [KEY_F2]},
+	"act_use_item": {"keys": [KEY_F3]},
+	"act_defend": {"keys": [KEY_F4], "axis": [JOY_AXIS_TRIGGER_LEFT, 1.0]},
+	"act_swap_row": {"keys": [KEY_F5]},
+	"act_flee": {"keys": [KEY_F6]},
+	"act_special": {"keys": [KEY_F7]},
+	"act_ultimate": {"keys": [KEY_F8]},
 }
+
+## Gamepad shoulder combinations for the other combat actions (GDD §15, Q-29): [shoulder, face
+## button, action]. LB + RB fires the ultimate.
+const SHOULDER_COMBOS := [
+	[JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_X, "cast"],
+	[JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_Y, "use_item"],
+	[JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_A, "special"],
+	[JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_B, "swap_row"],
+	[JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_B, "flee"],
+]
+
+
+## The combat action a gamepad button press makes with the shoulder buttons held, or "".
+static func shoulder_action(button: int, rb_held: bool, lb_held: bool) -> String:
+	if (button == JOY_BUTTON_RIGHT_SHOULDER and lb_held) or (button == JOY_BUTTON_LEFT_SHOULDER and rb_held):
+		return "ultimate"
+	for c in SHOULDER_COMBOS:
+		var held := rb_held if int(c[0]) == JOY_BUTTON_RIGHT_SHOULDER else lb_held
+		if held and int(c[1]) == button:
+			return String(c[2])
+	return ""
 
 ## Movement actions and the party move each one sends.
 const MOVES := {
