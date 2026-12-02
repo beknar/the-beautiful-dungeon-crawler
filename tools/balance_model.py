@@ -252,8 +252,8 @@ BOSS_GROSS_ATTRITION = 2.0   # boss deals 2x party HP over the fight; healing mu
 # on (Q-45, 2026-12-01; were x1.25-1.45 on floors 13-30). Floor 1 cut by 10% once its monsters were
 # sized for the starting gear (balance.md finding 11, 2026-12-02). Recalibrated once the simulation counted
 # armor in the action cooldown (Q-94, 2026-12-02, finding 12): floors 26-30 stay a little under 40% so careful
-# falls stay near 5%. Applies to every monster on the floor, not to the boss's own damage.
-MONSTER_DMG_SCALE = {1: 0.9, 4: 0.95, 5: 0.9, 6: 1.05, 11: 0.9, 12: 0.9, 13: 0.95, 14: 0.95, 16: 1.1,
+# falls stay near 5%; floors 2-3 cut once their armor cut counted only the members in the party. Applies to every monster on the floor, not to the boss's own damage.
+MONSTER_DMG_SCALE = {1: 0.9, 2: 0.85, 3: 0.93, 4: 0.95, 5: 0.9, 6: 1.05, 11: 0.9, 12: 0.9, 13: 0.95, 14: 0.95, 16: 1.1,
                      17: 1.05, 18: 1.15, 19: 1.1, 20: 1.1, 21: 1.05, 22: 1.1, 23: 1.05, 24: 1.1,
                      25: 1.02, 26: 0.95, 27: 0.95, 28: 0.95, 29: 0.95, 30: 0.95}
 # Elite fights: HP multiplier for every monster in an elite fight (any floor not listed: 1.0), so
@@ -358,7 +358,8 @@ def floor_row(f):
     per_action = (HIT_TARGET + CRIT_CHANCE * (CRIT_MULT - 1)) * avg_hit
     class_factor = (4 + DOCTOR_DAMAGE_SHARE) / 5
     # Each member acts at the cooldown of the expected weapon plus their own armor's points (the Occultist
-    # with her Dagger), averaged over the classes (Q-94).
+    # with her Dagger), averaged over the classes (Q-94). An approximation: the simulation's Doctor, Assassin
+    # and Martial Artist pick their own weapons, and MONSTER_HP_SCALE absorbs the difference.
     member_cd = sum(action_cd((OCCULTIST_WEAPON_CD_PTS if n == "Occultist" else weapon_pts) + found_armor[n][1])
                     for n in CLASSES) / len(CLASSES)
     member_dps = per_action * ABILITY_UPLIFT * class_factor / member_cd
@@ -377,14 +378,13 @@ def floor_row(f):
     hero_ac = 10 + sum(dexmods) / len(dexmods) + prof(L)
     t3_atk = round(hero_ac - 20 * (1 - MONSTER_HIT_TARGET))
 
-    if on_starting_gear(f):   # the starting armor, averaged over the members actually in the party
+    if on_starting_gear(f):
         armor_by_class = {name: STARTING_GEAR[name]["armor"] for name in CLASSES}
         armor_pts = {name: STARTING_GEAR[name]["armor_pts"] for name in CLASSES}
-        members = sim_party(f)
     else:
         armor_by_class = {name: found_armor[name][0] for name in CLASSES}
         armor_pts = {name: found_armor[name][1] for name in CLASSES}
-        members = list(CLASSES)
+    members = sim_party(f)   # the armor cut is averaged over the members actually in the party
     front = [armor_by_class[n] for n in members if CLASSES[n]["row"] == "front"]
     back = [armor_by_class[n] for n in members if CLASSES[n]["row"] == "back"]
     reduction = FRONT_HIT_SHARE * sum(front) / len(front) + (1 - FRONT_HIT_SHARE) * sum(back) / len(back)
@@ -426,7 +426,7 @@ def floor_row(f):
 def main():
     rows = [floor_row(f) for f in range(1, 31)]
     out = []
-    out.append("| Floor | Lvl | Party | Prof | Key mod | Weapon (cooldown) | Rarity | Level bonus | Avg hit | Atk bonus | Pool | Stamina | Hero AC | K |")
+    out.append("| Floor | Lvl | Party | Prof | Key mod | Weapon (cooldown without armor) | Rarity | Level bonus | Avg hit | Atk bonus | Pool | Stamina | Hero AC | K |")
     out.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for r in rows:
         out.append(f"| {r['floor']} | {r['level']} | {r['party']} | +{r['prof']} | +{r['key_mod']} | d{r['weapon_die']} ({r['weapon_cd']} s) | +{r['rarity']} | +{int(round(r['level_bonus']*100))}% | {r['avg_hit']} | +{r['attack_bonus']} | {r['pool']} | {r['stamina']} | {r['hero_ac']} | {r['k_factor']} |")

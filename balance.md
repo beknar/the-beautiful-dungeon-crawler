@@ -103,7 +103,7 @@ Monster stats are set per **floor** for a tier-3 monster and scaled by tier. A m
 | **Floor boss** | Its own formula (below) | Its own formula | +2 / +2 | Floors 5, 10, 15, 20, 25, 30 |
 
 - **Tier-3 HP** = one party member's expected damage per second × 30 s × 0.9 × the floor's **HP multiplier**, so one member takes about 30 s to kill one tier-3. Each member's damage per second uses their action cooldown from weapon plus armor points (Q-94). On floor 1 the expected damage per second and the armor cut come from the starting gear (`STARTING_GEAR`) of the members in the simulation's party (findings 11 and 12). Member damage assumes about 50% extra from abilities on top of basic attacks, and counts the Doctor at 40%. The model's ability uplift is too high early and too low late, so the **HP multiplier** (`MONSTER_HP_SCALE`, Q-83, Q-85) is calibrated by the simulation until careful regular fights take about 30 s on every floor: ×0.38–0.69 on floors 1–5, ×0.79–0.96 on floors 6–10, rising to ×1.52 on floor 30 (all floors recalibrated once the simulation counted armor in the action cooldown, Q-94, finding 12). It applies to every monster, bosses included.
-- **Tier-3 damage per hit** = **45%** of an average member's HP ÷ 4.5 hits × the floor's **damage multiplier** (`MONSTER_DMG_SCALE`: ×0.9 on floor 1 for the starting gear, finding 11; ×0.9–0.95 on floors 4–5, Q-92; from floor 6, ×0.9–1.15 per floor so careful regular fights deal about 40–45% of party HP, Q-91, Q-45; ×0.95 on floors 26–30, where more damage raised careful falls well over 5%, finding 12; ×1 elsewhere). The "raw" column below is before the party's armor, which is what monster data stores.
+- **Tier-3 damage per hit** = **45%** of an average member's HP ÷ 4.5 hits × the floor's **damage multiplier** (`MONSTER_DMG_SCALE`: ×0.9 on floor 1 for the starting gear, finding 11; ×0.85 and ×0.93 on floors 2–3, finding 12; ×0.9–0.95 on floors 4–5, Q-92; from floor 6, ×0.9–1.15 per floor so careful regular fights deal about 40–45% of party HP, Q-91, Q-45; ×0.95 on floors 26–30, where more damage raised careful falls well over 5%, finding 12; ×1 elsewhere). The "raw" column below is before the party's armor, which is what monster data stores.
 - **Elite fights:** every monster in an elite fight gets the floor's **elite HP multiplier** on top (`ELITE_HP_SCALE`: ×1.25–1.5 on floors 9–30, ×1 elsewhere, Q-91, recalibrated for Q-45 and Q-94), so careful elite fights last about 50–60 s.
 - **Floor boss HP** = tier-3 HP × party size × 6 × 1.25 × the boss's **HP tuning** (`BOSS_HP_MULT`: ×0.34–0.56; retuned with `tools/boss_grid.gd` after the back-row flank cut, Q-92, for the Act II–VI monsters, Q-45, and for armor in the action cooldown, Q-94). The base is a 3-minute fight against the whole party, with room for ultimates. The tuning brings a careful party's fight to about 3 minutes.
 - **Floor boss damage** = 2 × the party's total HP over 3 minutes × the boss's **damage tuning** (`BOSS_DMG_MULT`: ×1.13 on floor 5 rising to ×4.91 on floor 30; floors 10–30 retuned for Q-91 and Q-45). The tuning sets a careful party's first-attempt win rate to 75–80% (`tools/boss_grid.gd`). It rises steeply because late healing (Mass Cure, Sanctuary, Purifying Light, Miracle, potions) outgrows the base formula, even with Cure and Triage capped (`HEAL_CAPS`, Q-90). **Boss attacks apply Wounded** (healing received −50%, GDD §8.4) (Q-81). The budget is split (Q-88):
@@ -205,7 +205,7 @@ The tables assume an on-level party on each floor (level = floor), with gear fou
 
 ### Heroes: offense and resources
 
-| Floor | Lvl | Party | Prof | Key mod | Weapon (cooldown) | Rarity | Level bonus | Avg hit | Atk bonus | Pool | Stamina | Hero AC | K |
+| Floor | Lvl | Party | Prof | Key mod | Weapon (cooldown without armor) | Rarity | Level bonus | Avg hit | Atk bonus | Pool | Stamina | Hero AC | K |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 1 | 2 | +2 | +3 | d9 (2.0 s) | +0 | +0% | 8.0 | +5 | 100 | 100 | 13.4 | 0.32 |
 | 2 | 2 | 3 | +2 | +3 | d9 (2.0 s) | +0 | +2% | 8.2 | +5 | 115 | 102 | 13.4 | 0.326 |
@@ -280,8 +280,8 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 | Floor | T3 AC | T3 atk | T3 HP | Armor cut | T3 dmg (net) | T3 dmg (raw) | T3 XP (split) | Doctor covers |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 12 | +5 | 49 | 10% | 1.7 | 1.9 | 4 | 100% |
-| 2 | 12 | +5 | 45 | 28% | 2.9 | 4.1 | 18 | 100% |
-| 3 | 12 | +5 | 66 | 28% | 3.8 | 5.4 | 40 | 72% |
+| 2 | 12 | +5 | 45 | 42% | 2.4 | 4.2 | 18 | 100% |
+| 3 | 12 | +5 | 66 | 38% | 3.6 | 5.8 | 40 | 72% |
 | 4 | 13 | +6 | 80 | 28% | 4.6 | 6.5 | 71 | 56% |
 | 5 | 14 | +7 | 97 | 30% | 5.2 | 7.4 | 111 | 60% |
 | 6 | 14 | +7 | 124 | 38% | 7.1 | 11.3 | 160 | 60% |
@@ -550,15 +550,15 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 
 12. **Armor and the Occultist's weapon in the action cooldown (Q-94), floor-1 finds (Q-95), 2026-12-02.** The project lead accepted Q-94's proposal: every simulated hero's action cooldown now comes from the weapon's plus the armor's cooldown points, as §1 and the live game already had it, and the Occultist holds the Dagger (−8) on every floor. Armor points are mostly negative (light −11 to −4, medium −3 to 0, heavy +1 to +7), so simulated heroes got faster. Examples: the starting Soldier went from 1.6 s to 1.05 s, the Occultist from 2.0 s to 1.6 s, and a floor-20 Soldier in Elephant Warrior's Armor (+2) acts every 2.25 s. A GUT test checks that the simulation's floor-1 heroes match the live game's starting gear exactly. For Q-95 the project lead chose to split floors 1 and 2: only floor 1 uses the starting gear (`STARTING_GEAR_FLOORS` = 1), and from floor 2 the party wears floor 1's finds (the best floor-1 weapon and armor its classes can use).
 
-    **Re-tune (farm hosts only).** The model now divides each member's damage by their own cooldown, so tier-3 HP rose with the faster heroes, which overshot: the first 80-seed run had careful regular fights of 31–36 s and bosses at 41–80%. Two calibration rounds set every floor's `MONSTER_HP_SCALE` (now ×0.38 on floor 2 up to ×1.52 on floor 30), `ELITE_HP_SCALE` on floors 25 and 28, and `MONSTER_DMG_SCALE` on floors 4 and 25–30. Raising floors 26–30 to 40% damage doubled careful falls there (2–4% → 7–10%), so they stay at ×0.95: 37–39% damage with 4–5% falls. A 3 × 4 boss grid (40 seeds) and two 160-seed runs set `BOSS_HP_MULT` on floors 5, 15, 20 and 30 to 0.56, 0.56, 0.48 and 0.34 (were 0.59, 0.53, 0.46, 0.32).
+    **Re-tune (farm hosts only).** The model now divides each member's damage by their own cooldown, so tier-3 HP rose with the faster heroes, which overshot: the first 80-seed run had careful regular fights of 31–36 s and bosses at 41–80%. Two calibration rounds set every floor's `MONSTER_HP_SCALE` (now ×0.38 on floor 2 up to ×1.52 on floor 30), `ELITE_HP_SCALE` on floors 25 and 28, and `MONSTER_DMG_SCALE` on floors 2–4 and 25–30. The code review then had the model average the armor cut over the members actually in the party on every floor (it had used all five classes from floor 2), which raised floors 2–3's raw monster hits, so their damage is cut to ×0.85 and ×0.93. Raising floors 26–30 to 40% damage doubled careful falls there (2–4% → 7–10%), so they stay at ×0.95: 37–39% damage with 4–5% falls. A 3 × 4 boss grid (40 seeds) and the 160-seed runs set `BOSS_HP_MULT` on floors 5, 15, 20 and 30 to 0.56, 0.56, 0.48 and 0.34 (were 0.59, 0.53, 0.46, 0.32).
 
     **Result (160 seeds):**
-    - **Careful:** regular fights 29–31 s on every floor, dealing 41–49% of party HP on floors 1–25 and 37–39% on 26–30. Falls are 5% or less except floor 1 (8%, as before) and floors 22 and 24 (6%). Elite fights take 45–58 s.
-    - **Floors 1 / 2:** 31 / 31 s, 49% / 42% damage, falls 8% / 0%.
-    - **First-attempt boss wins** on floors 5–30: careful 79/82/81/76/80/80% (was 74/75/84/75/72/75%), typical 34/40/37/17/23/27%, careless 0/0/0/0/1/10%.
-    - **Wipes per campaign:** careful 11.2, typical 25.2, careless 75.8 (were 10.8, 23.3, 72.3).
+    - **Careful:** regular fights 30–31 s on every floor, dealing 41–49% of party HP on floors 1–25 and 37–39% on 26–30. Falls are 5% or less except floor 1 (8%, as before) and floors 24, 28 and 29 (6%). Elite fights take 46–60 s.
+    - **Floors 1 / 2:** 31 / 31 s, 49% / 43% damage, falls 8% / 0%.
+    - **First-attempt boss wins** on floors 5–30: careful 73/84/78/76/82/72%, 78% overall (was 74/75/84/75/72/75%); typical 31/39/41/19/22/21%; careless 0/0/0/0/0/14%. One boss moves about 5 points from run to run (finding 11).
+    - **Wipes per campaign:** careful 11.7, typical 26.1, careless 76.7 (were 10.8, 23.3, 72.3).
 
-    **Off target, for the project lead:** typical play on the floor 5 boss (34%, target 40–60%) and the floor 20 boss (17%, target 20–40%); damage on floors 26–30 (37–39%, target 40–50%), kept lower for falls; careful falls on floor 1 (8%) and floors 22 and 24 (6%). `reports/` holds the final 160-seed run.
+    **Off target, for the project lead (Q-96):** typical play on the floor 5 boss (31%, target 40–60%) and the floor 20 boss (19%, target 20–40%); careless play on the floor 30 boss (14%, target 0–10%); damage on floors 26–30 (37–39%, target 40–50%), kept lower for falls; careful falls on floor 1 (8%) and floors 24, 28 and 29 (6%). `reports/` holds the final 160-seed run.
 
 **What the simulation simplifies.** Only the main abilities are modelled:
 - Soldier: Shield Bash.

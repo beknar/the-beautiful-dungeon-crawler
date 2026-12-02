@@ -92,7 +92,7 @@ func _cooldown(points: float) -> float:
 func _best_melee(f: int, max_die: int, armor_pts: float) -> Array:
 	var cut := maxi(1, f - int(c("LAG_FLOORS")))
 	var km := int(data.row(f)["key_mod"])
-	var best := [1, 2.0]
+	var best := [1, _cooldown(armor_pts)]
 	var best_dps := -1.0
 	for w in c("MELEE"):
 		var die := int(w[0])
@@ -120,14 +120,15 @@ func _setup_weapon(h: CombatSim.Hero, f: int) -> void:
 			var km := float(h.key_mod)
 			var rar := float(row["rarity"])
 			var twin_dps := (((int(sb[0]) + 1) / 2.0 + km + rar) + ((int(sb[0]) + 1) / 2.0 + rar)) / float(sb[1])
-			var single_dps := ((int(row["weapon_die"]) + 1) / 2.0 + km + rar) / weapon_cd
+			var one := _best_melee(f, 1 << 30, armor_pts)   # her best single weapon, picked for her own armor
+			var single_dps := ((int(one[0]) + 1) / 2.0 + km + rar) / float(one[1])
 			if twin_dps > single_dps:
 				h.die = int(sb[0])
 				h.weapon_cd = float(sb[1])
 				h.twin = true
 			else:
-				h.die = int(row["weapon_die"])
-				h.weapon_cd = weapon_cd
+				h.die = int(one[0])
+				h.weapon_cd = float(one[1])
 		"Martial Artist":
 			h.die = Rules.unarmed_die(f)
 			var cut := maxi(1, f - int(c("LAG_FLOORS")))
