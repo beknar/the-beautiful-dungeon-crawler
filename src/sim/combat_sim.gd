@@ -40,6 +40,10 @@ class Hero:
 	var flat := 0.0
 	var weapon_cd := 2.0
 	var twin := false
+	var rarity := 0.0      # the weapon's rarity bonus per hit (Q-06); the simulation uses its floor's expected bonus
+	var off_die := 0       # a twin-wielder's off-hand die and rarity, if they differ from the main hand's
+	var off_rarity := -1.0 #   (0 / -1: the same as the main hand, as in the simulation)
+	var ranged := false    # live game: holds a ranged weapon (its attacks and ammunition come later, INV-10)
 	var cd := 0.0
 	var abil: Dictionary = {}
 	var ult_cd := 0.0

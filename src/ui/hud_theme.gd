@@ -17,6 +17,16 @@ const HP_BACK := Color("#2a1715")
 const RESOURCE := Color("#5d8fe0")
 const RESOURCE_BACK := Color("#151d2b")
 const DAMAGE_FLASH := Color("#e0503f")
+const OVER_LIMIT := Color("#e0503f")   # a weight over the limit
+
+## Item rarity (INV-05): a colour and, for colour-blind players, a corner shape (none, dot, diamond,
+## star, crown), Common to Legendary.
+const RARITY := [Color("#a89a85"), Color("#6fbf5a"), Color("#5d8fe0"), Color("#b27ae0"), Color("#e0953f")]
+const RARITY_SHAPES := ["", "dot", "diamond", "star", "crown"]
+## Placeholder icon colours by item kind, until the item art arrives.
+const ITEM_KIND := {"weapon": Color("#5a4636"), "unarmed": Color("#5a4636"), "armor": Color("#3f4a52"),
+	"shield": Color("#4a4030"), "potion": Color("#5a2f3a"), "food": Color("#4d4a2a"), "ammo": Color("#3a3a3a"),
+	"ring": Color("#4a3a5a"), "quest": Color("#5a5030")}
 
 const PANEL_RADIUS := 10
 const SLOT_RADIUS := 6

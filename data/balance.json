@@ -9,6 +9,7 @@
   ],
   "MIN_ACTION_CD_S": 0.5,
   "STEP_CD_S": 0.25,
+  "ENCUMBERED_STEP_CD_S": 0.5,
   "HIT_TARGET": 0.65,
   "CRIT_CHANCE": 0.05,
   "CRIT_MULT": 2.0,
@@ -430,6 +431,43 @@
     4
    ]
   ],
+  "STARTING_GEAR": {
+   "Soldier": {
+    "die": 1,
+    "cd_pts": -8,
+    "armor": 0.1,
+    "twin": false,
+    "flat": 0
+   },
+   "Assassin": {
+    "die": 1,
+    "cd_pts": -8,
+    "armor": 0.1,
+    "twin": true,
+    "flat": 0
+   },
+   "Martial Artist": {
+    "die": 0,
+    "cd_pts": -1,
+    "armor": 0.1,
+    "twin": false,
+    "flat": 0
+   },
+   "Doctor": {
+    "die": 1,
+    "cd_pts": -8,
+    "armor": 0.1,
+    "twin": false,
+    "flat": 0
+   },
+   "Occultist": {
+    "die": 1,
+    "cd_pts": 0,
+    "armor": 0.0,
+    "twin": false,
+    "flat": 0
+   }
+  },
   "RECRUIT_FLOORS": [
    1,
    2,

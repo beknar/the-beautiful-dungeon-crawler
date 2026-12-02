@@ -1,6 +1,28 @@
 {
-  "_about": "The Prototype's test party, left to right in the party bar (PTY-01). Rows come from CLASSES in balance.json. A real game starts with one character (PTY-03, Vertical Slice). 'shields' is a placeholder until the item system (Vertical Slice): the share each member's shield blocks while Defending (GDD §11.4; the Viking Round Shield blocks 4%), before the Soldier's +30% (data/actions.json).",
+  "_about": "The test party, left to right in the party bar (PTY-01). Rows come from CLASSES in balance.json. A real game starts with one character (PTY-03). 'loadout' is each class's starting gear (decided 2026-12-02: basic gear, GDD §11.1) and pack: 'worn' maps equipment slots to item ids (data/items.json), 'pack' lists [item id, count]. The balance model's STARTING_GEAR mirrors the worn gear.",
   "level": 1,
   "members": ["Soldier", "Martial Artist", "Assassin", "Doctor", "Occultist"],
-  "shields": {"Soldier": 0.04, "Doctor": 0.04}
+  "gold": 0,
+  "loadout": {
+    "Soldier": {
+      "worn": {"main_hand": "dagger", "off_hand": "viking_round_shield", "body": "orc_warriors_armor"},
+      "pack": [["small_healing_potion", 1], ["bread", 2]]
+    },
+    "Assassin": {
+      "worn": {"main_hand": "dagger", "off_hand": "dagger", "body": "orc_warriors_armor"},
+      "pack": [["small_healing_potion", 1], ["bread", 2]]
+    },
+    "Martial Artist": {
+      "worn": {"main_hand": "cotton_wraps", "body": "orc_warriors_armor"},
+      "pack": [["small_healing_potion", 1], ["small_mana_potion", 1], ["bread", 2]]
+    },
+    "Doctor": {
+      "worn": {"main_hand": "dagger", "off_hand": "viking_round_shield", "body": "orc_warriors_armor"},
+      "pack": [["small_healing_potion", 1], ["small_mana_potion", 1], ["bread", 2]]
+    },
+    "Occultist": {
+      "worn": {"main_hand": "dagger"},
+      "pack": [["small_healing_potion", 1], ["small_mana_potion", 1], ["bread", 2]]
+    }
+  }
 }

@@ -7,6 +7,7 @@ extends PanelContainer
 
 signal selected(index: int)
 signal sheet_requested(index: int)   # right-click or long-press: this member's character sheet (Q-29)
+signal item_given(from: Dictionary, index: int)   # an item dropped on the card: into this member's pack (INV-04)
 
 const SIZE := Vector2(197.6, 97)   # two rows of five fill the 1052 × 210 party bar (Q-22)
 const PORTRAIT := Vector2(64, 79)
@@ -44,6 +45,7 @@ func _init(p_index: int, p_hero: CombatSim.Hero) -> void:
 	portrait.name = "Portrait"
 	portrait.custom_minimum_size = PORTRAIT
 	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE   # clicks and item drops are the card's
 	portrait.add_theme_stylebox_override("panel", HudTheme.box(HudTheme.PANEL_RAISED, HudTheme.BORDER_STRONG, HudTheme.SLOT_RADIUS))
 	body.add_child(portrait)
 	_badge = HudTheme.label(hero.row.to_upper(), 9, HudTheme.ACCENT)
@@ -92,6 +94,7 @@ func _bar(fill: Color, back: Color) -> ProgressBar:
 	var b := ProgressBar.new()
 	b.show_percentage = false
 	b.custom_minimum_size = Vector2(0, 7)
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_theme_stylebox_override("fill", HudTheme.box(fill, fill, 3, 0, 0))
 	b.add_theme_stylebox_override("background", HudTheme.box(back, back, 3, 0, 0))
 	return b
@@ -114,6 +117,15 @@ func _gui_input(event: InputEvent) -> void:
 		selected.emit(index)
 		sheet_requested.emit(index)
 		accept_event()
+
+
+## An item dragged from a slot (ItemSlot) can be dropped here: it goes into this member's pack.
+func _can_drop_data(_at: Vector2, data: Variant) -> bool:
+	return data is Dictionary and data.get("type", "") == "item"
+
+
+func _drop_data(_at: Vector2, data: Variant) -> void:
+	item_given.emit(data["place"], index)
 
 
 func set_selected(on: bool) -> void:

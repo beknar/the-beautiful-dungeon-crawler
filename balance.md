@@ -85,6 +85,7 @@ Every number here is a **starting point for the simulation**, not a final value.
 | Stamina pool | **100 + 2 per level after the first** (100 → 158). Costs are fixed, so more Stamina means more uses |
 | Regeneration (Q-77, Q-82) | **In combat:** a flat **2 + 0.2 × key-stat mod per second** for Mana, Faith and Ki alike (2.6/s at level 1, 3.4/s at 20, 4.0/s at 30). **Out of combat:** Mana, Faith and Ki trickle back at **0.2% of the pool per second** (about 8 minutes from empty). **Resting** in a safe room refills them fully. HP never regenerates on its own: only resting, food, potions and healing restore it. Stamina regenerates 1.5/s + 0.1/s per CON mod point at all times. "In combat" lasts from the trigger until no hostile monster has been engaged or aware of the party for 5 s |
 | XP | **To go from level L to L+1: 100 × L²** (Q-31). Pacing: about 18 fights per floor give 80% of a level, quests give the other 20%, so party level ≈ floor |
+| Starting gear | **Basic gear** (decided 2026-12-02, GDD §11.1): Dagger and Orc Warrior's Armor; Cotton Wraps for the Martial Artist; a Viking Round Shield for the Soldier and the Doctor; the Occultist a Dagger only. The simulation's heroes carry it on floors 1–2 (`STARTING_GEAR`), before any found gear is expected (`LAG_FLOORS`) |
 | Recruits | **One recruit on each of floors 1–4** (Q-27), joining at the party's level, so the party is full from floor 4. The "Party" column is the size after that floor's recruit. The simulation recruits one of each class in the order Soldier (start), Doctor, Assassin, Occultist, Martial Artist |
 
 ### Monsters
@@ -529,6 +530,19 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
     - floor 10's typical boss rate (28–31%, target 40–60%);
     - careless play on the floor 30 boss (16–21%). It saves its ultimates for bosses and never drinks mana potions, so it reaches the last boss fully stocked;
     - careful falls of 6–7% on floors 22, 24, 26 and 29–30.
+
+11. **Starting with basic gear (2026-12-02), open.** The project lead chose basic starting gear (GDD §11.1): a Dagger and Orc Warrior's Armor (10%), Cotton Wraps for the Martial Artist, a Viking Round Shield for the Soldier and the Doctor, and a Dagger only for the Occultist. Gear is assumed found `LAG_FLOORS` (2) floors after it starts dropping, so the simulation's heroes now carry `STARTING_GEAR` on floors 1–2 instead of the best floor-1 weapon (1d9) and armor (42%). Monster numbers are still derived from the expected found gear, so these floors measure how much harder basic gear makes them. Floors 3–30 didn't change.
+
+    **Result (80 seeds, farm hosts):**
+
+    | Floors 1 / 2 | Regular s | Regular dmg | Regular falls | Elite falls | Wipes |
+    |---|---|---|---|---|---|
+    | Careful, before | 30 / 31 | 44% / 41% | 8% / 0% | 51% / 5% | 5.3 / 0.2 |
+    | Careful, basic gear | 40 / 43 | 90% / 90% | 29% / 7% | 74% / 64% | 11.6 / 4.1 |
+    | Typical, basic gear | 38 / 42 | 89% / 91% | 37% / 21% | 83% / 78% | 13.2 / 6.5 |
+    | Careless, basic gear | 33 / 35 | 81% / 83% | 61% / 59% | 99% / 98% | 21.0 / 17.3 |
+
+    Wipes per campaign rose from 9.7 to 19.9 (careful), 23.0 to 35.6 (typical) and 69.7 to 95.8 (careless), all of it on floors 1–2. This is the worst case: the simulation never finds gear on floors 1–2, while floor 1's loot (6 equipment pieces, `EQUIPMENT_DROPS_PER_FLOOR`) comes with the next piece of work. Not retuned: the options go to the project lead. The simulation also leaves armor's cooldown points out of the action cooldown, and never gives the Occultist her dagger's speed (Q-94).
 
 **What the simulation simplifies.** Only the main abilities are modelled:
 - Soldier: Shield Bash.

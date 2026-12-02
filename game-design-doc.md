@@ -178,10 +178,16 @@ More spells and moves come as characters learn them.
 
 How the actions work:
 - **Choosing an action.** An action used while its cooldown is running waits for it. One chosen while paused waits for the game to resume (TIM-02). Front-row members still swing at the faced monster on their own between actions.
-- **Defend.** The member Defends for **2 s** *(proposed)*, and their shield blocks its % (CMB-11).
-- **Flee.** Uses CMB-09. Characters have no attributes yet, so every CHA modifier is 0 and the chance is 5%. On a success, every monster loses track of the party, and none notices it again for **5 s** *(proposed)*.
-- **Cure** heals the member with the lowest share of their HP *(proposed, until heals can be aimed)*.
-- **Use Item** waits for the item system. **Ultimate Moves** unlock at level 8 (`class-abilities.md`).
+- **Defend.** The member Defends for **2 s**, and their shield blocks its % (CMB-11).
+- **Flee.** Uses CMB-09. Characters have no attributes yet, so every CHA modifier is 0 and the chance is 5%. On a success, every monster loses track of the party, and none notices it again for **5 s**.
+- **Cure** heals the member with the lowest share of their HP, until heals can be aimed.
+- Defend's 2 s, Flee's 5 s and Cure's targeting were approved by the project lead on 2026-12-02.
+- **Use Item** drinks or eats from the member's own pack (decided 2026-12-02):
+  - F3, RB + Y or the strip's button make a **smart pick**. If HP is the lower share of its maximum, a healing potion, then food, then a mana potion. Otherwise a mana potion first (Mana, Faith and Ki users only, Q-48). Only an item that restores something missing counts. Within a kind, the smallest that covers what's missing, else the strongest. The button's tooltip names the pick.
+  - **Tapping** a potion or food in the pack uses that one.
+  - A potion restores its share at once. Food heals its share over 10 s (§11.6). Using an item starts the action cooldown, and one chosen while paused waits like any action.
+- **Action cooldown.** Every action's cooldown comes from the member's gear: the main hand's and the armor's cooldown points (§8.3, `balance.md` §1).
+- **Ultimate Moves** unlock at level 8 (`class-abilities.md`).
 
 ### 8.2a Floor bosses
 
@@ -368,10 +374,13 @@ The monster roster, per-act assignments and boss picks are in [`bestiary.md`](be
 | Rule | Value |
 |---|---|
 | Shared equipment slots | 60 slots for the whole party, separate from the characters' packs. They hold only equipment (weapons, armor, shields, rings, amulets, cloaks), and items there have no weight. Equipment moves between the shared slots and the characters only out of combat (Q-54) |
-| Over-encumbered | A character over their 240 weight limit is over-encumbered. The party moves as one, so if any member is, the party can't run (§5), its steps take twice as long (0.5 s), and it can't Flee (Q-46) |
+| Over-encumbered | A character over their 240 weight limit is over-encumbered. The party moves as one, so if any member is, the party can't run (§5), its steps and turns take twice as long (0.5 s), and it can't Flee (Q-46) |
 | Stack size | 30 for potions, food and ammunition. 60 for crafting items of the same type |
 | Ammunition | Ranged weapons use one round per shot from the wielder's pack. With no matching ammunition, the weapon can't attack (§11.2b, Q-47) |
-| Equipment per character | 8 slots: Head, Body, Main Hand, Off Hand, Ring ×2, Amulet, Cloak |
+| Equipment per character | 8 slots: Head, Body, Main Hand, Off Hand, Ring ×2, Amulet, Cloak. No Head, Amulet or Cloak items exist yet |
+| Off Hand | A shield, or (the Assassin only) a second short blade for her twin-dagger attack (CMB-16). Main-hand cooldown points count; the off-hand blade's don't |
+| Two-handed weapons | 2h Swords and Heavy (2h) weapons **empty the Off Hand into the pack and lock it** while held (decided 2026-12-02) |
+| Starting gear | **Basic gear** (decided 2026-12-02): Soldier: Dagger, Orc Warrior's Armor, Viking Round Shield. Assassin: two Daggers, Orc Warrior's Armor. Martial Artist: Cotton Wraps, Orc Warrior's Armor. Doctor: Dagger, Orc Warrior's Armor, Viking Round Shield. Occultist: Dagger. Each carries a Small Healing Potion and 2 Bread; Mana, Faith and Ki users also a Small Mana Potion. Better gear is found (`data/party.json`) |
 | Class gear limits | Soldier: all armor, all weapons. Assassin: light and medium armor, all weapons. Occultist: no armor, daggers only. Martial Artist: light armor, unarmed (with hand-wraps or knuckles, §11.2a) or short blades. Doctor: all armor, daggers and short swords. **Shields:** Soldier and Doctor any shield, Assassin wood shields only, Occultist and Martial Artist none |
 | Personal carry | Each character has a pack of up to 25 items, apart from their 8 equipment slots, and a **weight limit of 240** for the pack. Worn equipment doesn't count toward it (Q-54) |
 | Inventory screen | **I** (or the on-screen Inventory button) opens every character's inventory at once: the five packs and the shared equipment slots |
@@ -740,7 +749,7 @@ This layout comes from the HUD mockup (Claude Design canvas "Dungeon Crawler Int
 | Compass and location | Pill at the top center of the view | Facing direction, floor name | None |
 | Message log | Bottom left of the view, 480 px wide | Last 10 events | Scroll for history |
 | Movement pad | Bottom right of the view, 3 × 2 grid of 52 px buttons | Turn left, forward, turn right / strafe left, back, strafe right | Click, tap or keys. A press moves at once, and holding a button keeps walking or turning, like a held key (Q-29) |
-| Party bar | Bottom, 210 px tall: two rows of 198 × 97 cards, the front row on top and the back row below (Q-22) | Portrait (64 × 79), name, class, level, HP bar, resource bar, status tags; the selected card's action buttons | Click or tap to select. Right-click or long-press (0.5 s) opens that member's character sheet. Drag to reorder or to move a member to the other row. Tap an action button on the selected card to use it (Q-29) |
+| Party bar | Bottom, 210 px tall: two rows of 198 × 97 cards, the front row on top and the back row below (Q-22) | Portrait (64 × 79), name, class, level, HP bar, resource bar, status tags | Click or tap to select. Right-click or long-press (0.5 s) opens that member's character sheet. Drag to reorder or to move a member to the other row. Drop an item on a card to put it in that member's pack (Q-29) |
 | Minimap | Top of the right column | Explored tiles, doors, stairs, quest star, party arrow | Click to open the full map, click a spot to walk there |
 | Quest list | Middle of the right column | Tracked quest expanded with checkboxes, others collapsed with progress counts | Click to track or see details |
 | Inventory | Bottom of the right column | The selected member's pack: 5 × 3 slots over 2 pages, stack counts, their weight out of 240, gold (Q-21) | Drag (mouse or touch) to equip, use or drop: onto a party card to give or equip, onto the character sheet's slots, onto the view to drop, onto another slot to rearrange. Tap to use, long-press for details (Q-29) |
@@ -753,7 +762,15 @@ This layout comes from the HUD mockup (Claude Design canvas "Dungeon Crawler Int
 
 The selected card has a gold outline. A card that has just taken damage flashes a red border (UI-07).
 
-**Inventory panel (Q-21).** The panel shows the **selected member's pack**: 15 slots per page over 2 pages (25 items), with page arrows showing "1 / 2". The header shows that member's weight against their 240 limit, and the party's gold. The 60 shared equipment slots and the other packs are on the full inventory screen (I).
+**Inventory panel (Q-21).** The panel shows the **selected member's pack**: 15 slots per page over 2 pages (25 items), with page arrows showing "1 / 2". Page 2 has 10 slots and 5 locked ones. The header shows that member's weight against their 240 limit (in red when over), and the party's gold. A details line at the bottom shows the item last right-clicked or long-pressed. The 60 shared equipment slots and the other packs are on the full inventory screen (I).
+
+**Item slots (INV-04, INV-05).** Built 2026-12-02 with placeholder icons: the item's initials on a colour for its kind (H1 and M1 for tier-1 healing and mana potions). A stack shows its count. Rarity is the border colour plus a corner shape, so it doesn't rely on colour alone: none (Common), dot (Uncommon), diamond (Rare), star (Very Rare), crown (Legendary).
+- **Drag** a slot onto another slot to move, stack, swap or equip it, or onto a party card to put it in that member's pack. A refused move says why in the message log ("Wood shields only", "Not during a fight").
+- **Tap** a potion or food in a pack to use it, as that member's Use Item. Tap anything else for its details.
+- **Right-click or long-press** (0.5 s) shows its details.
+- Dropping onto the view, and picking up from it, come with items on the floor.
+
+**Inventory screen (I).** It covers the first-person view, with the four on-screen buttons still on top. On the left are all five packs, 25 slots each, with each member's weight. On the right are the 60 shared equipment slots, with a details line below them.
 
 **On-screen buttons (Q-29, UI-15).** Four buttons are always on screen, in a row at the **top right of the view**, 40 px tall so they're easy to tap: **Inventory** (same as I), **Character** (same as C, the character sheets), **Pause** (same as P) and **Menu** (same as Esc). They work with a mouse and by touch.
 
@@ -762,7 +779,11 @@ The selected card has a gold outline. A card that has just taken damage flashes 
 - A lit button is waiting for its cooldown or for the game to resume.
 - The strip was planned on the selected card, but a 198 × 97 card can't hold eight tappable buttons (changed 2026-12-01).
 
-**Character sheet.** It opens from the Character button, from C, or by right-clicking or long-pressing a party card, which also selects that member. Gear is dragged between the sheet's 8 equipment slots and the pack, by mouse or touch.
+**Character sheet.** It opens from the Character button, from C, or by right-clicking or long-pressing a party card, which also selects that member. It covers the first-person view and follows the selected member. Gear is dragged between the sheet's 8 equipment slots and the pack panel in the right column, by mouse or touch.
+- **Left:** the 96 × 118 bust placeholder, with the member's class, level and row.
+- **Middle:** the equipment slots. The Off Hand shows as locked while a two-handed weapon is held.
+- **Right:** what the gear gives them: HP and resource, damage die and rarity bonus, the off-hand blade, the action cooldown, armor %, the shield's block % and ring bonuses.
+- Attributes and skills come with character attributes.
 
 **Party selection** uses keys **1–5**, in party order (the number on each card).
 
@@ -822,7 +843,7 @@ The gamepad layout follows the usual Xbox 360 conventions (decided 2026-11-30, Q
 
 All keys must be rebindable. **Touch and mouse** (Android, mobile web and any mouse, decided 2026-12-01, Q-29) use what's on screen:
 - **Movement:** the movement pad (a press moves, holding walks), or a tap on the view (the sides turn, the middle steps forward, its bottom steps back).
-- **Actions:** the action buttons on the selected party card.
+- **Actions:** the action strip at the bottom centre of the view (§14.1).
 - **Inventory:** drag and drop in the inventory panel and on the character sheet.
 - **Character sheets:** right-click or long-press a card.
 - **Pause and Menu:** the on-screen Inventory, Character, Pause and Menu buttons (§14.1).

@@ -18,6 +18,7 @@ CD_POINT = 0.025             # 1 cooldown-modifier point = 2.5% of base (Q-13)
 CD_SUM_CLAMP = (-0.50, 0.50) # summed weapon + armor + potion points are clamped to +/-50%
 MIN_ACTION_CD_S = 0.5        # absolute floor after Hasted/Slowed
 STEP_CD_S = 0.25             # party step and turn (spec: 0.25 s animation)
+ENCUMBERED_STEP_CD_S = 0.5   # any member over the weight limit: steps take twice as long (MOV-11, Q-46)
 
 # ---- Item 2: to-hit, damage, AC ---------------------------------------------
 HIT_TARGET = 0.65            # on-level key-stat attack vs a tier-3 monster
@@ -101,6 +102,18 @@ UNARMED_GEAR = [  # (name, first floor, cooldown points, flat bonus per hit); Ma
     ("Kevlar Wraps", 16, -2, 1), ("Carbon-Fiber Wraps", 21, -2, 2), ("Monofilament Wraps", 26, -2, 2),
     ("Brass Knuckles", 1, 1, 1), ("Iron Knuckles", 6, 1, 2), ("Spiked Knuckles", 11, 1, 2),
     ("Steel Cestus", 16, 2, 3), ("Titanium Knuckles", 21, 2, 3), ("Shock Knuckles", 26, 2, 4)]
+# Starting gear ("basic gear", decided 2026-12-02; data/party.json holds the items). Gear is assumed
+# found LAG_FLOORS after it starts dropping, so on floors 1-2 the simulation's heroes still carry this.
+# Monster numbers are still derived from the expected found gear (floor_row), so floors 1-2 measure how
+# much harder starting with basic gear is. Per class: weapon die, weapon cooldown points, armor share,
+# twin (two weapons), flat bonus per hit (unarmed gear).
+STARTING_GEAR = {
+    "Soldier":        {"die": 1, "cd_pts": -8, "armor": 0.10, "twin": False, "flat": 0},   # Dagger, Orc Warrior's Armor, Viking Round Shield
+    "Assassin":       {"die": 1, "cd_pts": -8, "armor": 0.10, "twin": True,  "flat": 0},   # two Daggers, Orc Warrior's Armor
+    "Martial Artist": {"die": 0, "cd_pts": -1, "armor": 0.10, "twin": False, "flat": 0},   # Cotton Wraps (die 0: her unarmed die), Orc Warrior's Armor
+    "Doctor":         {"die": 1, "cd_pts": -8, "armor": 0.10, "twin": False, "flat": 0},   # Dagger, Orc Warrior's Armor, Viking Round Shield
+    "Occultist":      {"die": 1, "cd_pts": 0,  "armor": 0.0,  "twin": False, "flat": 0},   # Dagger (the simulation has never given her its speed, Q-94)
+}
 
 RECRUIT_FLOORS = [1, 2, 3, 4]  # one recruit found on each of floors 1-4 (decided 2026-11-29, Q-27)
 # The player picks each recruit's class. The simulation assumes one of each, starting with the Soldier.

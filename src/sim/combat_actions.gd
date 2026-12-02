@@ -2,15 +2,16 @@ class_name CombatActions
 extends RefCounted
 ## The eight combat actions a party member can use (CMB-05, GDD §8.2), in the live game's grid combat.
 ## The kit is data (data/actions.json): each class's level-1 Cast and Special Move from
-## class-abilities.md. Every action starts the member's action cooldown (TIM-04); abilities also have
-## their own cooldowns (Hero.abil) and pay their Mana, Faith, Ki or Stamina cost. Use Item waits for
-## the item system, and Ultimate Moves unlock at level 8 (class-abilities.md), so both are blocked
-## with a reason for now.
+## class-abilities.md. Every action starts the member's action cooldown (TIM-04), whose length comes
+## from their gear (Hero.weapon_cd, balance.md §1); abilities also have their own cooldowns (Hero.abil)
+## and pay their Mana, Faith, Ki or Stamina cost. Use Item drinks or eats from the member's own pack
+## (GDD §8.2). Ultimate Moves unlock at level 8 (class-abilities.md), so they're blocked with a reason.
 
 const PATH := "res://data/actions.json"
 
 var data: Dictionary
 var cd_total: Dictionary = {}   # member index -> the length of the action cooldown last started
+var item_choice: Dictionary = {}   # member index -> the pack slot a tap chose for Use Item (else the smart pick)
 var _combat_ref: WeakRef        # GridCombat owns this object, so a strong reference back would leak
 var combat: GridCombat:
 	get:
@@ -40,10 +41,18 @@ func kit(h: CombatSim.Hero, action: String) -> Dictionary:
 	return cls.get(action, {})
 
 
-## What the action's button shows: the action's name, or the ability's ("Fire", "Shield Bash").
+## What the action's button shows: the action's name, or the ability's ("Fire", "Shield Bash"). Use
+## Item names the item it would use ("Use Item: Small Healing Potion").
 func label(i: int, action: String) -> String:
 	var k := kit(combat.members[i], action)
-	return String(k["name"]) if not k.is_empty() else String(data["names"][action])
+	if not k.is_empty():
+		return String(k["name"])
+	if action == "use_item" and combat.inventory != null:
+		var slot := item_slot(i)
+		var s: Inventory.Stack = combat.inventory.packs[i][slot] if slot >= 0 else null
+		if s != null:
+			return "%s: %s" % [data["names"][action], combat.inventory.db.display_name(s.id, s.rarity)]
+	return String(data["names"][action])
 
 
 ## Why member i can't use `action` now, or "" if they can. Cooldowns count as a reason
@@ -54,7 +63,9 @@ func blocked_reason(i: int, action: String) -> String:
 		return "Unconscious"
 	match action:
 		"use_item":
-			return "Comes with items"
+			var why := _use_block(i)
+			if why != "":
+				return why
 		"ultimate":
 			var unlock := int(combat.balance.c("ULTIMATE_LEVEL"))   # shared with the simulation
 			if combat.level < unlock:
@@ -63,9 +74,13 @@ func blocked_reason(i: int, action: String) -> String:
 		"flee":
 			if not combat.active:
 				return "Not in a fight"
+			if combat.inventory != null and combat.inventory.encumbered():
+				return "Over-encumbered"   # MOV-11, Q-46
 		"attack":
 			if h.row != "front":
 				return "Needs the front row"
+			if h.ranged:
+				return "Ranged attacks come later"
 			if combat.monster_at(combat.party.ahead()) == null:
 				return "Nothing ahead"
 		"cast", "special":
@@ -113,12 +128,18 @@ func perform(i: int, action: String) -> bool:
 	if blocked_reason(i, action) != "":
 		return false
 	var h: CombatSim.Hero = combat.members[i]
-	var base := Rules.action_cooldown(float(data["base_cd_s"]), 1.0, float(combat.balance.c("MIN_ACTION_CD_S")))
+	# Every action's cooldown comes from the member's gear (balance.md §1), as in the simulation.
+	var base := Rules.action_cooldown(h.weapon_cd, 1.0, float(combat.balance.c("MIN_ACTION_CD_S")))
 	match action:
 		"attack":
 			var target := combat.monster_at(combat.party.ahead())
-			_start_cd(i, Rules.action_cooldown(h.weapon_cd, 1.0, float(combat.balance.c("MIN_ACTION_CD_S"))))
+			_start_cd(i, base)
 			combat.hero_strike(h, target, 1.0)
+		"use_item":
+			var slot := item_slot(i)
+			item_choice.erase(i)
+			_start_cd(i, base)
+			_use(h, i, slot)
 		"defend":
 			h.defending = float(data["defend_s"])
 			_start_cd(i, base)
@@ -199,7 +220,7 @@ func _apply(h: CombatSim.Hero, k: Dictionary) -> void:
 			combat.messages.append("The %s's Triage heals %d member%s." % [h.cls, healed, "" if healed == 1 else "s"])
 
 
-## The living member with the lowest share of their max HP: Cure's target (proposed; GDD §8.2).
+## The living member with the lowest share of their max HP: Cure's target (GDD §8.2).
 func lowest_hp_member() -> CombatSim.Hero:
 	var best: CombatSim.Hero = null
 	for x in combat.alive_members():
@@ -216,11 +237,140 @@ func _flee() -> void:
 		for m in combat.monsters:
 			m.alerted = false
 		combat.queued.clear()   # a queued attack would only start the fight again
+		item_choice.clear()
 		combat.flee_grace = float(data["flee_grace_s"])
 		combat.active = false
 		combat.messages.append("The party gets away.")
 	else:
 		combat.messages.append("The party fails to get away (%d%% chance)." % roundi(chance * 100.0))
+
+
+## The pack slot Use Item would use for member i: the slot a tap chose, else the smart pick, or -1.
+## Smart pick (GDD §8.2): if HP is the lower share, a healing potion, then food, then a mana potion;
+## otherwise a mana potion first (Mana, Faith and Ki users only, Q-48). Only what restores something
+## missing counts. Within a kind, the smallest that covers what's missing, else the strongest.
+func item_slot(i: int) -> int:
+	if combat.inventory == null:
+		return -1
+	if item_choice.has(i):
+		return int(item_choice[i])
+	var h: CombatSim.Hero = combat.members[i]
+	var hp_share := h.hp / h.max_hp
+	var res_share := h.res / h.pool_max if h.uses_pool() else 1.0
+	var order := ["hp_potion", "food", "pool_potion"] if hp_share <= res_share else ["pool_potion", "hp_potion", "food"]
+	for want: String in order:
+		var slot := _best_of(i, want)
+		if slot >= 0:
+			return slot
+	return -1
+
+
+func _best_of(i: int, want: String) -> int:
+	var h: CombatSim.Hero = combat.members[i]
+	var missing :=(h.pool_max - h.res) if want == "pool_potion" else (h.max_hp - h.hp)
+	if missing <= 0.0:
+		return -1
+	var best := -1
+	var best_amt := 0.0
+	var pack: Array = combat.inventory.packs[i]
+	for slot in pack.size():
+		var s: Inventory.Stack = pack[slot]
+		if s == null or _kind_of(s.id) != want:
+			continue
+		var amt := _restores(h, s.id)
+		var covers := amt >= missing
+		var better := best < 0 \
+			or (covers and (best_amt < missing or amt < best_amt)) \
+			or (not covers and best_amt < missing and amt > best_amt)
+		if better:
+			best = slot
+			best_amt = amt
+	return best
+
+
+## "hp_potion", "pool_potion", "food", or "" for an item Use Item can't use.
+func _kind_of(id: String) -> String:
+	var db := combat.inventory.db
+	match db.kind(id):
+		"potion":
+			return "hp_potion" if String(db.item(id)["restores"]) == "hp" else "pool_potion"
+		"food":
+			return "food"
+	return ""
+
+
+## How much of HP (or the pool) an item restores for h.
+func _restores(h: CombatSim.Hero, id: String) -> float:
+	var it := combat.inventory.db.item(id)
+	if _kind_of(id) == "food":
+		return float(it["heal"]) * h.max_hp
+	return float(it["amount"]) * (h.pool_max if it["restores"] == "pool" else h.max_hp)
+
+
+## Drops tapped-item choices whose slot no longer holds something Use Item can use (after a drag),
+## along with the Use Item waiting for it.
+func check_item_choices() -> void:
+	for i: int in item_choice.keys():
+		var s: Inventory.Stack = combat.inventory.packs[i][int(item_choice[i])]
+		if s == null or _kind_of(s.id) == "":
+			item_choice.erase(i)
+			if combat.queued.get(i, "") == "use_item":
+				combat.queued.erase(i)
+
+
+## Why Use Item can't be used by member i now (besides cooldowns), or "".
+func _use_block(i: int) -> String:
+	if combat.inventory == null:
+		return "No items"
+	var h: CombatSim.Hero = combat.members[i]
+	if item_choice.has(i):
+		var s: Inventory.Stack = combat.inventory.packs[i][int(item_choice[i])]
+		if s == null:
+			return "Nothing there"
+		match _kind_of(s.id):
+			"":
+				return "Can't be used"
+			"pool_potion":
+				if not h.uses_pool():
+					return "The %s uses Stamina" % h.cls
+				if h.res >= h.pool_max:
+					return "%s is full" % _pool_name(h, "pool")
+			_:
+				if h.hp >= h.max_hp:
+					return "HP is full"
+		return ""
+	if item_slot(i) >= 0:
+		return ""
+	for s: Inventory.Stack in combat.inventory.packs[i]:
+		if s != null and _kind_of(s.id) != "":
+			return "HP and %s are full" % _pool_name(h, "pool") if h.uses_pool() else "HP is full"
+	return "Nothing to use"
+
+
+## Uses the item in member i's pack slot: a potion restores its share at once, food heals over its
+## time (SRV-05). Satiety comes with hunger (Survival).
+func _use(h: CombatSim.Hero, i: int, slot: int) -> void:
+	var place := Inventory.pack_at(i, slot)
+	var s := combat.inventory.at(place)
+	var db := combat.inventory.db
+	var it := db.item(s.id)
+	var name := db.display_name(s.id, s.rarity)
+	var amt := _restores(h, s.id)
+	match _kind_of(s.id):
+		"hp_potion":
+			var before := h.hp
+			h.hp = minf(h.max_hp, h.hp + amt)
+			combat.messages.append("The %s drinks a %s (+%d HP)." % [h.cls, name, roundi(h.hp - before)])
+		"pool_potion":
+			var before := h.res
+			h.res = minf(h.pool_max, h.res + amt)
+			combat.messages.append("The %s drinks a %s (+%d %s)." % [h.cls, name, roundi(h.res - before), _pool_name(h, "pool")])
+		"food":   # what's left of food still being digested carries over
+			var left := h.regen_left * h.regen_rate
+			h.regen_left = float(it["heal_s"])
+			h.regen_rate = (amt + left) / h.regen_left
+			combat.messages.append("The %s eats %s." % [h.cls, name])
+	combat.inventory.take_one(place)
 
 
 ## A living monster beside or behind the party (not ahead), for Shadowstep: the one at the right

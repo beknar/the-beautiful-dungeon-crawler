@@ -18,7 +18,10 @@ extends RefCounted
 ## - The eight actions (CMB-05) are CombatActions: a member's chosen action runs as soon as its
 ##   cooldown allows, and can be chosen while paused (queue(), TIM-02). Front-row members with the
 ##   "attack" order still swing at the faced monster on their own between actions.
-## - Not yet: Guarding (CMB-15's guard clause), Use Item and the ultimates' effects.
+## - Gear sets each member's weapon die, rarity, armor, shield and cooldown (Gear, from the Inventory).
+##   Food eaten heals over 10 s (regen_left, SRV-05).
+## - Not yet: Guarding (CMB-15's guard clause), ranged attacks (a member holding a ranged weapon doesn't
+##   swing; INV-10) and the ultimates' effects.
 
 const ORDER_ATTACK := "attack"
 const ORDER_HOLD := "hold"
@@ -41,6 +44,7 @@ var messages: Array[String] = []  # drained by WorldSim into its log
 var actions: CombatActions        # the combat actions (CMB-05); made on first use
 var queued: Dictionary = {}       # member index -> an action waiting for its cooldown (TIM-02)
 var flee_grace := 0.0             # seconds after a successful Flee in which no monster notices the party
+var inventory: Inventory          # the party's items (Use Item, Flee's weight check); null in bare tests
 
 
 ## The combat actions, made on first use (they read data/actions.json).
@@ -108,6 +112,7 @@ func tick(dt: float) -> void:
 			get_actions().perform(i, action)
 		elif reason != "Cooling down":
 			queued.erase(i)   # no longer possible (nothing ahead, out of Mana, ...)
+			get_actions().item_choice.erase(i)
 	if active:
 		_party_act()
 	update_occupancy()
@@ -126,7 +131,12 @@ func _tick_member(h: CombatSim.Hero, dt: float) -> void:
 	if active:
 		h.ult_cd = maxf(0.0, h.ult_cd - dt)
 	if h.down:
+		h.regen_left = 0.0
 		return
+	if h.regen_left > 0.0:   # food heals over its time (SRV-05)
+		var step := minf(dt, h.regen_left)
+		h.regen_left -= step
+		h.hp = minf(h.max_hp, h.hp + h.regen_rate * step)
 	if h.uses_pool():
 		var rate := float(balance.c("IN_COMBAT_REGEN_BASE")) + float(balance.c("IN_COMBAT_REGEN_PER_MOD")) * h.key_mod \
 			if active else float(balance.c("OUT_OF_COMBAT_REGEN")) * h.pool_max
@@ -258,7 +268,7 @@ func _party_act() -> void:
 		var h := members[i]
 		if not h.alive() or queued.has(i):
 			continue
-		if h.cd > 0.0 or orders[i] != ORDER_ATTACK or h.row != "front":
+		if h.cd > 0.0 or orders[i] != ORDER_ATTACK or h.row != "front" or h.ranged:
 			continue
 		var target := monster_at(party.ahead())
 		if target == null:
@@ -271,9 +281,8 @@ func _party_act() -> void:
 ## A member's weapon attack on monster m (CMB-06..08), with a damage multiplier (Shadowstep's +25%).
 func hero_strike(h: CombatSim.Hero, m: FloorMonster, mult: float) -> void:
 	alert(m)
-	var row := balance.row(floor_num)
 	var lvl := Rules.level_mult(level, float(balance.c("DAMAGE_PER_LEVEL")))
-	var dmg := Rules.hero_weapon_attack(rng, h, h.atk, m.stats.ac, float(row["rarity"]), lvl, mult,
+	var dmg := Rules.hero_weapon_attack(rng, h, h.atk, m.stats.ac, h.rarity, lvl, mult,
 			float(balance.c("CRIT_CHANCE")), float(balance.c("CRIT_MULT")), bool(balance.c("OFFHAND_ADDS_STAT_MOD")))
 	if dmg <= 0.0:
 		messages.append("The %s misses the %s." % [h.cls, m.name])

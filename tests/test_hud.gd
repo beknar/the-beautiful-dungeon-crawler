@@ -216,6 +216,89 @@ func test_the_open_sheet_follows_the_selection() -> void:   # review fix
 	assert_string_contains(screen._screen_title.text, screen.cards[3].hero.cls)
 
 
+func test_inventory_panel_shows_the_selected_pack() -> void:   # UI-10, Q-21
+	var panel := screen.inventory_panel
+	panel.refresh()
+	assert_eq(panel.slots.size(), 15, "5 × 3 slots")
+	assert_eq(panel.slots[0].stack().id, "small_healing_potion")
+	assert_eq(panel.slots[1].stack().id, "bread")
+	assert_string_contains(panel.weight_label.text, "Weight 3 / 240")
+	assert_eq(panel.gold_label.text, "Gold 0")
+	screen.select_member(3)   # the Doctor also carries a mana potion
+	assert_eq(panel.slots[1].stack().id, "small_mana_potion")
+	assert_eq(panel.page_label.text, "1 / 2")
+	panel.set_page(1)
+	assert_eq(panel.page_label.text, "2 / 2")
+	assert_eq(panel.slots[9].locked, "", "slot 25")
+	assert_eq(panel.slots[10].locked, "Packs hold 25 items", "no slot 26")
+
+
+func test_drag_and_drop_moves_and_equips() -> void:   # INV-04
+	var w := screen.world
+	var bread := screen.inventory_panel.slots[1]
+	var target := screen.inventory_panel.slots[7]
+	var data: Variant = bread._get_drag_data(Vector2.ZERO)
+	assert_true(target._can_drop_data(Vector2.ZERO, data))
+	target._drop_data(Vector2.ZERO, data)
+	assert_eq(w.inventory.at(Inventory.pack_at(0, 7)).id, "bread")
+	# The Soldier's shield, from the character sheet to the pack and back.
+	var shield_slot: ItemSlot = screen.character_sheet.slots["off_hand"]
+	data = shield_slot._get_drag_data(Vector2.ZERO)
+	screen.inventory_panel.slots[2]._drop_data(Vector2.ZERO, data)
+	assert_eq(w.combat.members[0].shield, 0.0, "the shield came off")
+	shield_slot._drop_data(Vector2.ZERO, screen.inventory_panel.slots[2]._get_drag_data(Vector2.ZERO))
+	assert_almost_eq(w.combat.members[0].shield, 0.34, 0.001)
+	# Bread can't be worn: refused, with the reason in the log.
+	shield_slot._drop_data(Vector2.ZERO, screen.inventory_panel.slots[7]._get_drag_data(Vector2.ZERO))
+	assert_eq(w.inventory.at(Inventory.pack_at(0, 7)).id, "bread")
+	assert_eq(w.messages[-1], "Can't be worn.")
+
+
+func test_drop_on_a_party_card_gives_the_item() -> void:   # INV-04, GDD §14.1
+	var data: Variant = screen.inventory_panel.slots[1]._get_drag_data(Vector2.ZERO)
+	assert_true(screen.cards[4]._can_drop_data(Vector2.ZERO, data))
+	screen.cards[4]._drop_data(Vector2.ZERO, data)
+	assert_null(screen.world.inventory.at(Inventory.pack_at(0, 1)))
+	assert_eq(screen.world.inventory.at(Inventory.pack_at(4, 2)).count, 4, "the Occultist's 2 bread plus 2")
+
+
+func test_tapping_a_potion_drinks_it() -> void:   # INV-04: tap to use
+	var h := screen.world.combat.members[0]
+	h.hp = h.max_hp * 0.5
+	var slot := screen.inventory_panel.slots[0]
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	slot._gui_input(press)
+	var release := press.duplicate() as InputEventMouseButton
+	release.pressed = false
+	slot._gui_input(release)
+	assert_almost_eq(h.hp, h.max_hp * 0.6, 0.01)
+	assert_null(slot.stack(), "used up")
+
+
+func test_character_sheet_shows_gear_stats() -> void:   # UI-15
+	screen.open_screen("character")
+	screen.character_sheet.refresh()
+	var text := screen.character_sheet.stats_label.text
+	assert_string_contains(text, "Damage 1d1 (Dagger)")
+	assert_string_contains(text, "Action cooldown 1.05 s")
+	assert_string_contains(text, "Armor: takes 10% less damage")
+	assert_string_contains(text, "Shield: blocks 34% while Defending")
+	assert_eq(screen.character_sheet.slots.size(), 8, "INV-03")
+	assert_eq(screen.character_sheet.slots["main_hand"].stack().id, "dagger")
+
+
+func test_inventory_screen_shows_every_pack_and_the_shared_slots() -> void:   # UI-15
+	screen.open_screen("inventory")
+	screen.inventory_screen.refresh()
+	var shared: GridContainer = screen.inventory_screen.find_child("Shared", true, false)
+	assert_eq(shared.get_child_count(), 60, "INV-01")
+	var pack: GridContainer = screen.inventory_screen.find_child("Pack5", true, false)
+	assert_eq(pack.get_child_count(), 25)
+	assert_string_contains(screen.inventory_screen.pack_labels[4].text, "Occultist")
+
+
 func test_card_right_click_opens_the_character_sheet() -> void:   # Q-29
 	var right := InputEventMouseButton.new()
 	right.button_index = MOUSE_BUTTON_RIGHT
