@@ -159,10 +159,12 @@ SIM_POLICIES = {
                 "snack": "any", "rest_before_boss": True, "defib_out": True, "heal_out": None,
                 # More careful late (Q-90): from this floor these settings replace the ones above.
                 "late": {"from_floor": 15, "ults": "save", "reserves": True}},
-    "careless": {"heal_scale": 0.0, "potion_hp": 0.0, "potion_res": 0.0, "reserves": False, "ults": "big",
+    # Careless heals only in emergencies, rests a little sooner and snacks when Hungry (Q-86, 2026-12-01;
+    # was heal_scale 0, potion_hp 0, rest hp_below 0.25, snack "none"). Proposed.
+    "careless": {"heal_scale": 0.2, "potion_hp": 0.10, "potion_res": 0.0, "reserves": False, "ults": "big",
                  "defend": False, "face_adds": False, "sanctuary": False,
-                 "rest": {"hp_below": 0.25, "resource_below": -1.0, "fatigue": "exhausted"},
-                 "snack": "none", "rest_before_boss": False, "defib_out": False, "heal_out": None},
+                 "rest": {"hp_below": 0.30, "resource_below": -1.0, "fatigue": "exhausted"},
+                 "snack": "any", "rest_before_boss": False, "defib_out": False, "heal_out": None},
 }
 SHORT_REST_FATIGUE = 25         # a short rest (not enough food) only brings fatigue down to this
 DEFIB_OUT_OF_COMBAT_COST = 30   # Faith for Defibrillate out of combat (half the in-combat cost)
@@ -197,7 +199,7 @@ SANCTUARY_S = 5.0
 # First-attempt boss win targets per play style (balance.md §4, Q-89, Q-90). Typical play's target
 # is lower from late_from_floor on.
 BOSS_WIN_TARGETS = {"careful": [0.75, 0.80], "typical": [0.40, 0.60], "typical_late": [0.20, 0.40],
-                    "careless": [0.10, 0.25],
+                    "careless": [0.0, 0.10],   # was 0.10-0.25 (Q-86, 2026-12-01)
                     # The lower target starts where typical play turns careful, so the two can't drift.
                     "late_from_floor": SIM_POLICIES["typical"]["late"]["from_floor"]}
 HITS_PER_T3 = 4.5            # a T3 lives ~15 s on average: 7.5 attacks x 60% hit

@@ -290,6 +290,21 @@ func test_only_careful_play_heals_between_fights() -> void:   # Q-92
 	assert_eq(camp.party[1].hp, 10.0, "a downed Doctor can't cast")
 
 
+func test_careless_doctor_heals_only_near_falling() -> void:   # Q-86: heal_scale scales her thresholds
+	var s := float(data.c("SIM_POLICIES")["careless"]["heal_scale"])
+	assert_gt(s, 0.0)
+	for case in [[0.6 * s - 0.05, true], [0.6 * s + 0.1, false]]:
+		var doctor := _hero("Doctor", "back")
+		doctor.pool_max = 100.0
+		doctor.res = 100.0
+		var soldier := _hero("Soldier", "front")
+		soldier.hp = float(case[0]) * 100.0
+		var sim := _sim_with([doctor, soldier])
+		sim.ctx.pol = data.c("SIM_POLICIES")["careless"]
+		sim._act_doctor(doctor)
+		assert_eq(soldier.hp > float(case[0]) * 100.0, case[1], "Cure at %d%% HP" % roundi(float(case[0]) * 100.0))
+
+
 func test_typical_play_gets_more_careful_late() -> void:   # Q-90
 	var typical := CampaignSim.new(data, 1, "typical")
 	var from := int(data.c("SIM_POLICIES")["typical"]["late"]["from_floor"])
@@ -302,7 +317,8 @@ func test_typical_play_gets_more_careful_late() -> void:   # Q-90
 
 
 func test_play_styles_drink_potions_at_their_thresholds() -> void:   # SIM_POLICIES
-	for case in [["careful", 0.25, true], ["typical", 0.25, false], ["typical", 0.10, true], ["careless", 0.05, false]]:
+	for case in [["careful", 0.25, true], ["typical", 0.25, false], ["typical", 0.10, true],
+			["careless", 0.05, true], ["careless", 0.15, false]]:   # careless: emergencies only (Q-86)
 		var h := _hero("Soldier", "front")
 		h.hp = float(case[1]) * h.max_hp
 		var sim := _sim_with([h])

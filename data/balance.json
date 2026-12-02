@@ -530,8 +530,8 @@
     }
    },
    "careless": {
-    "heal_scale": 0.0,
-    "potion_hp": 0.0,
+    "heal_scale": 0.2,
+    "potion_hp": 0.1,
     "potion_res": 0.0,
     "reserves": false,
     "ults": "big",
@@ -539,11 +539,11 @@
     "face_adds": false,
     "sanctuary": false,
     "rest": {
-     "hp_below": 0.25,
+     "hp_below": 0.3,
      "resource_below": -1.0,
      "fatigue": "exhausted"
     },
-    "snack": "none",
+    "snack": "any",
     "rest_before_boss": false,
     "defib_out": false,
     "heal_out": null
@@ -711,8 +711,8 @@
     0.4
    ],
    "careless": [
-    0.1,
-    0.25
+    0.0,
+    0.1
    ],
    "late_from_floor": 15
   },
