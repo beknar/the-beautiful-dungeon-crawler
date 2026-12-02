@@ -122,7 +122,7 @@ Monster stats are set per **floor** for a tier-3 monster and scaled by tier. A m
 | Damage taken, boss fight | About 2× party HP before healing. Boss attacks apply Wounded. Healing, potions, Second Wind and Miracle have to close the gap (Defend doesn't cut the Crushing Blow) |
 | Caster resource use | 40–60% of the pool per regular fight. With no free regeneration between fights, the party should need a rest about every 4–6 fights, which ties into hunger (Q-26) |
 | Deaths (simulation play styles) | **Careful play:** no member falls in 95% of regular fights. **Careless play** (no Defend; healing and potions only in emergencies): at least one member falls in 20–30% of regular fights. This is the spec's "death can easily happen" |
-| Play styles (Q-89) | The simulation plays every campaign three ways (`SIM_POLICIES`). **Careful:** heals early, has the Doctor Cure anyone below 70% HP between fights while she keeps a quarter of her Faith (Q-92), drinks potions below 30% HP, keeps Mana, Faith and Ki in reserve, saves ultimates for elites, bosses and emergencies, Defends against Crushing Blow when Defend reduces it (not with the current bosses), turns to face summoned helpers, and rests below 40% HP or when Tired. **Typical:** heals somewhat late (the Doctor's thresholds at 80% of careful's), drinks below 20% HP, keeps no reserves, fires ultimates whenever they're ready, never Defends, turns to face summoned helpers like most players would (Q-90), and rests below 30% HP or when Tired. From floor 15 it gets more careful: it saves ultimates and keeps resources in reserve, like careful play (Q-90). **Careless:** heals only in emergencies (the Doctor's thresholds at 20% of careful's, so Cure below about 12% HP) and drinks potions only below 10% HP, never Defends, keeps no reserves, uses ultimates only in elite and boss fights, snacks when Hungry, and rests only when Exhausted, below 30% HP or someone is down (*proposed*, Q-86; it used to never heal or drink potions) |
+| Play styles (Q-89) | The simulation plays every campaign three ways (`SIM_POLICIES`). **Careful:** heals early, has the Doctor Cure anyone below 70% HP between fights while she keeps a quarter of her Faith (Q-92), drinks potions below 30% HP, keeps Mana, Faith and Ki in reserve, saves ultimates for elites, bosses and emergencies, Defends against Crushing Blow when Defend reduces it (not with the current bosses), turns to face summoned helpers, and rests below 40% HP or when Tired. **Typical:** heals somewhat late (the Doctor's thresholds at 80% of careful's), drinks below 20% HP, keeps no reserves, fires ultimates whenever they're ready, never Defends, turns to face summoned helpers like most players would (Q-90), and rests below 30% HP or when Tired. From floor 15 it gets more careful: it saves ultimates and keeps resources in reserve, like careful play (Q-90). **Careless:** heals only in emergencies (the Doctor's thresholds at 20% of careful's, so Cure below about 12% HP) and drinks potions only below 10% HP, never Defends, keeps no reserves, uses ultimates only in elite and boss fights, snacks when Hungry, and rests only when Exhausted, below 30% HP or someone is down (Q-86; it used to never heal or drink potions) |
 | Floor pacing | About 18 fights per floor, about 1 hour per floor. Boss floors: 1.5× the fights and about 90 minutes (Q-58, §5) |
 
 ## 5. Survival and loot (Q-26, approved 2026-11-30)
@@ -373,9 +373,9 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 
 **Still off target:**
 
-7. **Careless play (Q-86), mostly on target now.** It used to never heal or drink potions and rest only below 25% HP, so it walked into fights badly hurt: a member fell in 45–70% of regular fights (target 20–30%), it wiped about 165 times per campaign (counting failed replays), and it won 0–4% of bosses (target then 10–25%).
+7. **Careless play (Q-86), resolved.** It used to never heal or drink potions and rest only below 25% HP, so it walked into fights badly hurt: a member fell in 45–70% of regular fights (target 20–30%), it wiped about 165 times per campaign (counting failed replays), and it won 0–4% of bosses (target then 10–25%).
 
-   **Decided 2026-12-01** (the project lead's choice; values *proposed*): the careless model heals in emergencies (Doctor thresholds at 20% of careful's, so Cure below about 12% HP; potions below 10% HP) and rests below 30% HP, and its boss target is now 0–10%.
+   **Decided 2026-12-01** (the project lead's choice): the careless model heals in emergencies (Doctor thresholds at 20% of careful's, so Cure below about 12% HP; potions below 10% HP) and rests below 30% HP, and its boss target is now 0–10%.
    - The first try (healing at 40% of careful's thresholds, no snacking) brought falls to 20%. But careless play then rested so rarely that, eating only at rests, it was Starving 53% of the time.
    - So it also snacks when Hungry, as typical play does. With the healing at 40%, that dropped falls to 12%, so the healing was halved to 20%.
 
@@ -384,7 +384,8 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
    - Careless play wipes about 50 times per campaign, and is Hungry 2% of the time, never Starving.
    - First-attempt boss wins are 0–1%, except floor 30 at 13% (19% in `reports/boss_grid.md`), a little over 0–10%.
    - Careful and typical play don't change.
-   - Late fights may get harder once Q-91 is settled, so this needs a re-check then.
+
+   **Resolved 2026-12-01:** the floor 4–5 falls and the floor 30 boss are accepted as close enough. Late fights may get harder once Q-91 is settled, so the careless falls get re-checked then.
 8. **Late fights hit softly (Q-91).** From floor 13, careful regular fights deal 28–35% of party HP (target 40–50%; 31–37% before the back-row flank cut, Q-92). From floor 9, elite fights take 26–37 s (target 45–60 s), shorter since the ultimate cooldowns were cut (Q-90). The Occultist spends 60–75% of her Mana per regular fight (target 40–60%).
 **Resolved 2026-12-01:**
 

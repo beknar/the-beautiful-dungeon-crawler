@@ -51,8 +51,7 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | **Release** | PC, Web, Android |
 
 **Next decisions** (see `requirements.md` §5):
-- **Q-86:** careless play now heals in emergencies, rests a bit sooner and snacks when Hungry, and its boss target is 0–10%. It loses a member in 23% of regular fights (target 20–30%; 35–45% on floors 4–5) and wins 0–1% of bosses, except floor 30's (13%). Close it, or re-check after Q-91.
-- **Q-91:** late fights deal too little damage, and late elite fights are short (26–37 s).
+- **Q-91:** late fights deal too little damage, and late elite fights are short (26–37 s). After the change, re-check careless falls (Q-86).
 - **Q-44:** design crafting (meant to cover the 5% food gap).
 - **Q-45:** design abilities, AI and loot for Acts II–VI (Act I is approved and in the balance simulation).
 - **Q-29:** touch buttons for pause and the menu.

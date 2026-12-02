@@ -160,7 +160,7 @@ SIM_POLICIES = {
                 # More careful late (Q-90): from this floor these settings replace the ones above.
                 "late": {"from_floor": 15, "ults": "save", "reserves": True}},
     # Careless heals only in emergencies, rests a little sooner and snacks when Hungry (Q-86, 2026-12-01;
-    # was heal_scale 0, potion_hp 0, rest hp_below 0.25, snack "none"). Proposed.
+    # was heal_scale 0, potion_hp 0, rest hp_below 0.25, snack "none"). Decided.
     "careless": {"heal_scale": 0.2, "potion_hp": 0.10, "potion_res": 0.0, "reserves": False, "ults": "big",
                  "defend": False, "face_adds": False, "sanctuary": False,
                  "rest": {"hp_below": 0.30, "resource_below": -1.0, "fatigue": "exhausted"},
