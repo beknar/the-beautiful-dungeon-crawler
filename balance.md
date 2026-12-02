@@ -87,7 +87,7 @@ Every number here is a **starting point for the simulation**, not a final value.
 | Regeneration (Q-77, Q-82) | **In combat:** a flat **2 + 0.2 × key-stat mod per second** for Mana, Faith and Ki alike (2.6/s at level 1, 3.4/s at 20, 4.0/s at 30). **Out of combat:** Mana, Faith and Ki trickle back at **0.2% of the pool per second** (about 8 minutes from empty). **Resting** in a safe room refills them fully. HP never regenerates on its own: only resting, food, potions and healing restore it. Stamina regenerates 1.5/s + 0.1/s per CON mod point at all times. "In combat" lasts from the trigger until no hostile monster has been engaged or aware of the party for 5 s |
 | XP | **To go from level L to L+1: 100 × L²** (Q-31). Pacing: about 18 fights per floor give 80% of a level, quests give the other 20%, so party level ≈ floor |
 | Starting gear | **Basic gear** (decided 2026-12-02, GDD §11.1): Dagger and Orc Warrior's Armor; Cotton Wraps for the Martial Artist; a Viking Round Shield for the Soldier and the Doctor; the Occultist a Dagger only. The simulation's heroes carry it on floor 1 (`STARTING_GEAR`, `STARTING_GEAR_FLOORS`), and floor 1's monsters are sized for it. From floor 2 they wear floor 1's found gear (Q-95, findings 11 and 12) |
-| Recruits | **One recruit on each of floors 1–4** (Q-27), joining at the party's level, so the party is full from floor 4. The "Party" column is the size after that floor's recruit. The simulation recruits one of each class in the order Soldier (start), Doctor, Assassin, Occultist, Martial Artist |
+| Recruits | **One recruit on each of floors 1–4** (Q-27), joining at the party's level, so the party is full from floor 4. The "Party" column is the size after that floor's recruit. The simulation recruits one of each class in the order Soldier (start), Doctor, Assassin, Occultist, Martial Artist. A recruit arrives wearing the gear expected on that floor (starting gear on floor 1, Q-97) |
 
 ### Monsters
 
@@ -105,8 +105,8 @@ Monster stats are set per **floor** for a tier-3 monster and scaled by tier. A m
 - **Tier-3 HP** = one party member's expected damage per second × 30 s × 0.9 × the floor's **HP multiplier**, so one member takes about 30 s to kill one tier-3. Each member's damage per second uses their action cooldown from weapon plus armor points (Q-94). On floor 1 the expected damage per second and the armor cut come from the starting gear (`STARTING_GEAR`) of the members in the simulation's party (findings 11 and 12). Member damage assumes about 50% extra from abilities on top of basic attacks, and counts the Doctor at 40%. The model's ability uplift is too high early and too low late, so the **HP multiplier** (`MONSTER_HP_SCALE`, Q-83, Q-85) is calibrated by the simulation until careful regular fights take about 30 s on every floor: ×0.38–0.69 on floors 1–5, ×0.79–0.96 on floors 6–10, rising to ×1.52 on floor 30 (all floors recalibrated once the simulation counted armor in the action cooldown, Q-94, finding 12). It applies to every monster, bosses included.
 - **Tier-3 damage per hit** = **45%** of an average member's HP ÷ 4.5 hits × the floor's **damage multiplier** (`MONSTER_DMG_SCALE`: ×0.9 on floor 1 for the starting gear, finding 11; ×0.85 and ×0.93 on floors 2–3, finding 12; ×0.9–0.95 on floors 4–5, Q-92; from floor 6, ×0.9–1.15 per floor so careful regular fights deal about 40–45% of party HP, Q-91, Q-45; ×0.95 on floors 26–30, where more damage raised careful falls well over 5%, finding 12; ×1 elsewhere). The "raw" column below is before the party's armor, which is what monster data stores.
 - **Elite fights:** every monster in an elite fight gets the floor's **elite HP multiplier** on top (`ELITE_HP_SCALE`: ×1.25–1.5 on floors 9–30, ×1 elsewhere, Q-91, recalibrated for Q-45 and Q-94), so careful elite fights last about 50–60 s.
-- **Floor boss HP** = tier-3 HP × party size × 6 × 1.25 × the boss's **HP tuning** (`BOSS_HP_MULT`: ×0.34–0.56; retuned with `tools/boss_grid.gd` after the back-row flank cut, Q-92, for the Act II–VI monsters, Q-45, and for armor in the action cooldown, Q-94). The base is a 3-minute fight against the whole party, with room for ultimates. The tuning brings a careful party's fight to about 3 minutes.
-- **Floor boss damage** = 2 × the party's total HP over 3 minutes × the boss's **damage tuning** (`BOSS_DMG_MULT`: ×1.13 on floor 5 rising to ×4.91 on floor 30; floors 10–30 retuned for Q-91 and Q-45). The tuning sets a careful party's first-attempt win rate to 75–80% (`tools/boss_grid.gd`). It rises steeply because late healing (Mass Cure, Sanctuary, Purifying Light, Miracle, potions) outgrows the base formula, even with Cure and Triage capped (`HEAL_CAPS`, Q-90). **Boss attacks apply Wounded** (healing received −50%, GDD §8.4) (Q-81). The budget is split (Q-88):
+- **Floor boss HP** = tier-3 HP × party size × 6 × 1.25 × the boss's **HP tuning** (`BOSS_HP_MULT`: ×0.37–0.56; retuned with `tools/boss_grid.gd` after the back-row flank cut, Q-92, for the Act II–VI monsters, Q-45, for armor in the action cooldown, Q-94, and for typical play, Q-96). The base is a 3-minute fight against the whole party, with room for ultimates. The tuning brings a careful party's fight to about 3 minutes.
+- **Floor boss damage** = 2 × the party's total HP over 3 minutes × the boss's **damage tuning** (`BOSS_DMG_MULT`: ×1.13 on floor 5 rising to ×4.57 on floor 30; floors 10–30 retuned for Q-91 and Q-45, floors 10, 25 and 30 for Q-96). The tuning sets a typical party's first-attempt win rate to its target, with a careful party's at 75% or more (`tools/boss_grid.gd`, Q-96). It rises steeply because late healing (Mass Cure, Sanctuary, Purifying Light, Miracle, potions) outgrows the base formula, even with Cure and Triage capped (`HEAL_CAPS`, Q-90). **Boss attacks apply Wounded** (healing received −50%, GDD §8.4) (Q-81). The budget is split (Q-88):
   - **30% basic hits** on whoever the boss faces.
   - **10% area attack** on the whole party every 6 s.
   - **60% Crushing Blow**: every 30 s the boss winds up for 3 s, with a clear tell, then hits the whole party. Defend gives no cut of its own against it (`defend_cut` 0; the simulation doesn't model shields). It's burst damage that early healing can't undo, so it tests every play style alike (Q-90). It was 40/30/30 with Defend cutting the blow by 75%, but that widened the gap between careful and typical play.
@@ -120,7 +120,7 @@ Monster stats are set per **floor** for a tier-3 monster and scaled by tier. A m
 | Regular fight | **20–40 s** unpaused (aim: 30 s). Encounter size: one tier-3 equivalent per party member, at most 10 enemies. Example for a full party: 2 × T3 + 3 × T2 + 3 × T1 |
 | Elite or room-guard fight | 45–60 s. Budget ×1.5, including a T4, with `ELITE_HP_SCALE` from floor 9 (Q-91). No falls target; careful play's 14–32% from floor 13 is accepted (Q-91) |
 | Wandering-monster fight | 15–25 s. Budget ×0.6 |
-| Boss fight | **2–4 minutes** (aim: 3). **First-attempt win rate** (Q-89): careful **75–80%**, typical **40–60%** (from floor 15: **20–40%**, Q-90), careless **0–10%** (was 10–25%, Q-86). A lost boss can be retried after a reload |
+| Boss fight | **2–4 minutes** (aim: 3). **First-attempt win rate** (Q-89): careful **75% or more** (no upper limit since Q-96; was 75–80%), typical **40–60%** (from floor 15: **20–40%**, Q-90), careless **0–10%** (was 10–25%, Q-86). A lost boss can be retried after a reload |
 | Damage taken, regular fight | **40–50% of party HP before healing** (aim: 45%, raised from 30%). After potions and Doctor healing, the party should end with less HP than it started |
 | Damage taken, boss fight | About 2× party HP before healing. Boss attacks apply Wounded. Healing, potions, Second Wind and Miracle have to close the gap (Defend doesn't cut the Crushing Blow) |
 | Caster resource use | 40–60% of the pool per regular fight; the Occultist's 60–83% from floor 11 is accepted (Q-91). With no free regeneration between fights, the party should need a rest about every 4–6 fights, which ties into hunger (Q-26) |
@@ -316,12 +316,12 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 
 | Boss floor | Party | Boss HP | Boss damage per second (raw) |
 |---|---|---|---|
-| 5 | 5 | 2031 | 5.2 |
-| 10 | 5 | 3521 | 13.0 |
+| 5 | 5 | 1813 | 5.2 |
+| 10 | 5 | 3521 | 12.4 |
 | 15 | 5 | 5737 | 26.9 |
-| 20 | 5 | 7214 | 63.7 |
-| 25 | 5 | 7792 | 98.2 |
-| 30 | 5 | 9686 | 186.6 |
+| 20 | 5 | 6462 | 63.7 |
+| 25 | 5 | 7792 | 96.1 |
+| 30 | 5 | 10541 | 173.7 |
 
 ---
 
@@ -558,7 +558,30 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
     - **First-attempt boss wins** on floors 5–30: careful 73/84/78/76/82/72%, 78% overall (was 74/75/84/75/72/75%); typical 31/39/41/19/22/21%; careless 0/0/0/0/0/14%. One boss moves about 5 points from run to run (finding 11).
     - **Wipes per campaign:** careful 11.7, typical 26.1, careless 76.7 (were 10.8, 23.3, 72.3).
 
-    **Off target, for the project lead (Q-96):** typical play on the floor 5 boss (31%, target 40–60%) and the floor 20 boss (19%, target 20–40%); careless play on the floor 30 boss (14%, target 0–10%); damage on floors 26–30 (37–39%, target 40–50%), kept lower for falls; careful falls on floor 1 (8%) and floors 24, 28 and 29 (6%). `reports/` holds the final 160-seed run.
+    **Off target, for the project lead (Q-96):** typical play on the floor 5 boss (31%, target 40–60%) and the floor 20 boss (19%, target 20–40%); careless play on the floor 30 boss (14%, target 0–10%); damage on floors 26–30 (37–39%, target 40–50%), kept lower for falls; careful falls on floor 1 (8%) and floors 24, 28 and 29 (6%). The bosses are settled in finding 13; the rest moved to Q-98.
+
+13. **Easier bosses for typical play (Q-96), recruits' gear (Q-97), 2026-12-02.** The project lead had the bosses made easier for typical play, with careful play allowed over 80% (its target is now 75% or more, `BOSS_WIN_TARGETS`). A 4 × 5 boss grid (40 seeds, HP ×0.9–1.2 by damage ×0.8–1, `reports/boss_grid.md`) set:
+
+    | Boss | 5 | 10 | 15 | 20 | 25 | 30 |
+    |---|---|---|---|---|---|---|
+    | `BOSS_HP_MULT` | 0.56 → 0.50 | 0.46 | 0.56 | 0.48 → 0.43 | 0.40 | 0.34 → 0.37 |
+    | `BOSS_DMG_MULT` | 1.13 | 1.30 → 1.24 | 1.79 | 2.88 | 3.37 → 3.30 | 4.91 → 4.57 |
+
+    Boss 15 is unchanged: typical play already beat it 41% of the time. Boss 30 trades damage for HP, because on that boss more HP with less damage lifts typical play while cutting careless play (in the grid, HP ×1.1 with damage ×0.9 gave careless 13% against 24% at HP ×1).
+
+    **Result (160 seeds), first-attempt boss wins on floors 5–30:**
+
+    | Play style (target) | 5 | 10 | 15 | 20 | 25 | 30 | Overall |
+    |---|---|---|---|---|---|---|---|
+    | Careful (75% or more) | 88% | 93% | 81% | 87% | 79% | 89% | 86% (was 78%) |
+    | Typical (40–60%; 20–40% from 15) | 52% | 54% | 46% | 24% | 28% | 38% | 40% (was 29%) |
+    | Careless (0–10%) | 0% | 0% | 0% | 1% | 0% | 9% | 2% |
+
+    Every eased boss's win rates are in their bands, and careless play is now in its band on floor 30 (was 14%). Boss 15's typical rate came out at 46%, over its 20–40%, with no change to it (41% in finding 12's run), so that's run-to-run noise on the easy side. Regular and elite fights are as in finding 12 within noise. Wipes per campaign: careful 10.7, typical 24.2, careless 76.9 (were 11.7, 26.1, 76.7).
+
+    For Q-97 the project lead decided that a recruit arrives wearing the gear expected on their floor, which is what the simulation already did, so nothing in it changed. Floor 1's loot now has to cover only the floor-1 party (ITM-05).
+
+    **Still off target, for the project lead (Q-98):** typical play on boss 15 (46%, target 20–40%); damage on floors 26–30 (36–39%, target 40–50%), kept lower for falls; careful falls on floor 1 (8%), floor 29 (6%) and floors 6 and 24 (5.0–5.1%; floors 22, 25, 28 and 30 are at 4.6–4.9%); the careful fights against bosses 15 and 30 take 246 s (target 2–4 minutes; boss 30's extra HP took it from 205 s, while bosses 5 and 20 came down from 261 s and 258 s). `reports/` holds the final 160-seed run. `reports/boss_grid.md` is the calibration grid, run on the multipliers before this change and marked (✓) with careful's old 75–80% band.
 
 **What the simulation simplifies.** Only the main abilities are modelled:
 - Soldier: Shield Bash.

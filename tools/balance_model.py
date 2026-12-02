@@ -229,7 +229,8 @@ ULT_COOLDOWNS = {"Soldier": 156.0, "Assassin": 130.0, "Occultist": 195.0, "Marti
 SANCTUARY_S = 5.0
 # First-attempt boss win targets per play style (balance.md §4, Q-89, Q-90). Typical play's target
 # is lower from late_from_floor on.
-BOSS_WIN_TARGETS = {"careful": [0.75, 0.80], "typical": [0.40, 0.60], "typical_late": [0.20, 0.40],
+# Careful play has no upper limit since Q-96 (2026-12-02; was 0.75-0.80).
+BOSS_WIN_TARGETS = {"careful": [0.75, 1.0], "typical": [0.40, 0.60], "typical_late": [0.20, 0.40],
                     "careless": [0.0, 0.10],   # was 0.10-0.25 (Q-86, 2026-12-01)
                     # The lower target starts where typical play turns careful, so the two can't drift.
                     "late_from_floor": SIM_POLICIES["typical"]["late"]["from_floor"]}
@@ -272,8 +273,11 @@ MONSTER_HP_SCALE = [0.52, 0.38, 0.55, 0.65, 0.69, 0.79, 0.88, 0.89, 0.95, 0.96, 
 # (Q-45, 2026-12-01; HP was 0.48, 0.42, 0.35, 0.28 on floors 15-30, damage 1.35, 3.27, 4.77 on floors 10, 25, 30).
 # HP on floors 5, 15, 20 and 30 retuned once the simulation counted armor in the action cooldown (Q-94,
 # 2026-12-02; were 0.59, 0.53, 0.46, 0.32).
-BOSS_HP_MULT = {5: 0.56, 10: 0.46, 15: 0.56, 20: 0.48, 25: 0.40, 30: 0.34}
-BOSS_DMG_MULT = {5: 1.13, 10: 1.30, 15: 1.79, 20: 2.88, 25: 3.37, 30: 4.91}   # floor 15: 1.85 -> 1.79 after the PR #12 review fixes
+# Bosses 5, 10, 20, 25 and 30 eased for typical play (Q-96, 2026-12-02: careful play may go over 80%):
+# HP on floors 5, 20 and 30 were 0.56, 0.48, 0.34, damage on floors 10, 25 and 30 were 1.30, 3.37, 4.91.
+# Floor 30 trades damage for HP, which lifts typical play but keeps careless play down.
+BOSS_HP_MULT = {5: 0.50, 10: 0.46, 15: 0.56, 20: 0.43, 25: 0.40, 30: 0.37}
+BOSS_DMG_MULT = {5: 1.13, 10: 1.24, 15: 1.79, 20: 2.88, 25: 3.30, 30: 4.57}   # floor 15: 1.85 -> 1.79 after the PR #12 review fixes
 # How a boss's damage budget is split (Q-88). The shares add up to 1. Mostly burst (Crushing Blow)
 # rather than steady damage, so late healing matters less (Q-90; was 0.4 / 0.3 / 0.3).
 BOSS_DAMAGE_SPLIT = {"basic": 0.3, "area": 0.1, "slam": 0.6}
