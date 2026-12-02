@@ -96,7 +96,7 @@
 | CMB-02 | Combat starts when a monster sees the party, a scripted boss encounter fires, a negotiation or parley fails, or the party bumps into or attacks a monster. | Must | P | Spec |
 | CMB-03 | Monsters can engage the party from the front, sides or back, including all four at once. They can never attack from a diagonal tile. | Must | P | Spec |
 | CMB-04 | The party must turn or strafe to face a monster before attacking it. This applies to melee, ranged attacks and spells; only area effects reach other directions (Q-38). | Must | P | Spec |
-| CMB-05 | Characters can choose Attack, Cast, Use Item, Defend, Swap Row, Flee, Special Move and Ultimate Move. Built 2026-12-01 with each class's level-1 kit (`data/actions.json`, GDD §8.2); Use Item waits for the item system and ultimates unlock at level 8. | Must | VS | Spec |
+| CMB-05 | Characters can choose Attack, Cast, Use Item, Defend, Swap Row, Flee, Special Move and Ultimate Move. Built 2026-12-01 with each class's level-1 kit (`data/actions.json`, GDD §8.2); Use Item waits for the item system and ultimates unlock at level 8. Defend's 2 s, Flee's 5 s grace and Cure's targeting (GDD §8.2) approved 2026-12-02. | Must | VS | Spec |
 | CMB-06 | Hit rule: `d20 + attack bonus + status modifiers > target AC` (AC source in Q-43). | Must | P | Spec |
 | CMB-07 | Melee damage is `weapon die + STR mod` and ranged damage is `weapon die + DEX mod` (die interpretation in Q-12), plus the rarity bonus. All hero damage (weapons, spells, Ki attacks, abilities, but not heals) is then multiplied by 1 + 2% per level above 1. | Must | P | Spec |
 | CMB-08 | Critical chance is 5% plus status modifiers (crit multiplier in Q-37). | Must | P | Spec |

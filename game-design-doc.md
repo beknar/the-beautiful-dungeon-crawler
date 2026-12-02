@@ -178,9 +178,10 @@ More spells and moves come as characters learn them.
 
 How the actions work:
 - **Choosing an action.** An action used while its cooldown is running waits for it. One chosen while paused waits for the game to resume (TIM-02). Front-row members still swing at the faced monster on their own between actions.
-- **Defend.** The member Defends for **2 s** *(proposed)*, and their shield blocks its % (CMB-11).
-- **Flee.** Uses CMB-09. Characters have no attributes yet, so every CHA modifier is 0 and the chance is 5%. On a success, every monster loses track of the party, and none notices it again for **5 s** *(proposed)*.
-- **Cure** heals the member with the lowest share of their HP *(proposed, until heals can be aimed)*.
+- **Defend.** The member Defends for **2 s**, and their shield blocks its % (CMB-11).
+- **Flee.** Uses CMB-09. Characters have no attributes yet, so every CHA modifier is 0 and the chance is 5%. On a success, every monster loses track of the party, and none notices it again for **5 s**.
+- **Cure** heals the member with the lowest share of their HP, until heals can be aimed.
+- Defend's 2 s, Flee's 5 s and Cure's targeting were approved by the project lead on 2026-12-02.
 - **Use Item** waits for the item system. **Ultimate Moves** unlock at level 8 (`class-abilities.md`).
 
 ### 8.2a Floor bosses
