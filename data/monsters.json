@@ -1,101 +1,208 @@
 {
-  "_about": "Monster types (MON-02, Q-45). Stats come from the tier and the floor's row in balance.json; these records add the name, act, tier and walking speed (move_cd_s, seconds per step). Attack speed is the balance model's (2 s). Records with an 'ai' are the approved Act I roster (bestiary.md, 2026-11-30): 'ai' is swarm, brute, ambusher, hunter or guard, and 'abilities' is read by CombatSim (on_hit, on_death, damage_taken, melee_taken, reflect_melee, curl_up, ambush_crit, flee_below, pounce, immune, timed). gut_crawler is the Prototype's tier-3 placeholder; the balance simulation doesn't use it.",
-  "gut_crawler": {
-    "name": "Gut Crawler",
-    "act": "I",
-    "tier": 3,
-    "move_cd_s": 0.6
-  },
-  "rat": {
-    "name": "Rat", "act": "I", "tier": 1, "move_cd_s": 0.6, "ai": "swarm",
-    "abilities": {
-      "on_hit": [{"status": "bleeding", "chance": 0.1, "stacks": 1, "duration_s": 4.0}],
-      "flee_below": 0.25
-    }
-  },
-  "half_creature_04": {
-    "name": "Half Creature 04", "act": "I", "tier": 1, "move_cd_s": 1.2, "ai": "ambusher",
-    "abilities": {
-      "on_hit": [{"status": "grappled", "chance": 0.15, "duration_s": 2.0}]
-    }
-  },
-  "parasite_slider": {
-    "name": "Parasite Slider", "act": "I", "tier": 1, "move_cd_s": 0.3, "ai": "hunter",
-    "abilities": {
-      "on_hit": [{"status": "slowed", "chance": 0.2, "duration_s": 2.0}]
-    }
-  },
-  "half_creature_05": {
-    "name": "Half Creature 05", "act": "I", "tier": 1, "move_cd_s": 0.6, "ai": "swarm",
-    "abilities": {
-      "on_hit": [{"status": "bleeding", "chance": 0.2, "stacks": 1, "duration_s": 4.0}]
-    }
-  },
-  "half_creature_01": {
-    "name": "Half Creature 01", "act": "I", "tier": 1, "move_cd_s": 0.6, "ai": "brute",
-    "abilities": {
-      "on_death": {"status": "poisoned", "pct_max_hp_per_turn": 0.01, "turns": 2}
-    }
-  },
-  "half_creature_02": {
-    "name": "Half Creature 02", "act": "I", "tier": 1, "move_cd_s": 0.6, "ai": "brute",
-    "abilities": {
-      "damage_taken": 0.9
-    }
-  },
-  "monster_underwater_04": {
-    "name": "Monster Underwater 04", "act": "I", "tier": 2, "move_cd_s": 0.6, "ai": "hunter",
-    "abilities": {
-      "on_hit": [{"status": "slowed", "chance": 0.3, "duration_s": 4.0}]
-    }
-  },
-  "creepy": {
-    "name": "Creepy", "act": "I", "tier": 3, "move_cd_s": 0.6, "ai": "ambusher",
-    "abilities": {
-      "ambush_crit": true
-    }
-  },
-  "pangolin": {
-    "name": "Pangolin", "act": "I", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
-    "abilities": {
-      "curl_up": {"below_hp": 0.5, "duration_s": 4.0, "taken": 0.5},
-      "on_hit": [{"status": "bleeding", "chance": 0.2, "stacks": 1, "duration_s": 4.0}]
-    }
-  },
-  "monster_underwater_02": {
-    "name": "Monster Underwater 02", "act": "I", "tier": 3, "move_cd_s": 0.6, "ai": "hunter",
-    "abilities": {
-      "on_hit": [{"status": "bleeding", "chance": 0.3, "stacks": 1, "duration_s": 6.0}]
-    }
-  },
-  "monster_underwater_03": {
-    "name": "Monster Underwater 03", "act": "I", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
-    "abilities": {
-      "timed": {"name": "Headbutt", "every_s": 12.0, "windup_s": 0.0, "mult": 1.0, "target": "reach", "knockback": 1}
-    }
-  },
-  "monster_underwater_01": {
-    "name": "Monster Underwater 01", "act": "I", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
-    "abilities": {
-      "timed": {"name": "Impale", "every_s": 10.0, "windup_s": 1.5, "mult": 2.0, "target": "front",
-        "on_hit": [{"status": "bleeding", "chance": 1.0, "stacks": 2, "duration_s": 4.0}]},
-      "reflect_melee": 0.15
-    }
-  },
-  "ripper_dog": {
-    "name": "Ripper Dog", "act": "I", "tier": 4, "move_cd_s": 0.4, "ai": "hunter",
-    "abilities": {
-      "pounce": true,
-      "timed": {"name": "Quill Shake", "every_s": 15.0, "windup_s": 0.0, "mult": 0.5, "target": "party",
-        "on_hit": [{"status": "bleeding", "chance": 0.2, "stacks": 1, "duration_s": 4.0}]}
-    }
-  },
-  "monster_underwater_05": {
-    "name": "Monster Underwater 05", "act": "I", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
-    "abilities": {
-      "melee_taken": 0.75,
-      "on_hit": [{"status": "grappled", "chance": 0.25, "duration_s": 3.0}],
-      "immune": ["knocked_back", "pulled"]
-    }
-  }
+  "_about": "Monster types (MON-02, Q-45). Stats come from the tier and the floor's row in balance.json; these records add the name, act, tier and walking speed (move_cd_s, seconds per step). Attack speed is the balance model's (2 s). Records with an 'ai' are in the balance simulation: the approved Act I roster (bestiary.md, 2026-11-30) and the proposed Acts II-VI roster (2026-12-01). 'ai' is swarm, brute, ambusher, hunter or guard, and 'abilities' is read by CombatSim: on_hit (statuses bleeding, slowed, grappled, poisoned {share of the raw hit per second}, weakened {amount}), on_death, damage_taken, melee_taken, reflect_melee, curl_up, ambush_crit, flee_below, pounce, immune (stunned is read; knocked_back, pulled and poisoned are recorded for the game), timed, ranged {mult: hits either row}, medic {heal_pct, every_s}. gut_crawler is the Prototype's tier-3 placeholder; the balance simulation doesn't use it.",
+  "gut_crawler": {"name": "Gut Crawler", "act": "I", "tier": 3, "move_cd_s": 0.6},
+  "rat": {"name": "Rat", "act": "I", "tier": 1, "move_cd_s": 0.6, "ai": "swarm",
+    "abilities": {"on_hit": [{"status": "bleeding", "chance": 0.1, "stacks": 1, "duration_s": 4.0}], "flee_below": 0.25}},
+  "half_creature_04": {"name": "Half Creature 04", "act": "I", "tier": 1, "move_cd_s": 1.2, "ai": "ambusher",
+    "abilities": {"on_hit": [{"status": "grappled", "chance": 0.15, "duration_s": 2.0}]}},
+  "parasite_slider": {"name": "Parasite Slider", "act": "I", "tier": 1, "move_cd_s": 0.3, "ai": "hunter",
+    "abilities": {"on_hit": [{"status": "slowed", "chance": 0.2, "duration_s": 2.0}]}},
+  "half_creature_05": {"name": "Half Creature 05", "act": "I", "tier": 1, "move_cd_s": 0.6, "ai": "swarm",
+    "abilities": {"on_hit": [{"status": "bleeding", "chance": 0.2, "stacks": 1, "duration_s": 4.0}]}},
+  "half_creature_01": {"name": "Half Creature 01", "act": "I", "tier": 1, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"on_death": {"status": "poisoned", "pct_max_hp_per_turn": 0.01, "turns": 2}}},
+  "half_creature_02": {"name": "Half Creature 02", "act": "I", "tier": 1, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"damage_taken": 0.9}},
+  "monster_underwater_04": {"name": "Monster Underwater 04", "act": "I", "tier": 2, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"on_hit": [{"status": "slowed", "chance": 0.3, "duration_s": 4.0}]}},
+  "creepy": {"name": "Creepy", "act": "I", "tier": 3, "move_cd_s": 0.6, "ai": "ambusher",
+    "abilities": {"ambush_crit": true}},
+  "pangolin": {"name": "Pangolin", "act": "I", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"curl_up": {"below_hp": 0.5, "duration_s": 4.0, "taken": 0.5}, "on_hit": [{"status": "bleeding", "chance": 0.2, "stacks": 1, "duration_s": 4.0}]}},
+  "monster_underwater_02": {"name": "Monster Underwater 02", "act": "I", "tier": 3, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"on_hit": [{"status": "bleeding", "chance": 0.3, "stacks": 1, "duration_s": 6.0}]}},
+  "monster_underwater_03": {"name": "Monster Underwater 03", "act": "I", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"timed": {"name": "Headbutt", "every_s": 12.0, "windup_s": 0.0, "mult": 1.0, "target": "reach", "knockback": 1}}},
+  "monster_underwater_01": {"name": "Monster Underwater 01", "act": "I", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"timed": {"name": "Impale", "every_s": 10.0, "windup_s": 1.5, "mult": 2.0, "target": "front", "on_hit": [{"status": "bleeding", "chance": 1.0, "stacks": 2, "duration_s": 4.0}]}, "reflect_melee": 0.15}},
+  "ripper_dog": {"name": "Ripper Dog", "act": "I", "tier": 4, "move_cd_s": 0.4, "ai": "hunter",
+    "abilities": {"pounce": true, "timed": {"name": "Quill Shake", "every_s": 15.0, "windup_s": 0.0, "mult": 0.5, "target": "party", "on_hit": [{"status": "bleeding", "chance": 0.2, "stacks": 1, "duration_s": 4.0}]}}},
+  "monster_underwater_05": {"name": "Monster Underwater 05", "act": "I", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"melee_taken": 0.75, "on_hit": [{"status": "grappled", "chance": 0.25, "duration_s": 3.0}], "immune": ["knocked_back", "pulled"]}},
+  "medic_zombie": {"name": "Medic Zombie", "act": "II", "tier": 1, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"medic": {"heal_pct": 0.3, "every_s": 6.0}}},
+  "hazmat_zombie": {"name": "Hazmat Zombie", "act": "II", "tier": 2, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"on_death": {"status": "poisoned", "pct_max_hp_per_turn": 0.015, "turns": 2}, "immune": ["poisoned"]}},
+  "fat_parasites": {"name": "Fat", "act": "II", "tier": 2, "move_cd_s": 0.9, "ai": "brute",
+    "abilities": {"on_hit": [{"status": "slowed", "chance": 0.25, "duration_s": 3.0}]}},
+  "parasit": {"name": "Parasit", "act": "II", "tier": 2, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"on_hit": [{"status": "poisoned", "chance": 0.25, "share": 0.1, "duration_s": 4.0}]}},
+  "creature_01_scifi": {"name": "Creature 01 (Sci-Fi Line)", "act": "II", "tier": 2, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"on_death": {"status": "poisoned", "pct_max_hp_per_turn": 0.01, "turns": 2}}},
+  "creature_03_scifi": {"name": "Creature 03 (Sci-Fi Line)", "act": "II", "tier": 2, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"on_hit": [{"status": "weakened", "chance": 0.2, "amount": 0.2, "duration_s": 4.0}]}},
+  "creature_05_humanoids": {"name": "Creature 05 (Humanoids Creatures)", "act": "II", "tier": 2, "move_cd_s": 0.6, "ai": "ambusher",
+    "abilities": {"ambush_crit": true}},
+  "creature_02_scifi": {"name": "Creature 02 (Sci-Fi Line)", "act": "II", "tier": 3, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"on_hit": [{"status": "bleeding", "chance": 0.25, "stacks": 1, "duration_s": 4.0}]}},
+  "devourer": {"name": "Devourer", "act": "II", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"timed": {"name": "Devour", "every_s": 12.0, "windup_s": 1.0, "mult": 1.75, "target": "front", "on_hit": [{"status": "bleeding", "chance": 1.0, "stacks": 1, "duration_s": 4.0}]}}},
+  "creature_03_humanoids": {"name": "Creature 03 (Humanoids Creatures)", "act": "II", "tier": 3, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"reflect_melee": 0.1}},
+  "creature_01_humanoids": {"name": "Creature 01 (Humanoids Creatures)", "act": "II", "tier": 4, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"timed": {"name": "Gore", "every_s": 12.0, "windup_s": 1.5, "mult": 2.0, "target": "front", "knockback": 1}}},
+  "creature_04_humanoids": {"name": "Creature 04 (Humanoids Creatures)", "act": "II", "tier": 4, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"on_hit": [{"status": "poisoned", "chance": 0.3, "share": 0.1, "duration_s": 5.0}], "on_death": {"status": "poisoned", "pct_max_hp_per_turn": 0.02, "turns": 2}}},
+  "shell": {"name": "Shell", "act": "II", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"melee_taken": 0.75, "immune": ["knocked_back", "pulled"]}},
+  "mutant": {"name": "Mutant", "act": "II", "tier": 4, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"timed": {"name": "Tentacle Lash", "every_s": 10.0, "windup_s": 0.0, "mult": 1.5, "target": "reach", "on_hit": [{"status": "slowed", "chance": 1.0, "duration_s": 3.0}]}}},
+  "monster_for_capsule": {"name": "Monster For Capsule", "act": "II", "tier": 4, "move_cd_s": 0.6, "ai": "ambusher",
+    "abilities": {"ambush_crit": true, "on_hit": [{"status": "bleeding", "chance": 0.25, "stacks": 1, "duration_s": 4.0}]}},
+  "parasite_spider": {"name": "Parasite Spider", "act": "II", "tier": 4, "move_cd_s": 0.4, "ai": "hunter",
+    "abilities": {"pounce": true, "on_hit": [{"status": "poisoned", "chance": 0.4, "share": 0.1, "duration_s": 5.0}]}},
+  "locust": {"name": "Locust", "act": "III", "tier": 1, "move_cd_s": 0.4, "ai": "swarm",
+    "abilities": {"on_hit": [{"status": "poisoned", "chance": 0.1, "share": 0.1, "duration_s": 3.0}], "flee_below": 0.25}},
+  "scrap_robot": {"name": "Scrap Robot", "act": "III", "tier": 1, "move_cd_s": 0.9, "ai": "brute",
+    "abilities": {"damage_taken": 0.85, "immune": ["poisoned"]}},
+  "cockroach_mutant": {"name": "Cockroach Mutant", "act": "III", "tier": 2, "move_cd_s": 0.6, "ai": "swarm",
+    "abilities": {"on_hit": [{"status": "poisoned", "chance": 0.25, "share": 0.1, "duration_s": 4.0}]}},
+  "cyber_hacker": {"name": "Cyber Hacker", "act": "III", "tier": 2, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"ranged": {"mult": 0.7}, "on_hit": [{"status": "weakened", "chance": 0.3, "amount": 0.2, "duration_s": 5.0}]}},
+  "shadow_operative": {"name": "Shadow Operative", "act": "III", "tier": 2, "move_cd_s": 0.6, "ai": "ambusher",
+    "abilities": {"ambush_crit": true}},
+  "alien_warrior_03": {"name": "Alien Warrior 03", "act": "III", "tier": 3, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"ranged": {"mult": 0.8}}},
+  "alien": {"name": "Alien", "act": "III", "tier": 3, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"on_hit": [{"status": "weakened", "chance": 0.2, "amount": 0.2, "duration_s": 4.0}]}},
+  "insect": {"name": "Insect", "act": "III", "tier": 3, "move_cd_s": 0.4, "ai": "hunter",
+    "abilities": {"pounce": true, "on_hit": [{"status": "poisoned", "chance": 0.2, "share": 0.1, "duration_s": 4.0}]}},
+  "creature_insect_01": {"name": "Creature Insect 01", "act": "III", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"melee_taken": 0.8}},
+  "creature_insect_02": {"name": "Creature Insect 02", "act": "III", "tier": 3, "move_cd_s": 0.4, "ai": "hunter",
+    "abilities": {"pounce": true}},
+  "creature_insect_03": {"name": "Creature Insect 03", "act": "III", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"on_hit": [{"status": "bleeding", "chance": 0.3, "stacks": 1, "duration_s": 4.0}]}},
+  "creature_insect_04": {"name": "Creature Insect 04", "act": "III", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"timed": {"name": "Antler Charge", "every_s": 12.0, "windup_s": 0.0, "mult": 1.0, "target": "reach", "knockback": 1}}},
+  "creature_insect_05": {"name": "Creature Insect 05", "act": "III", "tier": 3, "move_cd_s": 0.6, "ai": "ambusher",
+    "abilities": {"ambush_crit": true}},
+  "alien_warrior_01": {"name": "Alien Warrior 01", "act": "III", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"melee_taken": 0.75}},
+  "alien_warrior_02": {"name": "Alien Warrior 02", "act": "III", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"ranged": {"mult": 0.8}, "timed": {"name": "Plasma Cannon", "every_s": 12.0, "windup_s": 1.5, "mult": 0.75, "target": "party"}}},
+  "alien_warrior_04": {"name": "Alien Warrior 04", "act": "III", "tier": 4, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"on_hit": [{"status": "bleeding", "chance": 0.4, "stacks": 2, "duration_s": 4.0}]}},
+  "alien_warrior_05": {"name": "Alien Warrior 05", "act": "III", "tier": 4, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"ranged": {"mult": 0.8}, "on_hit": [{"status": "weakened", "chance": 0.25, "amount": 0.2, "duration_s": 5.0}]}},
+  "bug": {"name": "Bug", "act": "III", "tier": 4, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"on_hit": [{"status": "poisoned", "chance": 0.3, "share": 0.1, "duration_s": 5.0}], "immune": ["stunned"]}},
+  "daemon": {"name": "Daemon", "act": "III", "tier": 4, "move_cd_s": 0.6, "ai": "ambusher",
+    "abilities": {"ambush_crit": true, "on_hit": [{"status": "weakened", "chance": 0.4, "amount": 0.25, "duration_s": 6.0}]}},
+  "drinker_zombie": {"name": "Drinker Zombie", "act": "IV", "tier": 1, "move_cd_s": 0.6, "ai": "swarm",
+    "abilities": {"on_hit": [{"status": "weakened", "chance": 0.15, "amount": 0.15, "duration_s": 4.0}]}},
+  "chicken_suit_zombie": {"name": "Chicken-Suit Zombie", "act": "IV", "tier": 1, "move_cd_s": 0.6, "ai": "swarm",
+    "abilities": {"flee_below": 0.25}},
+  "soldier_zombie": {"name": "Soldier Zombie", "act": "IV", "tier": 1, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"damage_taken": 0.9}},
+  "fat_zombie": {"name": "Fat Zombie", "act": "IV", "tier": 2, "move_cd_s": 1.2, "ai": "brute",
+    "abilities": {"on_hit": [{"status": "slowed", "chance": 0.3, "duration_s": 3.0}]}},
+  "monster_cartoon": {"name": "Monster", "act": "IV", "tier": 2, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"timed": {"name": "Pummel", "every_s": 15.0, "windup_s": 0.0, "mult": 1.0, "target": "reach", "knockback": 1}}},
+  "gunner_zombie": {"name": "Gunner Zombie", "act": "IV", "tier": 2, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"ranged": {"mult": 0.8}, "timed": {"name": "Rocket", "every_s": 12.0, "windup_s": 1.0, "mult": 0.5, "target": "party"}}},
+  "creature_02_humanoids": {"name": "Creature 02 (Humanoids Creatures)", "act": "IV", "tier": 3, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"on_hit": [{"status": "weakened", "chance": 0.25, "amount": 0.25, "duration_s": 5.0}]}},
+  "tank": {"name": "Tank", "act": "IV", "tier": 3, "move_cd_s": 1.2, "ai": "brute",
+    "abilities": {"melee_taken": 0.6, "on_hit": [{"status": "slowed", "chance": 0.3, "duration_s": 3.0}], "immune": ["knocked_back", "pulled", "stunned"]}},
+  "monster_01": {"name": "Monster 01", "act": "IV", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"timed": {"name": "Charge", "every_s": 12.0, "windup_s": 0.0, "mult": 1.0, "target": "reach", "knockback": 1}}},
+  "monster_02": {"name": "Monster 02", "act": "IV", "tier": 3, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"reflect_melee": 0.1}},
+  "monster_03": {"name": "Monster 03", "act": "IV", "tier": 3, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"on_hit": [{"status": "bleeding", "chance": 0.25, "stacks": 1, "duration_s": 4.0}]}},
+  "monster_04": {"name": "Monster 04", "act": "IV", "tier": 3, "move_cd_s": 0.6, "ai": "ambusher",
+    "abilities": {"ambush_crit": true}},
+  "monster_05": {"name": "Monster 05", "act": "IV", "tier": 3, "move_cd_s": 0.6, "ai": "swarm",
+    "abilities": {"on_hit": [{"status": "weakened", "chance": 0.25, "amount": 0.2, "duration_s": 4.0}]}},
+  "elite_soldier": {"name": "Elite Soldier", "act": "IV", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"ranged": {"mult": 0.9}, "timed": {"name": "Grenade", "every_s": 12.0, "windup_s": 1.0, "mult": 0.6, "target": "party"}}},
+  "mutant_soldier": {"name": "Mutant Soldier", "act": "IV", "tier": 4, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"damage_taken": 0.85, "on_hit": [{"status": "bleeding", "chance": 0.25, "stacks": 1, "duration_s": 4.0}]}},
+  "half_creature_03": {"name": "Half Creature 03", "act": "V", "tier": 1, "move_cd_s": 0.6, "ai": "swarm",
+    "abilities": {"on_hit": [{"status": "grappled", "chance": 0.2, "duration_s": 2.0}]}},
+  "sufferer": {"name": "Sufferer", "act": "V", "tier": 2, "move_cd_s": 0.6, "ai": "swarm",
+    "abilities": {"on_hit": [{"status": "weakened", "chance": 0.2, "amount": 0.2, "duration_s": 4.0}], "flee_below": 0.25}},
+  "orc_03": {"name": "Orc 03", "act": "V", "tier": 2, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"damage_taken": 0.9}},
+  "magur": {"name": "Magur", "act": "V", "tier": 3, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"medic": {"heal_pct": 0.2, "every_s": 8.0}}},
+  "azrak": {"name": "Azrak", "act": "V", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"reflect_melee": 0.1}},
+  "warrior_02_leopard": {"name": "Warrior 02 (leopard)", "act": "V", "tier": 3, "move_cd_s": 0.4, "ai": "hunter",
+    "abilities": {"pounce": true, "on_hit": [{"status": "bleeding", "chance": 0.2, "stacks": 1, "duration_s": 4.0}]}},
+  "kanit": {"name": "Kanit", "act": "V", "tier": 3, "move_cd_s": 0.6, "ai": "ambusher",
+    "abilities": {"ambush_crit": true}},
+  "gnur": {"name": "Gnur", "act": "V", "tier": 3, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"on_hit": [{"status": "weakened", "chance": 0.25, "amount": 0.25, "duration_s": 5.0}]}},
+  "dardan": {"name": "Dardan", "act": "V", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"on_hit": [{"status": "bleeding", "chance": 0.2, "stacks": 1, "duration_s": 4.0}]}},
+  "costalmed": {"name": "Costalmed", "act": "V", "tier": 3, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"melee_taken": 0.8}},
+  "orc_05": {"name": "Orc 05", "act": "V", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"on_hit": [{"status": "slowed", "chance": 0.25, "duration_s": 3.0}]}},
+  "orc_06": {"name": "Orc 06", "act": "V", "tier": 3, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"on_hit": [{"status": "bleeding", "chance": 0.25, "stacks": 1, "duration_s": 4.0}]}},
+  "orc_01": {"name": "Orc 01", "act": "V", "tier": 4, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"timed": {"name": "Cleave", "every_s": 10.0, "windup_s": 1.5, "mult": 2.0, "target": "front"}}},
+  "orc_02": {"name": "Orc 02", "act": "V", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"melee_taken": 0.75, "reflect_melee": 0.1}},
+  "ursag": {"name": "Ursag", "act": "V", "tier": 4, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"timed": {"name": "Antlered Charge", "every_s": 12.0, "windup_s": 0.0, "mult": 1.25, "target": "reach", "knockback": 1}}},
+  "orc_04": {"name": "Orc 04", "act": "V", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"medic": {"heal_pct": 0.3, "every_s": 6.0}, "ranged": {"mult": 0.7}, "on_hit": [{"status": "weakened", "chance": 0.3, "amount": 0.2, "duration_s": 5.0}]}},
+  "bear_warrior": {"name": "Bear Warrior", "act": "V", "tier": 4, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"timed": {"name": "Maul", "every_s": 12.0, "windup_s": 1.0, "mult": 2.0, "target": "front", "on_hit": [{"status": "bleeding", "chance": 1.0, "stacks": 2, "duration_s": 4.0}]}}},
+  "bull_warrior": {"name": "Bull Warrior", "act": "V", "tier": 4, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"timed": {"name": "Bull Rush", "every_s": 10.0, "windup_s": 0.0, "mult": 1.25, "target": "reach", "knockback": 1}}},
+  "crocodile_warrior": {"name": "Crocodile Warrior", "act": "V", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"on_hit": [{"status": "grappled", "chance": 0.3, "duration_s": 3.0}, {"status": "bleeding", "chance": 0.2, "stacks": 1, "duration_s": 4.0}]}},
+  "elephant_warrior": {"name": "Elephant Warrior", "act": "V", "tier": 4, "move_cd_s": 0.9, "ai": "guard",
+    "abilities": {"melee_taken": 0.7, "immune": ["knocked_back", "pulled", "stunned"]}},
+  "exterminator": {"name": "Exterminator", "act": "V", "tier": 4, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"timed": {"name": "Sweep", "every_s": 12.0, "windup_s": 1.0, "mult": 0.75, "target": "party"}}},
+  "troll_mega": {"name": "Troll (Creatures Mega)", "act": "V", "tier": 4, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"damage_taken": 0.85, "on_hit": [{"status": "slowed", "chance": 0.25, "duration_s": 3.0}]}},
+  "executioner": {"name": "Executioner", "act": "V", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"timed": {"name": "Execute", "every_s": 15.0, "windup_s": 2.0, "mult": 2.5, "target": "front"}}},
+  "cyber_convict": {"name": "Cyber Convict", "act": "VI", "tier": 1, "move_cd_s": 0.6, "ai": "swarm",
+    "abilities": {"on_hit": [{"status": "weakened", "chance": 0.15, "amount": 0.15, "duration_s": 4.0}]}},
+  "dystopian_trooper": {"name": "Dystopian Trooper", "act": "VI", "tier": 2, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"ranged": {"mult": 0.8}}},
+  "wraith": {"name": "Wraith", "act": "VI", "tier": 2, "move_cd_s": 0.6, "ai": "ambusher",
+    "abilities": {"ambush_crit": true, "on_hit": [{"status": "weakened", "chance": 0.25, "amount": 0.2, "duration_s": 4.0}]}},
+  "creature_07_10c": {"name": "Creature 07 (10 Creatures)", "act": "VI", "tier": 3, "move_cd_s": 0.4, "ai": "hunter",
+    "abilities": {"pounce": true, "on_hit": [{"status": "weakened", "chance": 0.2, "amount": 0.2, "duration_s": 4.0}]}},
+  "creature_02_10c": {"name": "Creature 02 (10 Creatures)", "act": "VI", "tier": 3, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"timed": {"name": "Charge", "every_s": 12.0, "windup_s": 0.0, "mult": 1.0, "target": "reach", "knockback": 1}}},
+  "creature_03_10c": {"name": "Creature 03 (10 Creatures)", "act": "VI", "tier": 3, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"on_hit": [{"status": "grappled", "chance": 0.2, "duration_s": 2.0}, {"status": "weakened", "chance": 0.2, "amount": 0.2, "duration_s": 4.0}]}},
+  "creature_08_10c": {"name": "Creature 08 (10 Creatures)", "act": "VI", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"melee_taken": 0.75}},
+  "creature_10_10c": {"name": "Creature 10 (10 Creatures)", "act": "VI", "tier": 4, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"on_hit": [{"status": "weakened", "chance": 0.35, "amount": 0.3, "duration_s": 6.0}]}},
+  "creature_01_10c": {"name": "Creature 01 (10 Creatures)", "act": "VI", "tier": 4, "move_cd_s": 0.6, "ai": "guard",
+    "abilities": {"reflect_melee": 0.15}},
+  "creature_09_10c": {"name": "Creature 09 (10 Creatures)", "act": "VI", "tier": 4, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"on_hit": [{"status": "poisoned", "chance": 0.3, "share": 0.1, "duration_s": 5.0}]}},
+  "creature_06_10c": {"name": "Creature 06 (10 Creatures)", "act": "VI", "tier": 4, "move_cd_s": 1.2, "ai": "brute",
+    "abilities": {"damage_taken": 0.85, "on_hit": [{"status": "slowed", "chance": 0.3, "duration_s": 3.0}]}},
+  "creature_04_10c": {"name": "Creature 04 (10 Creatures)", "act": "VI", "tier": 4, "move_cd_s": 0.6, "ai": "brute",
+    "abilities": {"timed": {"name": "Reap", "every_s": 10.0, "windup_s": 1.5, "mult": 2.0, "target": "front", "on_hit": [{"status": "bleeding", "chance": 1.0, "stacks": 2, "duration_s": 4.0}]}}},
+  "creature_05_10c": {"name": "Creature 05 (10 Creatures)", "act": "VI", "tier": 4, "move_cd_s": 0.6, "ai": "ambusher",
+    "abilities": {"ambush_crit": true, "on_hit": [{"status": "bleeding", "chance": 0.35, "stacks": 1, "duration_s": 4.0}]}},
+  "horned": {"name": "Horned", "act": "VI", "tier": 4, "move_cd_s": 0.6, "ai": "hunter",
+    "abilities": {"pounce": true, "on_hit": [{"status": "bleeding", "chance": 0.25, "stacks": 1, "duration_s": 4.0}]}},
+  "fantasy_animal_raptor": {"name": "Fantasy Animal (raptor)", "act": "VI", "tier": 4, "move_cd_s": 0.3, "ai": "hunter",
+    "abilities": {"pounce": true}}
 }

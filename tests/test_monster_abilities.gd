@@ -51,7 +51,9 @@ func test_act_one_roster_by_tier() -> void:   # bestiary.md Act I
 	assert_eq(data.act_types("I", 3).size(), 4)
 	assert_eq(data.act_types("I", 4).size(), 3)
 	assert_false(data.act_types("I", 3).has("gut_crawler"), "the Prototype's placeholder isn't in the roster")
-	assert_true(data.act_types("II", 1).is_empty())
+	for act in ["II", "III", "IV", "V", "VI"]:   # Acts II-VI (Q-45, proposed): every tier 1-4 has types
+		for t in range(1, 5):
+			assert_false(data.act_types(act, t).is_empty(), "act %s tier %d has types" % [act, t])
 	var profiles: Dictionary = data.c("SIM_AI_DIRECTIONS")
 	for id: String in data.monster_types:
 		var rec: Dictionary = data.monster_types[id]
@@ -66,14 +68,82 @@ func test_act_of_floor() -> void:
 	assert_eq(data.act_of(30), "VI")
 
 
-func test_floors_one_to_five_use_act_one_types() -> void:
+func test_every_floor_uses_its_acts_types() -> void:
 	var sim := CampaignSim.new(data, 3, "careful")
-	for f in range(1, 6):
+	for f in [1, 3, 5, 6, 12, 18, 24, 30]:
 		for m in sim._make_monsters(f, "elite", 5):
 			assert_ne(m.type_id, "", "floor %d monsters have a type" % f)
 			assert_eq(int(data.monster_types[m.type_id]["tier"]), m.tier)
-	for m in sim._make_monsters(6, "elite", 5):
-		assert_eq(m.type_id, "", "no Act II types yet: generic monsters")
+			assert_eq(String(data.monster_types[m.type_id]["act"]), data.act_of(f))
+
+
+func test_poison_and_weaken_on_hit() -> void:   # Q-45, Acts II-VI
+	var h := _hero()
+	var m := _typed("rat")
+	var sim := _sim_with([h], [m])
+	sim._apply_on_hit(m, h, [{"status": "poisoned", "chance": 1.0, "share": 0.1, "duration_s": 4.0},
+		{"status": "weakened", "chance": 1.0, "amount": 0.2, "duration_s": 5.0}])
+	assert_almost_eq(h.poison_dps, 0.1 * m.dmg, 0.001)
+	assert_eq(h.poison_left, 4.0)
+	assert_eq(h.weak_left, 5.0)
+	var target := _typed("rat")
+	var sim2 := _sim_with([h], [target])
+	sim2.out_mult = 1.0 - h.weak_amt
+	sim2._damage_monster(target, 10.0)
+	assert_almost_eq(target.hp, 92.0, 0.001, "a Weakened member deals 20% less")
+
+
+func test_weakened_applies_only_while_the_member_acts() -> void:
+	var h := _hero()
+	h.weak_left = 5.0
+	h.weak_amt = 0.5
+	var m := _typed("rat")
+	m.ac = -100
+	var sim := _sim_with([h], [m])
+	sim._act(h)
+	assert_eq(sim.out_mult, 1.0, "reset after the action")
+
+
+func test_shooters_reach_the_back_row_from_the_front() -> void:   # Q-45 "ranged"
+	var front := _hero("front")
+	var back := _hero("back")
+	var shooter := _typed("rat")
+	shooter.ab = {"ranged": {"mult": 0.5}}
+	shooter.atk = 100
+	var sim := _sim_with([front, back], [shooter])
+	var hit_back := false
+	for i in 40:
+		shooter.cd = 0.0
+		sim._monsters_act()
+		if back.hp < 100.0:
+			hit_back = true
+			break
+	assert_true(hit_back, "a shooter ahead can hit the back row")
+
+
+func test_medic_heals_the_most_hurt_ally() -> void:   # Q-45 "medic"
+	var medic := _typed("medic_zombie")
+	var a := _typed("rat")
+	var b := _typed("rat")
+	a.hp = 50.0
+	b.hp = 20.0
+	var sim := _sim_with([_hero()], [medic, a, b])
+	medic.heal_cd = 0.0
+	medic.cd = 0.0
+	assert_true(sim._medic_heal(medic))
+	assert_almost_eq(b.hp, 50.0, 0.001, "30% of max HP to the most hurt")
+	assert_eq(a.hp, 50.0)
+	assert_false(sim._medic_heal(medic), "then it waits")
+
+
+func test_immune_to_stun() -> void:   # Q-45 "immune"
+	var sim := _sim_with([_hero()])
+	var tank := _typed("tank")
+	sim._stun(tank, 3.0)
+	assert_lte(tank.stun, 0.0)
+	var rat := _typed("rat")
+	sim._stun(rat, 3.0)
+	assert_eq(rat.stun, 3.0)
 
 
 func test_elite_fights_get_more_hp_from_floor_nine() -> void:   # Q-91 ELITE_HP_SCALE

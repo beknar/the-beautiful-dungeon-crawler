@@ -52,7 +52,7 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 
 **Next decisions** (see `requirements.md` §5):
 - **Q-44:** design crafting (meant to cover the 5% food gap).
-- **Q-45:** design abilities, AI and loot for Acts II–VI (Act I is approved and in the balance simulation).
+- **Q-45:** review the drafted Act II–VI monsters (abilities, AI and loot in `bestiary.md`, already in the balance simulation and tuned). Off target: floor 10's typical boss rate and careless play on the floor 30 boss.
 - **Q-29:** touch buttons for pause and the menu.
 
 ## Getting started

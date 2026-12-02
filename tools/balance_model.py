@@ -72,6 +72,7 @@ BLEED_MAX_STACKS = 3             # GDD 8.4
 COLLISION_HP_PER_TILE = 0.05     # forced movement into a blocker: 5% of max HP per tile not travelled (GDD 8.4)
 COLLISION_STUN_S = 0.5
 KNOCKBACK_WALL_CHANCE = 0.5      # simulation only: how often a wall is right behind a knocked-back party
+MEDIC_HEAL_BELOW = 0.7           # a medic monster heals an ally below this share of its max HP (Q-45, Acts II-VI; proposed)
 HUNTER_FOCUS_CHANCE = 0.25       # a hunter goes for the weakest member it can reach this often, else anyone (Q-92; was 0.5)
 # Simulation only (Q-92, 2026-12-01): on these floors, monster types with hunter or ambusher AI
 # are drawn this much as often as the other types of their tier (a tier with only such types is unchanged).
@@ -217,27 +218,32 @@ BOSS_GROSS_ATTRITION = 2.0   # boss deals 2x party HP over the fight; healing mu
 # Per-floor monster HP multiplier (Q-83, Q-85), calibrated with the simulation so a careful party's
 # regular fights take about REGULAR_FIGHT_S on every floor. Applies to all monsters and to bosses.
 # Floors 1-5 recalibrated with the Act I abilities and Q-92 options (b)-(d) on (were 0.51, 0.45, 0.64, 0.77, 0.85).
+# Floors 6-30 recalibrated with the proposed Act II-VI abilities on (Q-45, 2026-12-01; floors 21-30 were
+# 1.39-1.84).
 # Monster damage tuning by floor (any floor not listed: 1.0). Floors 4-5 cut to bring careful falls
 # under 5% (Q-92, 2026-12-01). Floors 13-30 raised so careful regular fights deal about 40-45% of party
-# HP (Q-91, 2026-12-01; were 1.0, about 28-35%). Applies to every monster on the floor, not to the boss's own damage.
-MONSTER_DMG_SCALE = {4: 0.9, 5: 0.9,
-                     13: 1.25, 14: 1.25, 15: 1.25, 16: 1.3, 17: 1.35, 18: 1.4, 19: 1.3,
-                     20: 1.4, 21: 1.45, 22: 1.4, 23: 1.4, 24: 1.4, 25: 1.35,
-                     26: 1.35, 27: 1.35, 28: 1.35, 29: 1.3, 30: 1.3}
+# HP (Q-91, 2026-12-01; were 1.0, about 28-35%), then retuned from floor 6 with the Act II-VI abilities
+# on (Q-45, 2026-12-01; were x1.25-1.45 on floors 13-30). Applies to every monster on the floor, not to the boss's own damage.
+MONSTER_DMG_SCALE = {4: 0.9, 5: 0.9, 6: 1.05, 11: 0.9, 12: 0.9,
+                     13: 0.95, 14: 0.95, 15: 1.0, 16: 1.1, 17: 1.05, 18: 1.15, 19: 1.1,
+                     20: 1.1, 21: 1.05, 22: 1.1, 23: 1.05, 24: 1.1, 25: 0.95,
+                     26: 0.95, 27: 0.9, 28: 0.9, 29: 0.9, 30: 0.9}
 # Elite fights: HP multiplier for every monster in an elite fight (any floor not listed: 1.0), so
-# careful elite fights last about 45-60 s (Q-91, 2026-12-01; were 26-36 s from floor 9).
-ELITE_HP_SCALE = {9: 1.65, 10: 1.5, 11: 1.4, 12: 1.55, 13: 1.35, 14: 1.35, 15: 1.4, 16: 1.4, 17: 1.4,
-                  18: 1.55, 19: 1.5, 20: 1.45, 21: 1.35, 22: 1.35, 23: 1.4, 24: 1.35, 25: 1.4,
-                  26: 1.3, 27: 1.35, 28: 1.35, 29: 1.4, 30: 1.35}
-MONSTER_HP_SCALE = [0.47, 0.41, 0.59, 0.69, 0.69, 0.95, 0.96, 0.96, 1.04, 1.07, 1.11, 1.11, 1.11, 1.11, 1.11, 1.15, 1.17, 1.21, 1.27, 1.29, 1.39, 1.39, 1.37, 1.45, 1.4, 1.68, 1.71, 1.75, 1.74, 1.84]   # index 0 = floor 1
+# careful elite fights last about 45-60 s (Q-91, 2026-12-01; were 26-36 s from floor 9). Recalibrated
+# with the Act II-VI abilities on (Q-45, 2026-12-01).
+ELITE_HP_SCALE = {9: 1.4, 10: 1.3, 11: 1.25, 12: 1.35, 13: 1.35, 14: 1.35, 15: 1.25, 16: 1.25, 17: 1.3,
+                  18: 1.35, 19: 1.35, 20: 1.35, 21: 1.35, 22: 1.45, 23: 1.4, 24: 1.4, 25: 1.35,
+                  26: 1.3, 27: 1.4, 28: 1.35, 29: 1.4, 30: 1.4}
+MONSTER_HP_SCALE = [0.47, 0.41, 0.59, 0.69, 0.69, 0.84, 0.96, 0.96, 1.04, 1.07, 1.11, 1.11, 1.11, 1.11, 1.11, 1.15, 1.17, 1.21, 1.27, 1.29, 1.26, 1.23, 1.25, 1.32, 1.27, 1.44, 1.47, 1.54, 1.54, 1.62]   # index 0 = floor 1
 
 # Per-boss tuning (balance.md §4 boss targets), calibrated with tools/boss_grid.gd.
 # All six retuned with tools/boss_grid.gd after the back row started taking less from flank hits
 # (Q-92, 2026-12-01; were HP 0.58, 0.44, 0.41, 0.4, 0.35, 0.29 and damage 1.13, 1.41, 1.96, 2.94, 3.2, 4.51).
 # Floors 10-25 damage retuned for the harder late fights and careful play's potion saving (Q-91,
-# 2026-12-01; were 1.41, 2.02, 3.07, 3.52).
-BOSS_HP_MULT = {5: 0.59, 10: 0.46, 15: 0.48, 20: 0.42, 25: 0.35, 30: 0.28}
-BOSS_DMG_MULT = {5: 1.13, 10: 1.35, 15: 1.85, 20: 2.88, 25: 3.27, 30: 4.77}
+# 2026-12-01; were 1.41, 2.02, 3.07, 3.52). Floors 10-30 retuned again for the Act II-VI monsters
+# (Q-45, 2026-12-01; HP was 0.48, 0.42, 0.35, 0.28 on floors 15-30, damage 1.35, 3.27, 4.77 on floors 10, 25, 30).
+BOSS_HP_MULT = {5: 0.59, 10: 0.46, 15: 0.53, 20: 0.46, 25: 0.40, 30: 0.32}
+BOSS_DMG_MULT = {5: 1.13, 10: 1.30, 15: 1.85, 20: 2.88, 25: 3.37, 30: 4.91}
 # How a boss's damage budget is split (Q-88). The shares add up to 1. Mostly burst (Crushing Blow)
 # rather than steady damage, so late healing matters less (Q-90; was 0.4 / 0.3 / 0.3).
 BOSS_DAMAGE_SPLIT = {"basic": 0.3, "area": 0.1, "slam": 0.6}
