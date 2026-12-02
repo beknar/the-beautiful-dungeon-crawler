@@ -138,7 +138,8 @@ func refresh(dt: float) -> void:
 	_res_text.text = "%s %d/%d" % [res_name, roundi(res), roundi(res_max)]
 	_res_bar.max_value = maxf(1.0, res_max)
 	_res_bar.value = res
-	_tags.text = "Unconscious" if hero.down else ""
+	_tags.text = "Unconscious" if hero.down else ("Defending" if hero.defending > 0.0 else "")
+	_badge.text = hero.row.to_upper()   # Swap Row changes it
 	if _last_hp >= 0.0 and hero.hp < _last_hp:
 		_flash = 0.4
 	_last_hp = hero.hp

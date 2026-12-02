@@ -49,6 +49,9 @@ var screen_panel: PanelContainer   # the Inventory / Character screen (placehold
 var _screen_title: Label
 var _screen_body: Label
 var screen_shown := ""   # "inventory", "character" or "" when closed
+var action_bar: ActionBar   # the selected member's combat actions (CMB-05, UI-14)
+var _rows_sig := ""   # the members' rows at the last party-bar layout
+var _trigger_down: Dictionary = {}   # "act_attack" / "act_defend" -> the trigger is held past the deadzone
 
 
 func _ready() -> void:
@@ -125,6 +128,31 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_pause()
 			get_viewport().set_input_as_handled()
 		return
+	if event is InputEventJoypadButton and event.pressed and not full_map.visible:   # RB/LB + face button
+		var jb := event as InputEventJoypadButton
+		var combo := Controls.shoulder_action(jb.button_index,
+				Input.is_joy_button_pressed(jb.device, JOY_BUTTON_RIGHT_SHOULDER),
+				Input.is_joy_button_pressed(jb.device, JOY_BUTTON_LEFT_SHOULDER))
+		if combo != "":
+			choose_action(combo)
+			get_viewport().set_input_as_handled()
+			return
+	if event is InputEventJoypadMotion:   # RT / LT: one action per pull, when the trigger crosses the deadzone
+		for act: String in ["act_attack", "act_defend"]:
+			if event.is_action(act):
+				var down := event.is_action_pressed(act)
+				var was: bool = _trigger_down.get(act, false)
+				_trigger_down[act] = down
+				if down and not was and not full_map.visible:
+					choose_action(act.substr(4))
+				get_viewport().set_input_as_handled()
+				return
+	elif not full_map.visible:
+		for a: String in world.combat.get_actions().order():   # F1-F8 (CTL-04)
+			if event.is_action_pressed("act_" + a):
+				choose_action(a)
+				get_viewport().set_input_as_handled()
+				return
 	var movement_allowed := not full_map.visible   # the full map is in front; only M and Esc act on it
 	for action in Controls.MOVES:
 		if event.is_action_pressed(action):
@@ -215,7 +243,7 @@ func _gui_input(event: InputEvent) -> void:
 	if full_map.visible or menu.visible or screen_panel.visible:
 		return
 	var p: Vector2 = (event as InputEventMouseButton).position
-	for node_name in ["MessageLog", "HudButtons"]:   # their clicks, including the gaps between buttons
+	for node_name in ["MessageLog", "HudButtons", "ActionBar"]:   # their clicks, including the gaps between buttons
 		if (get_node(node_name) as Control).get_rect().has_point(p):
 			return
 	if not VIEW_RECT.has_point(p) or move_pad.get_rect().has_point(p):
@@ -286,6 +314,26 @@ func close_screen() -> void:
 
 func toggle_pause() -> void:   # the on-screen Pause button and P / Y (CTL-03)
 	world.set_paused(not world.clock.paused)
+
+
+## The selected member uses a combat action (a button, F1–F8 or the gamepad). Refused actions say why
+## in the log; while paused the action waits for the game to resume (TIM-02).
+func choose_action(action: String) -> void:
+	if not world.act(selected, action):
+		var reason := world.combat.get_actions().blocked_reason(selected, action)
+		if reason != "" and reason != "Cooling down":
+			world.add_message("%s: %s." % [world.combat.get_actions().label(selected, action), reason])
+	_relayout_if_rows_changed()
+
+
+## Re-places the party cards when a member has changed rows (Swap Row).
+func _relayout_if_rows_changed() -> void:
+	var sig := ""
+	for h in world.combat.members:
+		sig += h.row.substr(0, 1)
+	if sig != _rows_sig:
+		_rows_sig = sig
+		layout_party_bar()
 
 
 ## Opens the Esc menu (UI-13). The game stays paused while it's open, then goes back to how it was,
@@ -406,6 +454,15 @@ func _build_overlays() -> void:
 	add_child(bar)
 	bar.reset_size()
 	bar.position = Vector2(VIEW_RECT.end.x - PAD - bar.size.x, VIEW_RECT.position.y + 12)
+	# Combat actions, bottom centre of the view between the log and the movement pad (UI-14, Q-29).
+	action_bar = ActionBar.new()
+	action_bar.name = "ActionBar"
+	action_bar.setup(world)
+	action_bar.chosen.connect(choose_action)
+	add_child(action_bar)
+	var left := VIEW_RECT.position.x + PAD + LOG_WIDTH
+	var right := move_pad.position.x
+	action_bar.position = Vector2(left + (right - left - action_bar.size.x) / 2.0, VIEW_RECT.end.y - PAD - action_bar.size.y)
 
 
 ## The party bar (GDD §14.1, Q-22): two rows of five 198 × 97 columns with 16 px gaps. Front-row
@@ -544,5 +601,7 @@ func _refresh(delta: float) -> void:
 		_shown_messages += 1
 	while message_log.get_paragraph_count() > LOG_SCROLLBACK:
 		message_log.remove_paragraph(0)
+	_relayout_if_rows_changed()   # a Swap Row chosen while paused lands later
 	for c in cards:
 		c.refresh(delta)
+	action_bar.refresh(selected)

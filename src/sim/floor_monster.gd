@@ -14,6 +14,7 @@ var move_cd_s: float
 var lost_s := 0.0          # seconds with no path to the party and no sight of it
 var move_left := 0.0
 var attack_left := 0.0
+var stun_left := 0.0       # Stunned (Shield Bash): no moving, no attacking
 
 
 static func make(p_id: String, record: Dictionary, p_pos: Vector2i, balance: BalanceData, floor_num: int) -> FloorMonster:
