@@ -103,7 +103,8 @@ func test_cure_heals_the_most_hurt_member() -> void:
 	assert_true(w.act(DOCTOR, "cast"))
 	assert_gt(hurt.hp, 2.0)
 	assert_almost_eq(doc.res, faith - 10.0, 0.001)
-	assert_eq(w.combat.get_actions().blocked_reason(DOCTOR, "cast"), "Cooling down", "Cure's 6 s cooldown")
+	assert_eq(w.combat.get_actions().blocked_reason(DOCTOR, "cast"), "Recharging", "Cure's own 6 s cooldown")
+	assert_false(w.act(DOCTOR, "cast"), "an ability recharging isn't queued")
 
 
 func test_shield_bash_stuns() -> void:
@@ -209,6 +210,63 @@ func test_ultimate_cooldowns_count_only_in_combat() -> void:   # CMB-18
 	w.act(SOLDIER, "attack")
 	_run(w, 1.0)
 	assert_lt(h.ult_cd, 10.0)
+
+
+func test_shield_bash_reaches_the_tile_beyond() -> void:   # class-abilities.md (review fix)
+	var w := _world()
+	var near := _dummy(w, Vector2i(4, 3))
+	var far := _dummy(w, Vector2i(4, 2))
+	assert_true(w.act(SOLDIER, "special"))
+	assert_gt(near.stun_left, 0.0)
+	assert_gt(far.stun_left, 0.0, "the monster on the tile beyond is stunned too")
+
+
+func test_stuns_wear_off_when_not_alerted() -> void:   # review fix
+	var w := _world()
+	var m := _dummy(w, Vector2i(4, 3))
+	w.act(SOLDIER, "special")
+	m.alerted = false
+	w.combat.flee_grace = 100.0   # keep it from noticing the party again
+	_run(w, 6.0)
+	assert_eq(m.stun_left, 0.0)
+
+
+func test_a_successful_flee_clears_queued_actions() -> void:   # review fix
+	var w := _world()
+	_dummy(w, Vector2i(4, 3))
+	w.act(SOLDIER, "attack")
+	w.combat.queued[SOLDIER] = "attack"
+	var got_away := false
+	for i in 300:
+		w.combat.members[ASSASSIN].cd = 0.0
+		w.act(ASSASSIN, "flee")
+		if not w.combat.active:
+			got_away = true
+			break
+	assert_true(got_away)
+	assert_true(w.combat.queued.is_empty())
+	_run(w, 1.0)
+	assert_false(w.combat.active, "no queued attack restarts the fight")
+
+
+func test_recharging_abilities_dont_stop_auto_attacks() -> void:   # GDD §8.2 (review fix)
+	var w := _world()
+	var m := _dummy(w, Vector2i(4, 3))
+	w.act(MARTIAL_ARTIST, "special")   # Iron Skin: 20 s of its own cooldown
+	assert_false(w.act(MARTIAL_ARTIST, "special"), "not queued while recharging")
+	assert_false(w.combat.queued.has(MARTIAL_ARTIST))
+	var hp := m.stats.hp
+	_run(w, 3.0)
+	assert_lt(m.stats.hp, hp, "the front row keeps swinging")
+
+
+func test_triage_uses_the_shared_formula() -> void:   # one formula, one place (review fix)
+	var w := _world()
+	var h: CombatSim.Hero = w.combat.members[SOLDIER]
+	h.hp = h.max_hp * 0.2
+	var before := h.hp
+	assert_true(w.act(DOCTOR, "special"))
+	assert_almost_eq(h.hp - before, CombatSim.triage_share(balance, 1) * h.max_hp, 0.001)
 
 
 func test_spell_damage_formula() -> void:   # one formula for the game and the simulation

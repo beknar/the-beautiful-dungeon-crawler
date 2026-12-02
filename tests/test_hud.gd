@@ -162,6 +162,33 @@ func test_f_keys_and_shoulder_combos() -> void:   # CTL-04
 	assert_gt(screen.world.combat.members[0].defending, 0.0, "F4 Defends")
 
 
+func test_one_trigger_pull_one_action() -> void:   # CTL-04 (review fix)
+	screen.select_member(0)
+	var w := screen.world
+	var calls := 0
+	for v in [0.3, 0.6, 0.8, 1.0, 0.9]:   # one pull past the deadzone
+		var e := InputEventJoypadMotion.new()
+		e.axis = JOY_AXIS_TRIGGER_LEFT
+		e.axis_value = v
+		var before: float = w.combat.members[0].defending
+		w.combat.members[0].cd = 0.0
+		screen._unhandled_input(e)
+		if w.combat.members[0].defending > before:
+			calls += 1
+	assert_eq(calls, 1, "Defend once per pull")
+	var release := InputEventJoypadMotion.new()
+	release.axis = JOY_AXIS_TRIGGER_LEFT
+	release.axis_value = 0.0
+	screen._unhandled_input(release)
+	w.combat.members[0].cd = 0.0
+	w.combat.members[0].defending = 0.0
+	var again := InputEventJoypadMotion.new()
+	again.axis = JOY_AXIS_TRIGGER_LEFT
+	again.axis_value = 1.0
+	screen._unhandled_input(again)
+	assert_gt(w.combat.members[0].defending, 0.0, "a new pull Defends again")
+
+
 func test_p_pauses_while_a_screen_is_open() -> void:   # CTL-03 (review fix)
 	screen.open_screen("inventory")
 	var p := InputEventAction.new()

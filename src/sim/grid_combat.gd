@@ -91,10 +91,12 @@ func tick(dt: float) -> void:
 		if m.alive() and not m.alerted and flee_grace <= 0.0 and _sees_party(m):
 			alert(m)
 	for m in monsters:
-		if m.alive() and m.alerted:
-			if m.stun_left > 0.0:   # Stunned: no moving, no attacking
-				m.stun_left = maxf(0.0, m.stun_left - dt)
-				continue
+		if not m.alive():
+			continue
+		if m.stun_left > 0.0:   # Stunned: no moving, no attacking; it wears off whether alerted or not
+			m.stun_left = maxf(0.0, m.stun_left - dt)
+			continue
+		if m.alerted:
 			_monster_act(m, dt)
 	for h in members:   # cooldowns run in real time, in or out of a fight (TIM-04)
 		_tick_member(h, dt)
@@ -130,7 +132,7 @@ func _tick_member(h: CombatSim.Hero, dt: float) -> void:
 			if active else float(balance.c("OUT_OF_COMBAT_REGEN")) * h.pool_max
 		h.res = minf(h.pool_max, h.res + rate * dt)
 	if h.stamina_max > 0.0:
-		h.stamina = minf(h.stamina_max, h.stamina + (1.5 + 0.1 * h.con_mod) * dt)
+		h.stamina = minf(h.stamina_max, h.stamina + CombatSim.stamina_regen(balance, h) * dt)
 
 
 ## Starts combat with m, if it isn't already in it, and alerts the monsters near it (CMB-02).

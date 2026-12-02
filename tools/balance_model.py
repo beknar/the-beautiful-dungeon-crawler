@@ -63,6 +63,10 @@ FRONT_HIT_SHARE = ATTACK_DIRECTION_MIX["front"] + ATTACK_DIRECTION_MIX["side"] *
 IN_COMBAT_REGEN_BASE = 2.0   # Mana/Faith/Ki per second in combat: base + per key-stat mod point, a flat rate (Q-82)
 IN_COMBAT_REGEN_PER_MOD = 0.2
 OUT_OF_COMBAT_REGEN = 0.002  # Mana/Faith/Ki per second out of combat, as a share of the pool; resting refills fully (Q-77)
+ULTIMATE_LEVEL = 8            # ultimates become available at this character level (class-abilities.md)
+SIM_ULT_TRAINING_LEVELS = 1   # simulation only: the 1,500 XP of training after unlocking, as about one level
+STAMINA_REGEN_BASE = 1.5      # Stamina per second, at all times: base + per CON mod point
+STAMINA_REGEN_PER_CON = 0.1
 WOUNDED_HEALING_CUT = 0.50   # boss attacks apply Wounded: healing received -50% (Q-81)
 OFFHAND_ADDS_STAT_MOD = False  # dual wielding: the off-hand hit adds no stat modifier (Q-80)
 

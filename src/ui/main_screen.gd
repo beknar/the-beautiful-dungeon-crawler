@@ -51,6 +51,7 @@ var _screen_body: Label
 var screen_shown := ""   # "inventory", "character" or "" when closed
 var action_bar: ActionBar   # the selected member's combat actions (CMB-05, UI-14)
 var _rows_sig := ""   # the members' rows at the last party-bar layout
+var _trigger_down: Dictionary = {}   # "act_attack" / "act_defend" -> the trigger is held past the deadzone
 
 
 func _ready() -> void:
@@ -136,8 +137,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			choose_action(combo)
 			get_viewport().set_input_as_handled()
 			return
-	if not full_map.visible:
-		for a: String in world.combat.get_actions().order():   # F1-F8, RT, LT (CTL-04)
+	if event is InputEventJoypadMotion:   # RT / LT: one action per pull, when the trigger crosses the deadzone
+		for act: String in ["act_attack", "act_defend"]:
+			if event.is_action(act):
+				var down := event.is_action_pressed(act)
+				var was: bool = _trigger_down.get(act, false)
+				_trigger_down[act] = down
+				if down and not was and not full_map.visible:
+					choose_action(act.substr(4))
+				get_viewport().set_input_as_handled()
+				return
+	elif not full_map.visible:
+		for a: String in world.combat.get_actions().order():   # F1-F8 (CTL-04)
 			if event.is_action_pressed("act_" + a):
 				choose_action(a)
 				get_viewport().set_input_as_handled()

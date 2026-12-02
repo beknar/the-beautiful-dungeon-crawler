@@ -56,8 +56,9 @@ func blocked_reason(i: int, action: String) -> String:
 		"use_item":
 			return "Comes with items"
 		"ultimate":
-			if combat.level < int(data["ultimate_level"]):
-				return "Unlocks at level %d" % int(data["ultimate_level"])
+			var unlock := int(combat.balance.c("ULTIMATE_LEVEL"))   # shared with the simulation
+			if combat.level < unlock:
+				return "Unlocks at level %d" % unlock
 			return "Comes later"
 		"flee":
 			if not combat.active:
@@ -78,7 +79,7 @@ func blocked_reason(i: int, action: String) -> String:
 			if float(k["cost"]) > _pool(h, String(k["pool"])):
 				return "Not enough %s" % _pool_name(h, String(k["pool"]))
 			if h.abil.get(_key(action), 0.0) > 0.0:
-				return "Cooling down"
+				return "Recharging"   # its own cooldown: not queued, so the member keeps swinging meanwhile
 			var need := _needs_target(String(k["effect"]))
 			if need == "ahead" and combat.monster_at(combat.party.ahead()) == null:
 				return "Nothing ahead"
@@ -165,11 +166,15 @@ func _apply(h: CombatSim.Hero, k: Dictionary) -> void:
 						combat.alert(o)
 						combat.messages.append("The flames hit the %s for %d." % [o.name, ceili(dmg * splash)])
 						combat.check_death(o)
-		"stun_ahead":
-			var target := combat.monster_at(combat.party.ahead())
-			combat.alert(target)
-			target.stun_left = maxf(target.stun_left, float(k["stun_s"]))
-			combat.messages.append("The %s's %s stuns the %s." % [h.cls, name, target.name])
+		"stun_ahead":   # the monster ahead and, with reach 2, the one on the tile beyond it
+			var step := FloorMap.DIRS[combat.party.facing]
+			for n in range(1, int(k.get("reach", 1)) + 1):
+				var target := combat.monster_at(combat.party.pos + step * n)
+				if target == null:
+					continue
+				combat.alert(target)
+				target.stun_left = maxf(target.stun_left, float(k["stun_s"]))
+				combat.messages.append("The %s's %s stuns the %s." % [h.cls, name, target.name])
 		"strike_side":
 			var target := _side_monster()
 			combat.alert(target)
@@ -186,9 +191,10 @@ func _apply(h: CombatSim.Hero, k: Dictionary) -> void:
 			combat.messages.append("The %s's Cure heals the %s for %d." % [h.cls, target.cls, roundi(target.hp - before)])
 		"triage":
 			var healed := 0
+			var share := CombatSim.triage_share(combat.balance, int(k.get("rank", 1)))   # one formula with the sim
 			for x in combat.alive_members():
 				if x.hp < float(k["below"]) * x.max_hp:
-					x.hp = minf(x.max_hp, x.hp + float(k["pct"]) * x.max_hp)
+					x.hp = minf(x.max_hp, x.hp + share * x.max_hp)
 					healed += 1
 			combat.messages.append("The %s's Triage heals %d member%s." % [h.cls, healed, "" if healed == 1 else "s"])
 
@@ -209,6 +215,7 @@ func _flee() -> void:
 	if combat.rng.randf() < chance:
 		for m in combat.monsters:
 			m.alerted = false
+		combat.queued.clear()   # a queued attack would only start the fight again
 		combat.flee_grace = float(data["flee_grace_s"])
 		combat.active = false
 		combat.messages.append("The party gets away.")

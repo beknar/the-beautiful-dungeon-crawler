@@ -180,6 +180,17 @@ static func cure_amount(data: BalanceData, level: int, target: Hero, wis: float)
 	return amount
 
 
+## The share of max HP the Doctor's Triage heals at a given special-move rank: 5% + 5% per rank,
+## capped at HEAL_CAPS.triage (Q-90). Used by the simulation and the game's action.
+static func triage_share(data: BalanceData, rank: int) -> float:
+	return minf(float(data.c("HEAL_CAPS")["triage"]), 0.05 + 0.05 * rank)
+
+
+## Stamina regained per second (all the time, in or out of combat), before modifiers like Hunger.
+static func stamina_regen(data: BalanceData, h: Hero) -> float:
+	return float(data.c("STAMINA_REGEN_BASE")) + float(data.c("STAMINA_REGEN_PER_CON")) * h.con_mod
+
+
 ## A random monster type of tier t for floor f's act, or a generic monster if the act has none.
 ## Draws from rng only when there's a type to pick. On FLANKER_WEIGHT_FLOORS, hunter and ambusher
 ## types are drawn FLANKER_TYPE_WEIGHT as often as the others of their tier (Q-92).
@@ -330,7 +341,8 @@ func _ult_cooldown(cls: String) -> float:   # seconds of combat (ULT_COOLDOWNS, 
 
 
 func _ult_ready(h: Hero) -> bool:
-	if ctx.level < 9 or h.ult_cd > 0.0 or ctx.cd_mult >= 1.5:
+	var unlock := int(ctx.data.c("ULTIMATE_LEVEL")) + int(ctx.data.c("SIM_ULT_TRAINING_LEVELS"))   # unlock + training
+	if ctx.level < unlock or h.ult_cd > 0.0 or ctx.cd_mult >= 1.5:
 		return false
 	match str(ctx.pol.get("ults", "save")):
 		"ready":
@@ -565,7 +577,7 @@ func _tick_timers() -> void:
 		if h.uses_pool():
 			h.res = minf(h.pool_max, h.res + (regen_base + regen_mod * h.key_mod) * ctx.regen_mult * TICK)
 		if h.stamina_max > 0.0:
-			h.stamina = minf(h.stamina_max, h.stamina + (1.5 + 0.1 * h.con_mod) * ctx.regen_mult * TICK)
+			h.stamina = minf(h.stamina_max, h.stamina + stamina_regen(ctx.data, h) * ctx.regen_mult * TICK)
 		if h.regen_left > 0.0:
 			h.regen_left -= TICK
 			_heal(h, h.regen_rate * TICK, false)
@@ -790,7 +802,7 @@ func _act_doctor(h: Hero) -> void:
 		if below50.size() >= 2 and h.abil.get("triage", 0.0) <= 0.0 and h.res >= 30.0:
 			_spend(h, 30.0)
 			for x in below50:
-				_heal(x, minf(float(ctx.data.c("HEAL_CAPS")["triage"]), 0.05 + 0.05 * _rank()) * x.max_hp)
+				_heal(x, triage_share(ctx.data, _rank()) * x.max_hp)
 			h.abil["triage"] = 20.0
 			h.cd = _action_cd(h, 2.0)
 			return
