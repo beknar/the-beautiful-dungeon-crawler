@@ -3,8 +3,13 @@ extends GridContainer
 ## The on-screen movement pad (UI-05): a 3 × 2 grid of 52 px buttons. Top row: turn left, forward,
 ## turn right. Bottom row: strafe left, back, strafe right. The arrows are drawn, not font glyphs, so
 ## they look the same on every platform (the Web build has no system fonts to fall back on).
+## A button moves the party as soon as it's pressed (mouse or touch), and keeps walking or turning
+## while it's held, like a held key (Q-29): `held` is the move of the button held down, or -1.
 
 signal move(m: int)
+signal released
+
+var held := -1
 
 const BUTTON := 52
 const LAYOUT := [
@@ -53,6 +58,12 @@ func _init() -> void:
 		b.add_theme_stylebox_override("hover", HudTheme.box(HudTheme.PANEL_RAISED, HudTheme.ACCENT, HudTheme.SLOT_RADIUS))
 		b.add_theme_stylebox_override("pressed", HudTheme.box(HudTheme.BORDER_STRONG, HudTheme.ACCENT, HudTheme.SLOT_RADIUS))
 		var m: int = spec[1]
-		b.pressed.connect(func(): move.emit(m))
+		b.button_down.connect(func():
+			held = m
+			move.emit(m))
+		b.button_up.connect(func():
+			if held == m:
+				held = -1
+				released.emit())
 		add_child(b)
 	size = Vector2(BUTTON * 3 + 12, BUTTON * 2 + 6)

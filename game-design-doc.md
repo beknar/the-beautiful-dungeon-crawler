@@ -717,14 +717,14 @@ This layout comes from the HUD mockup (Claude Design canvas "Dungeon Crawler Int
 
 | Element | Position and size | Shows | Interactions |
 |---|---|---|---|
-| First-person view | Top left, 1052 × 642 | Corridor up to 10 tiles deep, monsters, items on the floor | Click wall objects. Drag items onto it (to drop) and from it (to pick up) |
+| First-person view | Top left, 1052 × 642 | Corridor up to 10 tiles deep, monsters, items on the floor | Click wall objects. Drag items onto it (to drop) and from it (to pick up). Click or tap to move: the left or right third turns, the bottom quarter of the middle steps back, the rest of the middle steps forward (Q-29) |
 | Compass and location | Pill at the top center of the view | Facing direction, floor name | None |
 | Message log | Bottom left of the view, 480 px wide | Last 10 events | Scroll for history |
-| Movement pad | Bottom right of the view, 3 × 2 grid of 52 px buttons | Turn left, forward, turn right / strafe left, back, strafe right | Click or keys |
-| Party bar | Bottom, 210 px tall: two rows of 198 × 97 cards, the front row on top and the back row below (Q-22) | Portrait (64 × 79), name, class, level, HP bar, resource bar, status tags | Click to select, drag to reorder or to move a member to the other row |
+| Movement pad | Bottom right of the view, 3 × 2 grid of 52 px buttons | Turn left, forward, turn right / strafe left, back, strafe right | Click, tap or keys. A press moves at once, and holding a button keeps walking or turning, like a held key (Q-29) |
+| Party bar | Bottom, 210 px tall: two rows of 198 × 97 cards, the front row on top and the back row below (Q-22) | Portrait (64 × 79), name, class, level, HP bar, resource bar, status tags; the selected card's action buttons | Click or tap to select. Right-click or long-press (0.5 s) opens that member's character sheet. Drag to reorder or to move a member to the other row. Tap an action button on the selected card to use it (Q-29) |
 | Minimap | Top of the right column | Explored tiles, doors, stairs, quest star, party arrow | Click to open the full map, click a spot to walk there |
 | Quest list | Middle of the right column | Tracked quest expanded with checkboxes, others collapsed with progress counts | Click to track or see details |
-| Inventory | Bottom of the right column | The selected member's pack: 5 × 3 slots over 2 pages, stack counts, their weight out of 240, gold (Q-21) | Drag to equip, use or drop |
+| Inventory | Bottom of the right column | The selected member's pack: 5 × 3 slots over 2 pages, stack counts, their weight out of 240, gold (Q-21) | Drag (mouse or touch) to equip, use or drop: onto a party card to give or equip, onto the character sheet's slots, onto the view to drop, onto another slot to rearrange. Tap to use, long-press for details (Q-29) |
 
 **Party bar: two rows (Q-22).** The bar is split into two rows, one above the other. **Front-row members go on the top row, back-row members on the bottom row**, each row in party order from the left. The default is 3 front and 2 back. Swap Row, or dragging a card to the other row, moves a member. Each row has five 198 px columns with 16 px gaps (the width of the view), so a card stays the same size however the members are split.
 
@@ -736,7 +736,11 @@ The selected card has a gold outline. A card that has just taken damage flashes 
 
 **Inventory panel (Q-21).** The panel shows the **selected member's pack**: 15 slots per page over 2 pages (25 items), with page arrows showing "1 / 2". The header shows that member's weight against their 240 limit, and the party's gold. The 60 shared equipment slots and the other packs are on the full inventory screen (I).
 
-**Inventory and Character buttons.** Two buttons are always on screen: **Inventory** (same as I) and **Character** (same as C, the character sheets). They work by touch on Android (UI-15).
+**On-screen buttons (Q-29, UI-15).** Four buttons are always on screen, in a row at the **top right of the view**, 40 px tall so they're easy to tap: **Inventory** (same as I), **Character** (same as C, the character sheets), **Pause** (same as P) and **Menu** (same as Esc). They work with a mouse and by touch.
+
+**Ability activation (Q-29, UI-14).** The selected member's card shows a strip of **action buttons**, each with its cooldown bar: Attack, Cast, Use Item, Defend, Swap Row, Flee, Special Move and Ultimate Move. Tapping or clicking one does the same as F1–F8. Pick the member by tapping their card, then the action. The strip comes with the combat actions (Vertical Slice).
+
+**Character sheet.** It opens from the Character button, from C, or by right-clicking or long-pressing a party card, which also selects that member. Gear is dragged between the sheet's 8 equipment slots and the pack, by mouse or touch.
 
 **Party selection** uses keys **1–5**, in party order (the number on each card).
 
@@ -794,7 +798,14 @@ Title, character sheet, full map, shop, rest/camp, game over. Also needed *(prop
 
 The gamepad layout follows the usual Xbox 360 conventions (decided 2026-11-30, Q-29): the triggers attack and block, holding RB (or LB) turns the face buttons into the other actions, and clicking the left stick toggles running. Without a shoulder button held, the face buttons keep their own jobs (A interact, B back, X inventory, Y pause).
 
-All keys must be rebindable. **Touch** (Android and mobile web): the movement pad, the combat action buttons, and the Inventory and Character buttons are all on screen. Touch buttons for pause and the menu are still open (Q-29). Browsers keep some function keys for themselves (F5 reloads the page, F11 goes fullscreen), so F1–F8 must be checked in the Web build.
+All keys must be rebindable. **Touch and mouse** (Android, mobile web and any mouse, decided 2026-12-01, Q-29) use what's on screen:
+- **Movement:** the movement pad (a press moves, holding walks), or a tap on the view (the sides turn, the middle steps forward, its bottom steps back).
+- **Actions:** the action buttons on the selected party card.
+- **Inventory:** drag and drop in the inventory panel and on the character sheet.
+- **Character sheets:** right-click or long-press a card.
+- **Pause and Menu:** the on-screen Inventory, Character, Pause and Menu buttons (§14.1).
+
+Browsers keep some function keys for themselves (F5 reloads the page, F11 goes fullscreen), so F1–F8 must be checked in the Web build.
 
 ## 16. Art Direction
 

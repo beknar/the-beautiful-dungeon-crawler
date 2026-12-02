@@ -2,7 +2,8 @@ class_name Controls
 extends RefCounted
 ## Default keyboard and gamepad bindings (GDD §15; CTL-01, CTL-02, CTL-03). They are installed as
 ## InputMap actions at startup, so rebinding (CTL-06, Beta) can replace them later without code
-## changes. Combat-action keys are still open (Q-29) and touch controls come later (CTL-05).
+## changes. The combat-action keys (F1–F8, CTL-04) come with the combat actions (Vertical Slice).
+## Mouse and touch use the on-screen buttons, the movement pad and the view (Q-29, CTL-05).
 
 const DEADZONE := 0.5
 
@@ -27,6 +28,8 @@ const BINDINGS := {
 	"full_map": {"labels": [KEY_M], "buttons": [JOY_BUTTON_BACK]},
 	"menu": {"keys": [KEY_ESCAPE], "buttons": [JOY_BUTTON_START]},
 	"pause": {"labels": [KEY_P], "buttons": [JOY_BUTTON_Y]},   # Q-29
+	"inventory": {"labels": [KEY_I], "buttons": [JOY_BUTTON_X]},   # UI-15
+	"character": {"labels": [KEY_C], "buttons": [JOY_BUTTON_RIGHT_STICK]},   # UI-15
 }
 
 ## Movement actions and the party move each one sends.

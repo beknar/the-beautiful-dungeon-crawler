@@ -19,6 +19,7 @@ const LOG_WIDTH := 480.0
 const LOG_LINES := 10                                                         # UI-04
 const LOG_FONT := 13
 const LOG_SCROLLBACK := 500                                                   # lines kept for scrolling back
+const HUD_BUTTON_H := 40.0                                                    # on-screen buttons: big enough to tap
 
 ## Campaign seed for floor generation (DGN-03). -1 picks a new one; `-- --seed=N` on the command
 ## line overrides it. The seed in use is written to the log so any run can be replayed (NFR-DET-01).
@@ -42,6 +43,12 @@ var _paused_before_menu := false
 var _held_blocked := ""   # a held move that just bumped; not repeated until the way clears or the key is let go
 var _press_order: Dictionary[String, int] = {}   # movement keys held down, by when they were pressed
 var _press_counter := 0
+var _pad_blocked := false   # a held movement-pad button that bumped; not repeated until it's let go
+var hud_buttons: Dictionary[String, Button] = {}   # the on-screen Inventory, Character, Pause, Menu buttons (Q-29)
+var screen_panel: PanelContainer   # the Inventory / Character screen (placeholder until the Vertical Slice)
+var _screen_title: Label
+var _screen_body: Label
+var screen_shown := ""   # "inventory", "character" or "" when closed
 
 
 func _ready() -> void:
@@ -69,6 +76,7 @@ func _ready() -> void:
 	_build_right_column()
 	_build_full_map()
 	_build_pause_banner()
+	_build_screen_panel()
 	_build_menu()
 	menu.window_control = owns_window
 	select_member(0)
@@ -108,6 +116,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			menu.back()
 		get_viewport().set_input_as_handled()
 		return
+	if screen_panel.visible:   # the Inventory or Character screen is in front: Esc, I or C closes it
+		if event.is_action_pressed("menu") or event.is_action_pressed("ui_cancel") \
+				or event.is_action_pressed("inventory") or event.is_action_pressed("character"):
+			close_screen()
+			get_viewport().set_input_as_handled()
+		return
 	var movement_allowed := not full_map.visible   # the full map is in front; only M and Esc act on it
 	for action in Controls.MOVES:
 		if event.is_action_pressed(action):
@@ -125,9 +139,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if movement_allowed:
 			world.interact()
 	elif event.is_action_pressed("pause"):   # CTL-03
-		world.set_paused(not world.clock.paused)
+		toggle_pause()
 	elif event.is_action_pressed("full_map"):
 		toggle_full_map()
+	elif event.is_action_pressed("inventory"):   # UI-15
+		open_screen("inventory")
+	elif event.is_action_pressed("character"):   # UI-15
+		open_screen("character")
 	elif event.is_action_pressed("menu"):   # Esc / Start: closes the full map, or opens the menu
 		if full_map.visible:
 			toggle_full_map()
@@ -154,7 +172,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _repeat_held_move() -> void:
 	if _held_blocked != "" and (not Input.is_action_pressed(_held_blocked) or not _still_blocked(_held_blocked)):
 		_held_blocked = ""
-	if world.clock.paused or world.party.busy > 0.0 or full_map.visible or menu.visible or world.combat.game_over:
+	if world.clock.paused or world.party.busy > 0.0 or full_map.visible or menu.visible or screen_panel.visible \
+			or world.combat.game_over:
 		return
 	var best := ""
 	var best_order := -1
@@ -170,6 +189,33 @@ func _repeat_held_move() -> void:
 			best_strength = strength
 	if best != "":
 		_try_move(best)
+	elif move_pad.held >= 0 and not _pad_blocked:   # a movement-pad button held down walks too (Q-29)
+		_pad_blocked = not world.move(move_pad.held)
+
+
+## A movement-pad button pressed (mouse or touch): one move now, more while it's held.
+func _on_pad_move(m: int) -> void:
+	if full_map.visible or menu.visible or screen_panel.visible:
+		return
+	_pad_blocked = not world.move(m) and world.party.busy <= 0.0
+
+
+## Mouse and touch on the first-person view (Q-29, ViewClick): the left and right thirds turn, the
+## bottom of the middle third steps back, the rest of the middle steps forward. Clicks on the
+## message log, the movement pad and the buttons are theirs, not the view's.
+func _gui_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	if full_map.visible or menu.visible or screen_panel.visible:
+		return
+	var p: Vector2 = (event as InputEventMouseButton).position
+	var log_panel: Control = get_node("MessageLog")
+	if not VIEW_RECT.has_point(p) or log_panel.get_rect().has_point(p) or move_pad.get_rect().has_point(p):
+		return
+	var m := ViewClick.move_for(p - VIEW_RECT.position, VIEW_RECT.size)
+	if m >= 0:
+		world.move(m)
+		accept_event()
 
 
 func _try_move(action: String) -> void:
@@ -200,6 +246,33 @@ func select_member(i: int) -> void:
 
 func toggle_full_map() -> void:
 	full_map.visible = not full_map.visible
+
+
+## Opens the Inventory or Character screen (UI-15). Until the item system and character sheets exist
+## (Vertical Slice), it's a placeholder that says what will be there. Time keeps running, as with the
+## full map: pause with P or the Pause button.
+func open_screen(which: String) -> void:
+	if menu.visible:
+		return
+	full_map.visible = false
+	screen_shown = which
+	var hero: CombatSim.Hero = world.combat.members[selected]
+	if which == "inventory":
+		_screen_title.text = "INVENTORY"
+		_screen_body.text = "Every member's pack (25 items, 240 weight) and the party's 60 shared equipment slots.\n\nDrag items between packs, party cards, the character sheet and the view to give, equip, use or drop them (INV-04). Tap to use; long-press for details.\n\nComes with the item system (Vertical Slice)."
+	else:
+		_screen_title.text = "CHARACTER  ·  %s, level %d" % [hero.cls, hero.level]
+		_screen_body.text = "Attributes, skills, the 8 equipment slots and the combat actions of the selected member.\n\nDrag gear between the equipment slots and the pack. Right-click or long-press a party card to open its sheet.\n\nComes with the character sheets (Vertical Slice)."
+	screen_panel.visible = true
+
+
+func close_screen() -> void:
+	screen_panel.visible = false
+	screen_shown = ""
+
+
+func toggle_pause() -> void:   # the on-screen Pause button and P / Y (CTL-03)
+	world.set_paused(not world.clock.paused)
 
 
 ## Opens the Esc menu (UI-13). The game stays paused while it's open, then goes back to how it was,
@@ -295,8 +368,31 @@ func _build_overlays() -> void:
 	move_pad = MovePad.new()
 	move_pad.name = "MovePad"
 	move_pad.position = VIEW_RECT.end - Vector2(PAD, PAD) - move_pad.size
-	move_pad.move.connect(func(m: int): world.move(m))
+	move_pad.move.connect(_on_pad_move)
+	move_pad.released.connect(func(): _pad_blocked = false)
 	add_child(move_pad)
+	# On-screen buttons, top right of the view, for mouse and touch (Q-29, UI-15, CTL-05).
+	var bar := HBoxContainer.new()
+	bar.name = "HudButtons"
+	bar.add_theme_constant_override("separation", 6)
+	var specs := [["Inventory", "Inventory (I)", func(): open_screen("inventory")],
+		["Character", "Character sheet (C)", func(): open_screen("character")],
+		["Pause", "Pause (P)", toggle_pause],
+		["Menu", "Menu (Esc)", open_menu]]
+	for spec in specs:
+		var b := Button.new()
+		b.name = String(spec[0])
+		b.text = String(spec[0])
+		b.tooltip_text = String(spec[1])
+		b.focus_mode = Control.FOCUS_NONE   # keys go to the game, not the button
+		b.custom_minimum_size = Vector2(0, HUD_BUTTON_H)
+		HudTheme.style_button(b, 14)
+		b.pressed.connect(spec[2])
+		bar.add_child(b)
+		hud_buttons[String(spec[0])] = b
+	add_child(bar)
+	bar.reset_size()
+	bar.position = Vector2(VIEW_RECT.end.x - PAD - bar.size.x, VIEW_RECT.position.y + 12)
 
 
 func _build_party_bar() -> void:
@@ -309,6 +405,9 @@ func _build_party_bar() -> void:
 		card.size = Vector2(w, PARTY_RECT.size.y)
 		card.custom_minimum_size = card.size
 		card.selected.connect(select_member)
+		card.sheet_requested.connect(func(i: int):
+			select_member(i)
+			open_screen("character"))
 		add_child(card)
 		cards.append(card)
 
@@ -370,6 +469,33 @@ func _build_pause_banner() -> void:
 	pause_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pause_banner.visible = false
 	add_child(pause_banner)
+
+
+func _build_screen_panel() -> void:
+	screen_panel = HudTheme.panel("ScreenPanel", Rect2(VIEW_RECT.position + Vector2(126, 96), Vector2(800, 420)), int(PAD))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	screen_panel.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	_screen_title = HudTheme.label("", 18, HudTheme.ACCENT)
+	_screen_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_screen_title)
+	var close := Button.new()
+	close.name = "Close"
+	close.text = "Close"
+	close.tooltip_text = "Close (Esc)"
+	close.focus_mode = Control.FOCUS_NONE
+	close.custom_minimum_size = Vector2(0, HUD_BUTTON_H)
+	HudTheme.style_button(close, 14)
+	close.pressed.connect(close_screen)
+	head.add_child(close)
+	_screen_body = HudTheme.label("", 15, HudTheme.TEXT)
+	_screen_body.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_screen_body.custom_minimum_size = Vector2(760, 0)
+	v.add_child(_screen_body)
+	screen_panel.visible = false
+	add_child(screen_panel)
 
 
 func _build_menu() -> void:

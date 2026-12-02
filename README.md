@@ -51,9 +51,8 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | **Release** | PC, Web, Android |
 
 **Next decisions** (see `requirements.md` §5):
-- **Q-44:** design crafting (meant to cover the 5% food gap).
+- **Q-44:** review the drafted crafting design (GDD §11.9, `data/recipes.json`): safe-room crafting, no durability, cooking covers the 5% food gap.
 - **Q-45:** review the drafted Act II–VI monsters (abilities, AI and loot in `bestiary.md`, already in the balance simulation and tuned). Off target: floor 10's typical boss rate and careless play on the floor 30 boss.
-- **Q-29:** touch buttons for pause and the menu.
 
 ## Getting started
 
@@ -61,7 +60,7 @@ This is a Godot 4.7.2 project. On this machine Godot is installed and the `GODOT
 1. Open the editor: `& $env:GODOT --path . -e`. The Godot AI and GUT plugins are already enabled.
 2. On a new machine, once: in the **Godot AI** dock, click **Configure** next to Claude Code, then restart Claude Code (see `AGENTS.md`). Open the project with Import, never Create New Project, which overwrites the repo's settings.
 3. Run the tests: `& $env:GODOT --headless --path . -s addons/gut/gut_cmdln.gd '-gdir=res://tests' -gexit`
-4. Play the prototype: `& $env:GODOT --path .` (add `'--' '--seed=7'` to replay a floor). Controls (GDD §15): **W/S** forward and back, **Q/E** turn, **A/D** strafe, **Space** opens doors, **1–5** select a party member, **M** full map, **P** pause, **Esc** closes the map or opens the menu. On a gamepad: left stick to walk and turn, D-pad left/right to strafe and up/down to select, **A** interact, **Y** pause, **Back** map, **Start** closes the map or opens the menu. The menu (Resume, Options, Quit) pauses the game while it's open. Under **Options** you can pick windowed or fullscreen and a common window size from 1280 × 720 to 3840 × 2160; the choice is saved for next time. The screen scales to any size and keeps its shape, with bars if needed. While the full map is open the party can't move, but time still runs: press P to pause. The front row attacks whatever is on the tile ahead, so turn to face monsters.
+4. Play the prototype: `& $env:GODOT --path .` (add `'--' '--seed=7'` to replay a floor). Controls (GDD §15): **W/S** forward and back, **Q/E** turn, **A/D** strafe, **Space** opens doors, **1–5** select a party member, **M** full map, **P** pause, **Esc** closes the map or opens the menu. On a gamepad: left stick to walk and turn, D-pad left/right to strafe and up/down to select, **A** interact, **Y** pause, **Back** map, **Start** closes the map or opens the menu. With a mouse or by touch: the movement pad (hold to keep walking), or click the view (the sides turn, the middle steps forward, its bottom steps back); the Inventory, Character, Pause and Menu buttons at the top right of the view; right-click or long-press a party card for its character sheet (Inventory and Character are placeholders for now). The menu (Resume, Options, Quit) pauses the game while it's open. Under **Options** you can pick windowed or fullscreen and a common window size from 1280 × 720 to 3840 × 2160; the choice is saved for next time. The screen scales to any size and keeps its shape, with bars if needed. While the full map is open the party can't move, but time still runs: press P to pause. The front row attacks whatever is on the tile ahead, so turn to face monsters.
 5. Run the balance simulation: `& $env:GODOT --headless --path . -s res://tools/run_balance_sim.gd '--' '--seeds=10'`. The report goes to `reports/balance_sim.md`. To spread it across cores or Linux machines, run seed ranges with `--seed-start=`, `--seeds=` and `--part=`, then merge them with `tools/merge_balance_sim.gd` (see `AGENTS.md`). Bosses are tuned with `tools/boss_grid.gd`, which writes `reports/boss_grid.md`. To spread either run over Linux hosts as well, see "Simulation hosts" in `AGENTS.md`.
 
 ### Assets

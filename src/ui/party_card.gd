@@ -6,9 +6,11 @@ extends PanelContainer
 ## art (UI-06, UI-07: Vertical Slice).
 
 signal selected(index: int)
+signal sheet_requested(index: int)   # right-click or long-press: this member's character sheet (Q-29)
 
 const SIZE := Vector2(197, 210)
 const PORTRAIT := Vector2(96, 118)
+const LONG_PRESS_S := 0.5
 
 var index := 0
 var hero: CombatSim.Hero
@@ -26,6 +28,7 @@ var _flash := 0.0
 var _is_selected := false
 var _style_state := ""
 var _styles: Dictionary[String, StyleBoxFlat] = {}   # built once: normal, selected, flash
+var _press_left := -1.0   # seconds left until a held press counts as a long press; -1: not pressed
 
 
 func _init(p_index: int, p_hero: CombatSim.Hero) -> void:
@@ -95,9 +98,22 @@ func _bar(fill: Color, back: Color) -> ProgressBar:
 	return b
 
 
+## Click or tap selects the member. Right-click, or holding a press (a touch long-press), opens their
+## character sheet (Q-29, UI-15).
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	if not event is InputEventMouseButton:
+		return
+	var mb := event as InputEventMouseButton
+	if mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.pressed:
+			selected.emit(index)
+			_press_left = LONG_PRESS_S
+		else:
+			_press_left = -1.0
+		accept_event()
+	elif mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 		selected.emit(index)
+		sheet_requested.emit(index)
 		accept_event()
 
 
@@ -107,8 +123,13 @@ func set_selected(on: bool) -> void:
 		_style()
 
 
-## Updates the numbers and bars from the hero. dt drives the damage flash.
+## Updates the numbers and bars from the hero. dt drives the damage flash and the long press.
 func refresh(dt: float) -> void:
+	if _press_left >= 0.0:
+		_press_left -= dt
+		if _press_left < 0.0:   # held long enough: a long press
+			_press_left = -1.0
+			sheet_requested.emit(index)
 	_hp_text.text = "HP %d/%d" % [ceili(hero.hp), roundi(hero.max_hp)]
 	_hp_bar.max_value = hero.max_hp
 	_hp_bar.value = hero.hp
