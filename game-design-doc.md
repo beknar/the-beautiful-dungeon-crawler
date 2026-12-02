@@ -197,7 +197,7 @@ Every floor boss (floors 5, 10, 15, 20, 25, 30) uses the same three abilities (Q
 - **Crushing Blow:** every 30 s the boss winds up for 3 s, with a clear tell, then hits the whole party for the remaining 60%. Defend gives no extra protection against it (a Defending shield still blocks its usual %), so the party has to be healthy before it lands (Q-90).
 - **Summoned helpers:** 20 s in, and every 45 s after, two weak (tier-1) helpers arrive from a side or the rear, at most 2 alive at once. A party that keeps facing the boss can't hit them, and they hit whichever row their side reaches. Turning to deal with them leaves the boss on the party's flank for a while.
 
-Each boss's HP and damage are tuned so a careful party wins about 75–80% of first attempts in about 3 minutes (`balance.md` §3–4).
+Each boss's HP and damage are tuned so a typical party wins 40–60% of first attempts (20–40% from floor 15), and a careful party 75% or more (Q-96), in about 3 minutes (`balance.md` §3–4).
 
 ### 8.3 Formulas
 
