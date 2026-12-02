@@ -6,7 +6,7 @@ A party of five wakes up in a dungeon with basic equipment and has to fight thei
 
 This is a **first-person, grid-based party dungeon crawler** with **real-time-with-pause** combat. It takes the dark-fantasy crawler into modern settings: city sewers, a hidden chemistry lab, a sinister datacenter, office floors, a prison, and finally cyberspace.
 
-> **Status: Prototype.** One generated floor you can walk, map and fight on, built in **Godot 4.7 (GDScript)** with placeholder art. Everything else is still design documents.
+> **Status: Prototype complete (exit check 2026-12-01); Vertical Slice next.** One generated floor you can walk, map and fight on, with keyboard, gamepad, mouse and touch controls, built in **Godot 4.7 (GDScript)** with placeholder art. The balance simulation covers all 30 floors and every monster. Everything else is still design documents.
 
 ## At a glance
 
@@ -16,7 +16,7 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | Platforms | PC (Windows), Web, Android |
 | Engine | Godot 4.7, GDScript, with the [godot-ai](https://github.com/hi-godot/godot-ai) MCP server for agent work |
 | Audience | Old-school PC players and casual mobile and web players, ages 13+ |
-| Length | 30 floors, about 1 hour each and 90 minutes for boss floors (about 33 hours in the simulation; target still open, Q-10) |
+| Length | 30 floors, about 1 hour each, boss floors included: about 30 hours (Q-10) |
 | Party | 5 members: start with one and recruit the rest along the way |
 | Classes | Soldier, Doctor, Assassin, Occultist, Martial Artist |
 | Business model | Free, with small paid DLCs |
@@ -50,13 +50,11 @@ This is a **first-person, grid-based party dungeon crawler** with **real-time-wi
 | **Beta** | Content complete, balanced |
 | **Release** | PC, Web, Android |
 
-**Next decisions** (see `requirements.md` §5):
-- **Q-92:** with the Act I monsters, gentler hunters, fewer flank attacks, recalibrated HP and a retuned floor-5 boss, floors 1–5 hit their fight-length, damage and boss targets, but members still fall too often on floors 3–5 (9–47% of careful regular fights, target under 5%).
-- **Q-86:** careless play still loses a member in 44–73% of regular fights and wins 0–2% of bosses (careful and typical play are now within 5 points of their boss targets). Make the careless model heal a little, or lower its targets.
-- **Q-91:** late fights deal too little damage, and late elite fights are short (28–39 s).
-- **Q-44:** design crafting (meant to cover the 5% food gap).
-- **Q-45:** design abilities, AI and loot for Acts II–VI (Act I is approved and in the balance simulation).
-- **Q-29:** touch buttons for pause and the menu.
+**Next decisions** (see `requirements.md` §5; none blocks a milestone):
+- **Q-56:** converting the Fab packs (Unreal or Unity) for Godot, needed before any monster model comes in. Their licences are cleared (Q-33).
+- **Q-18:** the quests beyond the floor-1 slice.
+- **Q-14, Q-50:** armor balance, spelling and drop floors.
+- **Q-20:** the hub and the ending after the escape.
 
 ## Getting started
 
@@ -64,12 +62,12 @@ This is a Godot 4.7.2 project. On this machine Godot is installed and the `GODOT
 1. Open the editor: `& $env:GODOT --path . -e`. The Godot AI and GUT plugins are already enabled.
 2. On a new machine, once: in the **Godot AI** dock, click **Configure** next to Claude Code, then restart Claude Code (see `AGENTS.md`). Open the project with Import, never Create New Project, which overwrites the repo's settings.
 3. Run the tests: `& $env:GODOT --headless --path . -s addons/gut/gut_cmdln.gd '-gdir=res://tests' -gexit`
-4. Play the prototype: `& $env:GODOT --path .` (add `'--' '--seed=7'` to replay a floor). Controls (GDD §15): **W/S** forward and back, **Q/E** turn, **A/D** strafe, **Space** opens doors, **1–5** select a party member, **M** full map, **P** pause, **Esc** closes the map or opens the menu. On a gamepad: left stick to walk and turn, D-pad left/right to strafe and up/down to select, **A** interact, **Y** pause, **Back** map, **Start** closes the map or opens the menu. The menu (Resume, Options, Quit) pauses the game while it's open. Under **Options** you can pick windowed or fullscreen and a common window size from 1280 × 720 to 3840 × 2160; the choice is saved for next time. The screen scales to any size and keeps its shape, with bars if needed. While the full map is open the party can't move, but time still runs: press P to pause. The front row attacks whatever is on the tile ahead, so turn to face monsters.
+4. Play the prototype: `& $env:GODOT --path .` (add `'--' '--seed=7'` to replay a floor). Controls (GDD §15): **W/S** forward and back, **Q/E** turn, **A/D** strafe, **Space** opens doors, **1–5** select a party member, **M** full map, **P** pause, **Esc** closes the map or opens the menu. On a gamepad: left stick to walk and turn, D-pad left/right to strafe and up/down to select, **A** interact, **Y** pause, **Back** map, **Start** closes the map or opens the menu. With a mouse or by touch: the movement pad (hold to keep walking), or click the view (the sides turn, the middle steps forward, its bottom steps back); the Inventory, Character, Pause and Menu buttons at the top right of the view; right-click or long-press a party card for its character sheet (Inventory and Character are placeholders for now). The menu (Resume, Options, Quit) pauses the game while it's open. Under **Options** you can pick windowed or fullscreen and a common window size from 1280 × 720 to 3840 × 2160; the choice is saved for next time. The screen scales to any size and keeps its shape, with bars if needed. While the full map is open the party can't move, but time still runs: press P to pause. The front row attacks whatever is on the tile ahead, so turn to face monsters.
 5. Run the balance simulation: `& $env:GODOT --headless --path . -s res://tools/run_balance_sim.gd '--' '--seeds=10'`. The report goes to `reports/balance_sim.md`. To spread it across cores or Linux machines, run seed ranges with `--seed-start=`, `--seeds=` and `--part=`, then merge them with `tools/merge_balance_sim.gd` (see `AGENTS.md`). Bosses are tuned with `tools/boss_grid.gd`, which writes `reports/boss_grid.md`. To spread either run over Linux hosts as well, see "Simulation hosts" in `AGENTS.md`.
 
 ### Assets
 
-Art direction and source assets live outside the repo, on local asset drives. See the table in `AGENTS.md`. Every asset brought into the repo is listed with its source and license in an asset manifest. Assets whose license is unknown don't ship.
+Art direction and source assets live outside the repo, on the local asset drive (I:). See the table in `AGENTS.md`. Every asset brought into the repo is listed with its source and license in an asset manifest. Assets whose license is unknown don't ship.
 
 ## Repository
 

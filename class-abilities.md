@@ -204,7 +204,7 @@ The source's Mana pool is 100. Late tomes cost 150–300 Mana, so Mana growth ha
 | Ability | What it does here | Source numbers |
 |---|---|---|
 | **Fists and feet** | Unarmed melee attack on the monster ahead: 1d(6 + ⌊0.6 × level⌋), plus the worn hand-wraps' or knuckles' flat bonus, rarity bonus and Ki Seal enchantment. Dexterity rings add damage | 44 damage, reach 1.6 m |
-| **Ki-Strike** (signature) | The family of Ki attacks below. Each hits the monster ahead and does half damage in its burst area. It fails if nothing is adjacent | Damage = 23 × (Ki ÷ 7)^0.75 |
+| **Ki-Strike** (signature) | The family of Ki attacks below. Each hits the monster ahead and does half damage in its burst area. It fails if nothing is adjacent. **Ki strikes are melee** (Q-93): front row only, Reflecting can turn them back, and "melee taken" cuts such as Hard Shell apply. Their damage still comes from Ki, not STR. Eye of the Storm stays a spell | Damage = 23 × (Ki ÷ 7)^0.75 |
 | **Lunge** (from Dash) | The party steps 1 tile forward and the Martial Artist strikes in the same move. It uses the party's move (Q-62) | 5 m dash, 0.8 s apart |
 | **Evade** (from Dodge) | Same as the Assassin's Evade | 4.2 m roll |
 | Found knives and daggers | Short blades with +30% damage | The weapon's own |

@@ -21,8 +21,8 @@ This document describes **what the game is and how it plays**. Values marked *(p
 | Platforms | PC (Windows), Web, Android |
 | Engine | Godot 4.7 (GDScript), driven by the godot-ai MCP server (§18) |
 | Audience | Old-school PC gamers and casual mobile and web gamers, ages 13+ |
-| Session length | About 1 hour per floor. Boss floors take about 90 minutes (Q-58) |
-| Total playtime | 24 hours stated. 24 regular floors × 1 h plus 6 boss floors × 1.5 h comes to about 33 h, which the simulation also measures (Q-10) |
+| Session length | About 1 hour per floor, boss floors included (Q-10, Q-58) |
+| Total playtime | About 30 hours: 30 floors × 1 h (Q-10, decided 2026-12-01; boss floors were 90 minutes) |
 | Rating target | ESRB T / PEGI 12 *(proposed, Q-28)* |
 | Monetization | Free base game, small paid DLCs (DLC content TBD, Q-30) |
 
@@ -149,6 +149,7 @@ Combat happens in the same first-person view, without switching to a separate ba
 
   - If the targeted row is empty, or everyone in it is unconscious, the hit goes to the other row.
   - **Guarding** takes hits aimed at the back row, from any direction.
+  - A **back-row** member hit from a **side or behind** takes **75%** of the damage (Q-92). The front row still covers them a little.
   - A monster's AI picks among the members it can hit. The default is random, but data can make a monster prefer, for example, the lowest HP or casters.
   - Turning the party to face a flanker puts it in front of the front row again. The Assassin's **Shadowstep** hits a side or rear monster without turning.
 - The party turns or strafes to face a threat. Melee, ranged attacks and spells all target only the faced direction. Area effects (around the party, or party-wide) are the only exceptions (Q-38).
@@ -212,7 +213,7 @@ Each boss's HP and damage are tuned so a careful party wins about 75–80% of fi
 | Pulled | Forced movement straight toward the source until it's on the adjacent tile, with the same speed and stun as Knocked Back. If a blocker is in the way, it stops on the tile before it | Until it stops | n/a |
 | Warded | **Absorbs the next N hits completely**, one layer per hit, however big the hit. An area attack takes one layer. Damage over time (Poisoned, Burning, Bleeding) and the HP cost of the user's own spells go around the ward. Re-applying keeps the higher layer count instead of adding. The tag shows the layers left, for example "Warded 3" | X s, or until the layers run out | n/a (beneficial). Some monster abilities strip it (Q-45) |
 | Barrier | **A pool that absorbs up to X damage** before HP is touched. Any damage left over carries through. Damage over time *is* absorbed. Re-applying keeps the larger pool. The tag shows the points left | X s, or until the pool is used up | n/a (beneficial) |
-| Reflecting | Each incoming hit of the covered kind has an X% chance to be **turned back**: the holder takes nothing, and the attacker takes the hit as it was rolled. The source sets what's covered: *melee*, *ranged and spells*, or *all*. A reflected hit can't be reflected again, and for area attacks only the part aimed at the holder is reflected | X s | n/a (beneficial) |
+| Reflecting | Each incoming hit of the covered kind has an X% chance to be **turned back**: the holder takes nothing, and the attacker takes the hit as it was rolled. The source sets what's covered: *melee*, *ranged and spells*, or *all*. The Martial Artist's Ki strikes count as melee (Q-93). A reflected hit can't be reflected again, and for area attacks only the part aimed at the holder is reflected | X s | n/a (beneficial) |
 | Invulnerable | **Takes no damage** and can't receive new negative statuses or forced movement. Statuses already on keep running but deal no damage. Healing still works. When it ends, the holder can't become Invulnerable again for 10 s | X s (abilities: 4 s or less) | n/a (beneficial) |
 | Wounded | **Healing received −X%** (50% from boss attacks). It covers all healing: rites, potions, food and Regenerate. Each new hit from its source refreshes it. Doesn't stack: the strongest applies. Floor bosses apply it with their attacks, and data can give it to other monsters (Q-81) | 6 s, refreshed | **Can't be cleansed** (Cleanse and Antidote don't remove it). Wait |
 
@@ -251,7 +252,7 @@ The X values come from the source of the effect (spell, item or monster) and are
 
 ## 9. Survival: Hunger, Fatigue, Rest
 
-- **Hunger and fatigue are both on.** The floors supply just enough food to keep the party **slightly above starvation**: **95% of what the party burns**. Crafting can make more (Q-44: crafting is not designed yet). Full rules and numbers are in `balance.md` §5 (Q-26, approved 2026-11-30). In summary:
+- **Hunger and fatigue are both on.** The floors supply just enough food to keep the party **slightly above starvation**: **95% of what the party burns**. Cooking makes up the rest (§11.9, Q-44). Full rules and numbers are in `balance.md` §5 (Q-26, approved 2026-11-30). In summary:
   - **Satiety** (0–100, start 60) drains **100 per hour** of unpaused time.
     - **Hungry** below 50: regeneration −25%.
     - **Starving** below 25: also −15% damage, and rests restore half the HP.
@@ -270,7 +271,7 @@ The X values come from the source of the effect (spell, item or monster) and are
   - **Stamina** regenerates at all times.
 
   So resting and food are what actually restore a party between fights.
-- **Simulated result** (careful play): a rest every 5–6 fights, mostly from fatigue. Satiety settles around 58–63, Hungry about 13% of the time and never Starving. Typical play is similar (Hungry 12%). Careless play rests about every 3 fights because its members keep falling, so it's rarely hungry (`reports/balance_sim.md`).
+- **Simulated result** (careful play): a rest every 5–6 fights, mostly from fatigue. Satiety settles around 58–63, Hungry about 13% of the time and never Starving. Typical play is similar (Hungry 12%). Careless play rests about every 3 fights, mostly because its members fall, and snacks when Hungry, so it's rarely hungry (`reports/balance_sim.md`).
 
 ## 10. Dungeon and World
 
@@ -339,7 +340,7 @@ The monster roster, per-act assignments and boss picks are in [`bestiary.md`](be
 | Lava | No | No | −X HP per turn |
 | Teleport | No | No | Moves the party elsewhere |
 | Fog | No | Partially | Obscures sight and can hide monsters. The tile must be searched to find objects on it |
-| Grass | No | No | Walking through can turn up crafting items and food |
+| Grass | No | No | Walking through can turn up crafting items (common parts, §11.9) and food |
 
 ## 11. Items, Inventory and Economy
 
@@ -603,6 +604,58 @@ Rings weigh 0. Each grants a percentage bonus.
 
 Corrections from the spec: Dexterity Ring 9 "+90% De" was read as +90% DEX, and Dexterity Ring 10 "+10%0" as +100% DEX. **Rings of the same type don't stack** (Q-16): a character wearing two only gets the stronger one's bonus, so two rings are worth wearing only if they're different types.
 
+### 11.9 Crafting (Q-44)
+
+Drafted 2026-12-01 from the crafting in [beknar/claude-ue5](https://github.com/beknar/claude-ue5) (`docs/game-guide.md`). The project lead chose the shape: **craft at a safe room, no durability**. **Approved 2026-12-01.** The recipes are data (`data/recipes.json`).
+
+**Where and when.** The party crafts at a **safe room** (§9), out of combat, wherever it could rest. Crafting uses materials from any member's pack. Each craft takes **30 s of game time**, which counts toward hunger and fatigue like walking. Crafting is the only thing at a safe room that takes time without resting.
+
+**Who.** Each recipe group belongs to a class, as in claude-ue5 (there, only the Mage and Martial Artist brew potions):
+
+| Group | Crafter | Makes |
+|---|---|---|
+| **Alchemy** | Doctor or Occultist | Healing and mana potions, antidotes, elixirs |
+| **Cooking** | Anyone | Meals |
+| **Gunsmithing** | Soldier or Assassin | Ammunition |
+| **Socketing** | Soldier | Socket stones |
+| **Scribing** | Occultist | Scrolls |
+
+**Materials.** All stack to **60** (INV-02) and weigh 0.1 each.
+
+| Kind | Materials | Where they come from |
+|---|---|---|
+| **Common parts** | Scrap Metal, Wire, Cloth, Chemicals, Duct Tape, Batteries | Grass (TIL-06), chests and caches, breaking down gear |
+| **Family parts** | Ichor (zombies, mutants), Venom Sac (parasites, spiders), Chitin (insects, shells), Circuit Shard (machines, cyberspace), Fang (orcs, beasts), Horn (demons, horned brutes) | Monster drops (`bestiary.md`, "Extra loot") |
+| **Essences** | Faint (Acts I–II), Bright (III–IV), Radiant (V–VI) | Tier-4 monsters (15%), minibosses and bosses |
+
+**Recipes** (examples; the full list is `data/recipes.json`):
+
+| Recipe | Group | Materials | Makes |
+|---|---|---|---|
+| Healing Potion | Alchemy | 2 Ichor, 1 Chemicals (Large and up: + 1 essence of the act) | One healing potion of the best tier found so far, one tier lower |
+| Mana Potion | Alchemy | 2 Chemicals, 1 Batteries (Large and up: + 1 essence) | One mana potion, as above |
+| Antidote | Alchemy | 1 Venom Sac, 1 Chemicals | Cures Poisoned, and blocks it for 30 s |
+| Elixir of Iron Hide *(learned)* | Alchemy | 2 Chitin, 1 Bright essence | −25% damage taken for 60 s |
+| Elixir of Might *(learned)* | Alchemy | 2 Horn, 1 Bright essence | +25% damage for 60 s |
+| Elixir of Swiftness *(learned)* | Alchemy | 2 Fang, 1 Bright essence | Action cooldowns −20% for 60 s |
+| Elixir of Regeneration *(learned)* | Alchemy | 3 Ichor, 1 Radiant essence | Heals 2% of max HP per second for 30 s |
+| Field Meal | Cooking | 2 found foods | One meal: the satiety and healing of both, **+25%** |
+| Hunter's Stew | Cooking | 2 found foods, 1 Fang | As Field Meal, and −15% damage taken for 120 s |
+| Feast Pie *(learned)* | Cooking | 3 found foods, 1 Horn | As Field Meal, and +15% damage for 120 s |
+| Ammunition | Gunsmithing | 1 Scrap Metal, 1 Chemicals (arrows and bolts: 1 Cloth, 1 Fang) | 10 rounds of one type the party uses (§11.2b) |
+| Red / White / Green / Blue Stone *(learned)* | Socketing | 2 Horn / Chitin / Ichor / Circuit Shard, 1 essence | Red: +10% damage. White: −8% damage taken. Green: heals 0.5% of max HP per second in combat. Blue: +10% Mana, Faith or Ki regeneration |
+| Scroll *(learned)* | Scribing | 1 Circuit Shard, 1 essence | One cast of a tome spell the party has learned, usable by anyone |
+
+**Rules.**
+- **No durability and no repair.** Gear never wears out.
+- **No crafted item beats the best found** (claude-ue5's rule). Crafted potions are one tier below the best tier the party has found so far. Stones are modest, and ammunition is standard.
+- **Sockets.** Every weapon and armour piece of Uncommon rarity or better has **one socket**. A stone is set or swapped at a safe room, and a replaced stone is lost.
+- **Unlocks.** The basic recipes are known from the start. Advanced (*learned*) recipes come from **Recipe** items found in chests from Act II on. A recipe needing an essence can only be made once that essence can drop.
+- **Breaking down.** At a safe room, unwanted equipment breaks down into common parts: 1 per rarity tier, plus 1 (a Rare item gives 3). Uncommon or better also has a 25% chance of an essence of its act.
+- **Food gap.** Found food covers 95% of what the party burns (SRV-02). A Field Meal gives +25% on top of its ingredients, so cooking about a fifth of the food found closes the gap.
+
+The balance simulation doesn't model crafting yet (`balance.md`).
+
 ## 12. Quests
 
 | Quest | Type | Giver | Objectives | Reward |
@@ -664,14 +717,14 @@ This layout comes from the HUD mockup (Claude Design canvas "Dungeon Crawler Int
 
 | Element | Position and size | Shows | Interactions |
 |---|---|---|---|
-| First-person view | Top left, 1052 × 642 | Corridor up to 10 tiles deep, monsters, items on the floor | Click wall objects. Drag items onto it (to drop) and from it (to pick up) |
+| First-person view | Top left, 1052 × 642 | Corridor up to 10 tiles deep, monsters, items on the floor | Click wall objects. Drag items onto it (to drop) and from it (to pick up). Click or tap to move: the left or right third turns, the bottom quarter of the middle steps back, the rest of the middle steps forward (Q-29) |
 | Compass and location | Pill at the top center of the view | Facing direction, floor name | None |
 | Message log | Bottom left of the view, 480 px wide | Last 10 events | Scroll for history |
-| Movement pad | Bottom right of the view, 3 × 2 grid of 52 px buttons | Turn left, forward, turn right / strafe left, back, strafe right | Click or keys |
-| Party bar | Bottom, 210 px tall: two rows of 198 × 97 cards, the front row on top and the back row below (Q-22) | Portrait (64 × 79), name, class, level, HP bar, resource bar, status tags | Click to select, drag to reorder or to move a member to the other row |
+| Movement pad | Bottom right of the view, 3 × 2 grid of 52 px buttons | Turn left, forward, turn right / strafe left, back, strafe right | Click, tap or keys. A press moves at once, and holding a button keeps walking or turning, like a held key (Q-29) |
+| Party bar | Bottom, 210 px tall: two rows of 198 × 97 cards, the front row on top and the back row below (Q-22) | Portrait (64 × 79), name, class, level, HP bar, resource bar, status tags; the selected card's action buttons | Click or tap to select. Right-click or long-press (0.5 s) opens that member's character sheet. Drag to reorder or to move a member to the other row. Tap an action button on the selected card to use it (Q-29) |
 | Minimap | Top of the right column | Explored tiles, doors, stairs, quest star, party arrow | Click to open the full map, click a spot to walk there |
 | Quest list | Middle of the right column | Tracked quest expanded with checkboxes, others collapsed with progress counts | Click to track or see details |
-| Inventory | Bottom of the right column | The selected member's pack: 5 × 3 slots over 2 pages, stack counts, their weight out of 240, gold (Q-21) | Drag to equip, use or drop |
+| Inventory | Bottom of the right column | The selected member's pack: 5 × 3 slots over 2 pages, stack counts, their weight out of 240, gold (Q-21) | Drag (mouse or touch) to equip, use or drop: onto a party card to give or equip, onto the character sheet's slots, onto the view to drop, onto another slot to rearrange. Tap to use, long-press for details (Q-29) |
 
 **Party bar: two rows (Q-22).** The bar is split into two rows, one above the other. **Front-row members go on the top row, back-row members on the bottom row**, each row in party order from the left. The default is 3 front and 2 back. Swap Row, or dragging a card to the other row, moves a member. Each row has five 198 px columns with 16 px gaps (the width of the view), so a card stays the same size however the members are split.
 
@@ -683,7 +736,11 @@ The selected card has a gold outline. A card that has just taken damage flashes 
 
 **Inventory panel (Q-21).** The panel shows the **selected member's pack**: 15 slots per page over 2 pages (25 items), with page arrows showing "1 / 2". The header shows that member's weight against their 240 limit, and the party's gold. The 60 shared equipment slots and the other packs are on the full inventory screen (I).
 
-**Inventory and Character buttons.** Two buttons are always on screen: **Inventory** (same as I) and **Character** (same as C, the character sheets). They work by touch on Android (UI-15).
+**On-screen buttons (Q-29, UI-15).** Four buttons are always on screen, in a row at the **top right of the view**, 40 px tall so they're easy to tap: **Inventory** (same as I), **Character** (same as C, the character sheets), **Pause** (same as P) and **Menu** (same as Esc). They work with a mouse and by touch.
+
+**Ability activation (Q-29, UI-14).** The selected member's card shows a strip of **action buttons**, each with its cooldown bar: Attack, Cast, Use Item, Defend, Swap Row, Flee, Special Move and Ultimate Move. Tapping or clicking one does the same as F1–F8. Pick the member by tapping their card, then the action. The strip comes with the combat actions (Vertical Slice).
+
+**Character sheet.** It opens from the Character button, from C, or by right-clicking or long-pressing a party card, which also selects that member. Gear is dragged between the sheet's 8 equipment slots and the pack, by mouse or touch.
 
 **Party selection** uses keys **1–5**, in party order (the number on each card).
 
@@ -741,7 +798,14 @@ Title, character sheet, full map, shop, rest/camp, game over. Also needed *(prop
 
 The gamepad layout follows the usual Xbox 360 conventions (decided 2026-11-30, Q-29): the triggers attack and block, holding RB (or LB) turns the face buttons into the other actions, and clicking the left stick toggles running. Without a shoulder button held, the face buttons keep their own jobs (A interact, B back, X inventory, Y pause).
 
-All keys must be rebindable. **Touch** (Android and mobile web): the movement pad, the combat action buttons, and the Inventory and Character buttons are all on screen. Touch buttons for pause and the menu are still open (Q-29). Browsers keep some function keys for themselves (F5 reloads the page, F11 goes fullscreen), so F1–F8 must be checked in the Web build.
+All keys must be rebindable. **Touch and mouse** (Android, mobile web and any mouse, decided 2026-12-01, Q-29) use what's on screen:
+- **Movement:** the movement pad (a press moves, holding walks), or a tap on the view (the sides turn, the middle steps forward, its bottom steps back).
+- **Actions:** the action buttons on the selected party card.
+- **Inventory:** drag and drop in the inventory panel and on the character sheet.
+- **Character sheets:** right-click or long-press a card.
+- **Pause and Menu:** the on-screen Inventory, Character, Pause and Menu buttons (§14.1).
+
+Browsers keep some function keys for themselves (F5 reloads the page, F11 goes fullscreen), so F1–F8 must be checked in the Web build.
 
 ## 16. Art Direction
 
@@ -788,4 +852,4 @@ All keys must be rebindable. **Touch** (Android and mobile web): the movement pa
 ## 20. Not Yet Designed
 
 These systems are referenced but have no spec yet. Each is tracked in `requirements.md`:
-crafting (Q-44), monster abilities, AI and loot beyond Act I (Q-45; base stats are in `balance.md`, the roster and Act I in `bestiary.md`), touch buttons for pause and the menu (Q-29), and post-escape content and DLC (Q-20, Q-30).
+post-escape content and DLC (Q-20, Q-30).

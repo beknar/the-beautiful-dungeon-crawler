@@ -127,6 +127,15 @@ func test_target_pool_by_side() -> void:   # CMB-15
 	assert_eq(Rules.target_pool(members, 2), front, "an empty row passes the hit on")
 
 
+func test_flank_taken() -> void:   # CMB-15, Q-92: the back row takes less from a side or the rear
+	assert_eq(Rules.flank_taken("back", 0, 0.75), 1.0, "ahead")
+	assert_eq(Rules.flank_taken("back", 1, 0.75), 0.75, "right")
+	assert_eq(Rules.flank_taken("back", 2, 0.75), 0.75, "behind")
+	assert_eq(Rules.flank_taken("back", 3, 0.75), 0.75, "left")
+	assert_eq(Rules.flank_taken("back", -1, 0.75), 1.0, "no direction")
+	assert_eq(Rules.flank_taken("front", 1, 0.75), 1.0, "the front row takes it all")
+
+
 # --- Party ------------------------------------------------------------------------------------
 
 func test_test_party() -> void:   # PTY-01, PTY-02, CLS-02
@@ -217,6 +226,24 @@ func test_attack_from_behind_hits_the_back_row() -> void:   # CMB-15
 	_run(w, 30.0)
 	assert_gt(_hp_lost(_members_by_row(w, "back")), 0.0)
 	assert_eq(_hp_lost(_members_by_row(w, "front")), 0.0)
+
+
+## Back-row HP lost to a small-hitting monster behind the party, with BACK_ROW_FLANK_TAKEN at `taken`.
+func _back_row_loss(taken: float) -> float:
+	var saved: float = balance.constants["BACK_ROW_FLANK_TAKEN"]
+	balance.constants["BACK_ROW_FLANK_TAKEN"] = taken
+	var w := _world()
+	_sturdy(w, Vector2i(4, 5)).stats.dmg = 0.5   # small hits so nobody falls
+	_run(w, 20.0)
+	balance.constants["BACK_ROW_FLANK_TAKEN"] = saved
+	return _hp_lost(_members_by_row(w, "back"))
+
+
+func test_back_row_takes_less_from_behind() -> void:   # CMB-15, Q-92
+	var full := _back_row_loss(1.0)
+	assert_gt(full, 0.0)
+	var cut := float(balance.c("BACK_ROW_FLANK_TAKEN"))
+	assert_almost_eq(_back_row_loss(cut), full * cut, 0.001, "the same hits, cut")
 
 
 func test_attack_from_the_side_can_hit_either_row() -> void:   # CMB-15

@@ -75,6 +75,13 @@ static func target_pool(members: Array, rel: int) -> Array:
 	return front + back
 
 
+## The share of a monster's hit that a member of `row` takes from relative direction `rel` (CMB-15,
+## Q-92): a back-row member hit from a side or the rear takes `taken` (BACK_ROW_FLANK_TAKEN), anyone
+## else all of it. `rel` -1 means a hit with no direction, such as a boss's area attack.
+static func flank_taken(row: String, rel: int, taken: float) -> float:
+	return taken if row == "back" and rel > 0 else 1.0
+
+
 ## Weapon damage (CMB-07, Q-12): (1dN + stat mod + rarity bonus + flat gear bonus) × level bonus.
 ## Uses exactly one draw from rng.
 static func weapon_damage(rng: RandomNumberGenerator, die: int, stat_mod: float, rarity: float, flat: float,

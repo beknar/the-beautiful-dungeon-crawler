@@ -7,6 +7,7 @@ extends RefCounted
 
 const TICK := 0.1
 const MAX_FIGHT_S := 900.0
+const CURE_FAITH := 10.0   # Doctor's Cure costs 10 Faith
 
 ## Occultist tomes used by the simulation: [floor learned, mana, cooldown, damage (source), targets].
 ## Damage-over-time spells are counted as their total damage. Area spells: primary full, others half.
@@ -53,6 +54,8 @@ class Hero:
 	var poison_left := 0.0
 	var poison_dps := 0.0
 	var slowed := 0.0        # Slowed: cooldowns ×2 (GDD §8.4)
+	var weak_left := 0.0     # Weakened (Q-45, Acts II–VI): deals weak_amt less damage while it lasts
+	var weak_amt := 0.0
 
 	func alive() -> bool:
 		return not down
@@ -96,6 +99,7 @@ class Monster:
 	var curl_left := 0.0
 	var timed_cd := 0.0       # time to its timed ability
 	var timed_windup := 0.0
+	var heal_cd := 0.0        # a medic's time to its next heal
 
 	func alive() -> bool:
 		return hp > 0.0 and not fled
@@ -134,6 +138,7 @@ var potions_used := 0
 var killed_t3 := 0.0
 var grappled_left := 0.0   # Grappled party (Q-45 abilities): recorded only, since the simulated party never steps
 var knockbacks := 0
+var out_mult := 1.0        # the acting hero's damage multiplier (Weakened), set only during _act
 
 
 ## A monster of tier t on the floor described by `row` (balance.md §3).
@@ -159,16 +164,48 @@ static func make_typed(data: BalanceData, row: Dictionary, id: String) -> Monste
 	m.move_cd = float(rec.get("move_cd_s", 0.6))
 	if m.ab.has("timed"):
 		m.timed_cd = float(m.ab["timed"]["every_s"])
+	if m.ab.has("medic"):
+		m.heal_cd = float(m.ab["medic"]["every_s"])
 	return m
 
 
+## HP a level-`level` Doctor's Cure gives `target`: a share of max HP (0.15 + 0.01 per level, capped at
+## HEAL_CAPS.cure, Q-90) plus her WIS mod, ×1.25 below 25% HP (Triage Instinct). Used in and out of combat.
+static func cure_amount(data: BalanceData, level: int, target: Hero, wis: float) -> float:
+	var pct := minf(float(data.c("HEAL_CAPS")["cure"]), 0.15 + 0.01 * level)
+	var amount := pct * target.max_hp + wis
+	if target.hp < 0.25 * target.max_hp:
+		amount *= 1.25   # Triage Instinct
+	return amount
+
+
 ## A random monster type of tier t for floor f's act, or a generic monster if the act has none.
-## Draws from rng only when there's a type to pick.
+## Draws from rng only when there's a type to pick. On FLANKER_WEIGHT_FLOORS, hunter and ambusher
+## types are drawn FLANKER_TYPE_WEIGHT as often as the others of their tier (Q-92).
 static func make_for_floor(data: BalanceData, row: Dictionary, f: int, t: int, rng: RandomNumberGenerator) -> Monster:
 	var ids := data.act_types(data.act_of(f), t)
 	if ids.is_empty():
 		return make_monster(data, row, t)
-	return make_typed(data, row, ids[rng.randi() % ids.size()])
+	var weighted := (data.c("FLANKER_WEIGHT_FLOORS") as Array).any(func(x): return int(x) == f)   # JSON numbers are floats
+	var weights: Array[float] = []
+	var total := 0.0
+	var mixed := false
+	for id in ids:
+		var w := 1.0
+		if weighted and String(data.monster_types[id].get("ai", "")) in ["hunter", "ambusher"]:
+			w = float(data.c("FLANKER_TYPE_WEIGHT"))
+		if not weights.is_empty() and w != weights[0]:
+			mixed = true
+		weights.append(w)
+		total += w
+	if not mixed:   # all weights equal: the plain draw, so other floors' random streams don't change
+		return make_typed(data, row, ids[rng.randi() % ids.size()])
+	var r := rng.randf() * total
+	for i in ids.size():
+		r -= weights[i]
+		if r < 0.0:
+			return make_typed(data, row, ids[i])
+	return make_typed(data, row, ids[ids.size() - 1])
 
 
 func run(p_heroes: Array, p_monsters: Array, p_ctx: Context) -> Dictionary:
@@ -182,6 +219,7 @@ func run(p_heroes: Array, p_monsters: Array, p_ctx: Context) -> Dictionary:
 		h.poison_left = 0.0
 		h.poison_dps = 0.0
 		h.slowed = 0.0
+		h.weak_left = 0.0
 		h.cd = ctx.rng.randf_range(0.0, 0.6)
 	for m in monsters:
 		m.cd = ctx.rng.randf_range(0.2, m.attack_cd)
@@ -353,7 +391,7 @@ func _crit_mult() -> float:
 func _damage_monster(m: Monster, amount: float, melee: bool = false) -> void:
 	if not m.alive():
 		return
-	var mult := ctx.dmg_mult
+	var mult := ctx.dmg_mult * out_mult
 	if m.cursed > 0.0:
 		mult *= 1.0 + m.curse_amt
 	if not m.ab.is_empty():
@@ -368,6 +406,14 @@ func _damage_monster(m: Monster, amount: float, melee: bool = false) -> void:
 		_on_death(m)
 	elif not m.ab.is_empty():
 		_after_wound(m)
+
+
+## Stuns a monster for `secs` (half on a boss, if `halve_boss`), unless its type is immune (`immune`
+## holds "stunned", Q-45).
+func _stun(m: Monster, secs: float, halve_boss := true) -> void:
+	if "stunned" in (m.ab.get("immune", []) as Array):
+		return
+	m.stun = maxf(m.stun, secs * (0.5 if m.boss and halve_boss else 1.0))
 
 
 func _kill_monster(m: Monster) -> void:
@@ -431,8 +477,9 @@ func _melee_blow(h: Hero, target: Monster, dmg: float) -> bool:
 	return true
 
 
-## Returns the primary target if the spell hit it, else null.
-func _spell(h: Hero, source_dmg: float, targets: int, roll: bool) -> Monster:
+## Returns the primary target if the spell hit it, else null. `melee`: a melee strike (Ki attacks,
+## Q-93): Reflecting can turn the whole strike back, and "melee taken" cuts apply to every target.
+func _spell(h: Hero, source_dmg: float, targets: int, roll: bool, melee := false) -> Monster:
 	var faced := _faced()
 	if faced.is_empty():
 		return null
@@ -445,13 +492,20 @@ func _spell(h: Hero, source_dmg: float, targets: int, roll: bool) -> Monster:
 			return null
 		if r == Rules.Roll.CRIT:
 			base *= _crit_mult()
-	_damage_monster(primary, base)
+	if melee:
+		if not _melee_blow(h, primary, base):
+			return null
+	else:
+		_damage_monster(primary, base)
 	var n := 1
 	for m in faced:
 		if n >= targets:
 			break
 		if m != primary:
-			_damage_monster(m, base * 0.5)
+			if melee:
+				_melee_blow(h, m, base * 0.5)   # each melee hit can be reflected (Q-93)
+			else:
+				_damage_monster(m, base * 0.5)
 			n += 1
 	return primary
 
@@ -471,6 +525,8 @@ func _reserve(h: Hero, share: float) -> float:   # resource a careful player kee
 func _drink_if_needed(h: Hero) -> bool:
 	var hp_at := float(ctx.pol.get("potion_hp", 0.3))
 	var res_at := float(ctx.pol.get("potion_res", 0.15))
+	if ctx.kind != "boss":   # some styles save mana potions for bosses (Q-91)
+		res_at = float(ctx.pol.get("potion_res_non_boss", res_at))
 	if h.hp < hp_at * h.max_hp and ctx.heal_potions > 0:
 		ctx.heal_potions -= 1
 		potions_used += 1
@@ -513,6 +569,7 @@ func _tick_timers() -> void:
 			h.regen_left -= TICK
 			_heal(h, h.regen_rate * TICK, false)
 		h.slowed -= TICK
+		h.weak_left -= TICK
 		_tick_dots(h)
 	guard_left -= TICK
 	grappled_left -= TICK
@@ -552,6 +609,12 @@ func _tick_dots(h: Hero) -> void:
 func _act(h: Hero) -> void:
 	if _drink_if_needed(h):
 		return
+	out_mult = 1.0 - h.weak_amt if h.weak_left > 0.0 else 1.0   # Weakened (Q-45)
+	_act_class(h)
+	out_mult = 1.0
+
+
+func _act_class(h: Hero) -> void:
 	match h.cls:
 		"Soldier":
 			_act_soldier(h)
@@ -572,14 +635,14 @@ func _act_soldier(h: Hero) -> void:
 	if _ult_ready(h):   # Hold the Line
 		var stun := 4.0 if ctx.level >= 18 else 3.0
 		for m in _alive_monsters():
-			m.stun = maxf(m.stun, stun * (0.5 if m.boss else 1.0))
+			_stun(m, stun)
 		guard_left = 6.0
 		h.ult_cd = _ult_cooldown("Soldier")
 		h.cd = _action_cd(h, h.weapon_cd)
 		return
 	if h.abil.get("bash", 0.0) <= 0.0 and h.stamina >= 25.0:   # Shield Bash
 		for m in _faced():
-			m.stun = maxf(m.stun, (4.0 + _rank()) * (0.5 if m.boss else 1.0))
+			_stun(m, 4.0 + _rank())
 		h.stamina -= 25.0
 		h.abil["bash"] = 14.0
 		h.cd = _action_cd(h, h.weapon_cd)
@@ -644,7 +707,7 @@ func _act_martial_artist(h: Hero) -> void:
 		if h.res - cost >= reserve:
 			_spend(h, cost)
 			var burst := 1 if i < 2 else (3 if i < 8 else 5)
-			_spell(h, float(KI_ATTACKS[i][1]), burst, true)
+			_spell(h, float(KI_ATTACKS[i][1]), burst, true, true)   # Ki strikes are melee (Q-93)
 			h.cd = _action_cd(h, 2.0)
 			return
 	_attack(h, target)
@@ -740,13 +803,9 @@ func _act_doctor(h: Hero) -> void:
 			return
 		party.sort_custom(func(a, b): return a.hp / a.max_hp < b.hp / b.max_hp)
 		var low: Hero = party[0]
-		if low.hp < 0.6 * s * low.max_hp and h.abil.get("cure", 0.0) <= 0.0 and h.res >= 10.0:
-			_spend(h, 10.0)
-			var pct := minf(float(ctx.data.c("HEAL_CAPS")["cure"]), 0.15 + 0.01 * ctx.level)
-			var amount := pct * low.max_hp + wis
-			if low.hp < 0.25 * low.max_hp:
-				amount *= 1.25   # Triage Instinct
-			_heal(low, amount)
+		if low.hp < 0.6 * s * low.max_hp and h.abil.get("cure", 0.0) <= 0.0 and h.res >= CURE_FAITH:
+			_spend(h, CURE_FAITH)
+			_heal(low, cure_amount(ctx.data, ctx.level, low, wis))
 			h.abil["cure"] = 6.0
 			h.cd = _action_cd(h, 2.0)
 			return
@@ -771,7 +830,7 @@ func _act_doctor(h: Hero) -> void:
 		_spend(h, 10.0)
 		var target := _spell(h, 15.0, 1, true)
 		if target != null and target.alive() and _rank() >= 4:   # the stun needs a hit on a living target
-			target.stun = maxf(target.stun, 1.0)
+			_stun(target, 1.0, false)
 		h.abil["dart"] = 8.0
 		h.cd = _action_cd(h, 2.0)
 		return
@@ -802,8 +861,11 @@ func _pick_target(rel: int, m: Monster = null) -> Hero:
 	return target
 
 
-func _hit_hero(target: Hero, raw: float, crit: bool, wound: bool) -> void:
+## `from_rel`: the direction the hit comes from, relative to the party's facing (-1 = no direction).
+## A back-row member hit from a side or the rear takes BACK_ROW_FLANK_TAKEN of it (CMB-15, Q-92).
+func _hit_hero(target: Hero, raw: float, crit: bool, wound: bool, from_rel: int = -1) -> void:
 	var dmg := Rules.monster_damage(ctx.rng, raw, target.armor, _crit_mult() if crit else 1.0)
+	dmg *= Rules.flank_taken(target.row, from_rel, float(ctx.data.c("BACK_ROW_FLANK_TAKEN")))
 	if guard_left > 0.0 and target.cls == "Soldier":
 		dmg *= 0.5
 	if sanct_left > 0.0:
@@ -831,6 +893,7 @@ func _apply_damage(target: Hero, dmg: float) -> void:
 		target.poison_left = 0.0
 		target.poison_dps = 0.0
 		target.slowed = 0.0
+		target.weak_left = 0.0
 
 
 ## A boss's abilities (balance.md §3, BOSS_DAMAGE_SPLIT): an area attack, a telegraphed Crushing
@@ -896,10 +959,14 @@ func _monsters_act() -> void:
 			_boss_abilities(m, summons)
 		if m.ab.has("timed") and _timed_ability(m):
 			continue   # winding up, or it just used it instead of a basic attack
+		if m.ab.has("medic") and _medic_heal(m):
+			continue   # it healed an ally instead of attacking
 		if m.curl_left > 0.0 or m.cd > 0.0:
 			continue
 		m.cd = m.attack_cd
-		var target := _pick_target(_rel(m), m)
+		var ranged: bool = m.ab.has("ranged")
+		var rel := _rel(m)   # where the attack comes from, before an ambusher comes round to the front
+		var target := _pick_target(-1 if ranged else rel, m)   # a shooter reaches either row (Q-45)
 		if target == null:
 			continue
 		var r: int
@@ -911,9 +978,30 @@ func _monsters_act() -> void:
 		_after_first_strike(m)
 		if r == Rules.Roll.MISS:
 			continue
-		_hit_hero(target, m.dmg, r == Rules.Roll.CRIT, m.boss)
+		var raw: float = m.dmg * (float(m.ab["ranged"]["mult"]) if ranged else 1.0)
+		_hit_hero(target, raw, r == Rules.Roll.CRIT, m.boss, rel)
 		_apply_on_hit(m, target, m.ab.get("on_hit", []))
 	monsters.append_array(summons)
+
+
+## A medic (`medic` in data/monsters.json, Q-45) heals the most-hurt living monster below
+## MEDIC_HEAL_BELOW of its max HP for heal_pct of that HP, every every_s seconds. Returns true if it
+## healed, which takes its action.
+func _medic_heal(m: Monster) -> bool:
+	m.heal_cd -= TICK
+	if m.heal_cd > 0.0 or m.cd > 0.0:
+		return false
+	var med: Dictionary = m.ab["medic"]
+	var patient: Monster = null
+	for o in _alive_monsters():
+		if o.hp < float(ctx.data.c("MEDIC_HEAL_BELOW")) * o.max_hp and (patient == null or o.hp / o.max_hp < patient.hp / patient.max_hp):
+			patient = o
+	if patient == null:
+		return false
+	patient.hp = minf(patient.max_hp, patient.hp + float(med["heal_pct"]) * patient.max_hp)
+	m.heal_cd = float(med["every_s"])
+	m.cd = m.attack_cd
+	return true
 
 
 ## An ambusher flanks only for its opening attack (Q-92 option c): once it has struck, it comes round
@@ -941,6 +1029,12 @@ func _apply_on_hit(m: Monster, target: Hero, effects: Array) -> void:
 				target.slowed = maxf(target.slowed, float(e["duration_s"]))
 			"grappled":
 				grappled_left = maxf(grappled_left, float(e["duration_s"]))   # the simulated party never steps
+			"poisoned":   # Q-45: `share` of the monster's raw hit per second, for duration_s
+				target.poison_dps = maxf(target.poison_dps, float(e["share"]) * m.dmg)
+				target.poison_left = maxf(target.poison_left, float(e["duration_s"]))
+			"weakened":   # Q-45: the member deals `amount` less damage for duration_s
+				target.weak_amt = maxf(target.weak_amt if target.weak_left > 0.0 else 0.0, float(e["amount"]))
+				target.weak_left = maxf(target.weak_left, float(e["duration_s"]))
 
 
 ## Bleeding stacks from monster m: each takes MONSTER_BLEED_TICK_SHARE of its raw hit every 0.5 s, with
@@ -984,7 +1078,7 @@ func _land_timed(m: Monster, t: Dictionary) -> void:
 	var effects: Array = t.get("on_hit", [])
 	if String(t["target"]) == "party":   # an area hit: no roll
 		for x in _alive_heroes():
-			_hit_hero(x, raw, false, false)
+			_hit_hero(x, raw, false, false, _rel(m))
 			_apply_on_hit(m, x, effects)
 		return
 	var target: Hero
@@ -1003,7 +1097,7 @@ func _land_timed(m: Monster, t: Dictionary) -> void:
 	var r := Rules.roll_hit(ctx.rng, m.atk, int(round(target.ac)), _crit_chance())
 	if r == Rules.Roll.MISS:
 		return
-	_hit_hero(target, raw, r == Rules.Roll.CRIT, false)
+	_hit_hero(target, raw, r == Rules.Roll.CRIT, false, _rel(m))
 	_apply_on_hit(m, target, effects)
 	if int(t.get("knockback", 0)) > 0:
 		_knock_back_party(int(t["knockback"]), m)

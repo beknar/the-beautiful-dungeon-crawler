@@ -237,6 +237,74 @@ func test_cure_is_capped_late() -> void:   # Q-90 late healing cap
 	assert_almost_eq(soldier.hp, 50.0 + float(data.c("HEAL_CAPS")["cure"]) * 100.0, 0.001)
 
 
+func test_cure_amount() -> void:   # one Cure formula, in and out of combat
+	var h := _hero("Soldier", "front")
+	h.hp = 50.0
+	assert_almost_eq(CombatSim.cure_amount(data, 5, h, 3), 0.20 * 100.0 + 3.0, 0.001, "15% + 1% x 5, plus WIS")
+	h.hp = 20.0
+	assert_almost_eq(CombatSim.cure_amount(data, 5, h, 3), (0.20 * 100.0 + 3.0) * 1.25, 0.001, "Triage Instinct")
+	var cap := float(data.c("HEAL_CAPS")["cure"])
+	h.hp = 50.0
+	assert_almost_eq(CombatSim.cure_amount(data, 30, h, 0), cap * 100.0, 0.001, "capped late")
+
+
+## A campaign of `policy` with a Doctor (full Faith 100) and a Soldier at `soldier_hp` of 100.
+func _between_fights(policy: String, soldier_hp: float, doctor_up: bool = true) -> CampaignSim:
+	var camp := CampaignSim.new(data, 1, policy)
+	var doctor := _hero("Doctor", "back")
+	doctor.pool_max = 100.0
+	doctor.res = 100.0
+	doctor.key_mod = 3
+	doctor.down = not doctor_up
+	var soldier := _hero("Soldier", "front")
+	soldier.hp = soldier_hp
+	camp.party = [doctor, soldier]
+	camp._heal_between_fights(5)
+	return camp
+
+
+func test_careful_play_heals_between_fights() -> void:   # SIM_POLICIES heal_out, Q-92
+	var how: Dictionary = data.c("SIM_POLICIES")["careful"]["heal_out"]
+	var camp := _between_fights("careful", 10.0)
+	var doctor: CombatSim.Hero = camp.party[0]
+	var soldier: CombatSim.Hero = camp.party[1]
+	assert_gte(soldier.hp, float(how["below"]) * 100.0, "Cured up to the threshold")
+	var casts := roundi((100.0 - doctor.res) / CombatSim.CURE_FAITH)
+	assert_gt(casts, 0)
+	assert_almost_eq(doctor.res, 100.0 - casts * CombatSim.CURE_FAITH, 0.001, "10 Faith per Cure")
+	# From 1% HP she would need more Faith than she may spend: she stops at her reserve.
+	camp = _between_fights("careful", 1.0)
+	doctor = camp.party[0]
+	soldier = camp.party[1]
+	if soldier.hp < float(how["below"]) * 100.0:
+		assert_lt(doctor.res - CombatSim.CURE_FAITH, float(how["keep"]) * 100.0, "stops at the reserve")
+	assert_gte(doctor.res, float(how["keep"]) * 100.0, "never dips into the reserve")
+
+
+func test_only_careful_play_heals_between_fights() -> void:   # Q-92
+	for policy in ["typical", "careless"]:
+		var camp := _between_fights(policy, 10.0)
+		assert_eq(camp.party[1].hp, 10.0, policy)
+		assert_eq(camp.party[0].res, 100.0, policy)
+	var camp := _between_fights("careful", 10.0, false)
+	assert_eq(camp.party[1].hp, 10.0, "a downed Doctor can't cast")
+
+
+func test_careless_doctor_heals_only_near_falling() -> void:   # Q-86: heal_scale scales her thresholds
+	var s := float(data.c("SIM_POLICIES")["careless"]["heal_scale"])
+	assert_gt(s, 0.0)
+	for case in [[0.6 * s - 0.05, true], [0.6 * s + 0.1, false]]:
+		var doctor := _hero("Doctor", "back")
+		doctor.pool_max = 100.0
+		doctor.res = 100.0
+		var soldier := _hero("Soldier", "front")
+		soldier.hp = float(case[0]) * 100.0
+		var sim := _sim_with([doctor, soldier])
+		sim.ctx.pol = data.c("SIM_POLICIES")["careless"]
+		sim._act_doctor(doctor)
+		assert_eq(soldier.hp > float(case[0]) * 100.0, case[1], "Cure at %d%% HP" % roundi(float(case[0]) * 100.0))
+
+
 func test_typical_play_gets_more_careful_late() -> void:   # Q-90
 	var typical := CampaignSim.new(data, 1, "typical")
 	var from := int(data.c("SIM_POLICIES")["typical"]["late"]["from_floor"])
@@ -249,13 +317,29 @@ func test_typical_play_gets_more_careful_late() -> void:   # Q-90
 
 
 func test_play_styles_drink_potions_at_their_thresholds() -> void:   # SIM_POLICIES
-	for case in [["careful", 0.25, true], ["typical", 0.25, false], ["typical", 0.10, true], ["careless", 0.05, false]]:
+	for case in [["careful", 0.25, true], ["typical", 0.25, false], ["typical", 0.10, true],
+			["careless", 0.05, true], ["careless", 0.15, false]]:   # careless: emergencies only (Q-86)
 		var h := _hero("Soldier", "front")
 		h.hp = float(case[1]) * h.max_hp
 		var sim := _sim_with([h])
 		sim.ctx.pol = data.c("SIM_POLICIES")[case[0]]
 		sim.ctx.heal_potions = 1
 		assert_eq(sim._drink_if_needed(h), case[2], "%s at %d%% HP" % [case[0], int(float(case[1]) * 100)])
+
+
+func test_careful_play_saves_mana_potions_for_bosses_late() -> void:   # Q-91 potion_res_non_boss
+	var careful := CampaignSim.new(data, 1, "careful")
+	for case in [[15, "regular", 0.10, false], [15, "regular", 0.03, true], [15, "wanderer", 0.10, false],
+			[15, "elite", 0.10, false], [15, "elite", 0.03, true], [15, "boss", 0.10, true], [15, "boss", 0.20, false],
+			[14, "regular", 0.10, true], [14, "elite", 0.10, true]]:   # before floor 15 it drinks as before
+		var h := _hero("Occultist", "back")
+		h.pool_max = 100.0
+		h.res = float(case[2]) * h.pool_max
+		var sim := _sim_with([h])
+		sim.ctx.pol = careful.policy_for_floor(int(case[0]))
+		sim.ctx.kind = case[1]
+		sim.ctx.res_potions = 1
+		assert_eq(sim._drink_if_needed(h), case[3], "floor %d %s fight at %d%% Mana" % [case[0], case[1], int(float(case[2]) * 100)])
 
 
 func test_campaign_is_deterministic() -> void:   # NFR-DET-01

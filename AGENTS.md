@@ -51,8 +51,9 @@ addons/godot_ai/    godot-ai 4.4.2 MCP editor addon (third-party; don't edit)
 addons/gut/         GUT 9.7.1 unit-test framework (third-party; don't edit)
 data/balance.json   generated balance constants and per-floor tables (from tools/balance_model.py)
 data/dungeon.json   hand-authored exploration and floor-generation constants (tick, light radius, floor sizes, rooms, doors, encounters)
-data/monsters.json  monster types (name, act, tier, walking speed, and for the Act I roster its AI profile and abilities); stats come from the tier and balance.json. The balance simulation uses the typed monsters on their act's floors
+data/monsters.json  monster types (name, act, tier, walking speed, and its AI profile and abilities: approved for all six acts); stats come from the tier and balance.json. The balance simulation uses the typed monsters on their act's floors
 data/party.json     the Prototype's test party
+data/recipes.json   crafting recipes and materials (Q-44; not used by code yet)
 src/sim/            pure-GDScript simulation (RefCounted, no Nodes). Balance: BalanceData, CombatSim, CampaignSim. Exploration: DungeonData, FloorMap, FloorGenerator, PartyMover, AutoMap, GameClock, WorldSim. Combat: GridCombat, FloorMonster. Shared formulas: Rules (hit, damage, crit, modifiers, row targeting), used by both CombatSim and GridCombat
 tools/              balance_model.py (generates data/); run_balance_sim.gd, merge_balance_sim.gd, boss_grid.gd and debug_sim.gd (headless runners); balance_report.gd (shared by the runners); remote_setup.ps1 and distributed_sim.ps1 (simulation hosts); print_floor.gd (prints a generated floor as text)
 reports/            balance_sim.md, balance_sim.json and boss_grid.md (simulation output; regenerate, don't hand-edit). reports/parts/ and reports/grid_parts/ hold part files (git-ignored)
@@ -145,9 +146,10 @@ These come up constantly. Details are in the GDD.
 | Resource | Location | Notes |
 |---|---|---|
 | Class art direction | `I:\game assets\3d unity samples\the beautiful dungeon crawler` | Front, side and back turnarounds (`.webp`) per class |
-| Monster models | `I:\game assets\3d epicgames media packs\VaultCache\FabLibrary` | Fab packs in Unreal format, plus some Unity-only packs. They need conversion (Q-56) and a license check (Q-33). The catalog is in `bestiary.md` |
+| Monster models | `I:\game assets\3d epicgames media packs\VaultCache\FabLibrary` | Fab packs in Unreal format, plus some Unity-only packs. They need conversion (Q-56); their licences allow use outside Unreal (claude-ue5's survey, Q-33). The catalog is in `bestiary.md` |
 | Monster catalog source | [beknar/claude-ue5](https://github.com/beknar/claude-ue5) `docs/monsters.md`, `docs/humanoid_enemies.md`, `docs/heroes.md`, `docs/assets.md` | The user's sibling UE5 project. It has pictures, pack sellers and extraction scripts under `pipeline/` |
-| Other 3D, 2D, sound and music | `I:\game assets for graphical assets`, plus drives `I:` and `F:` | Large libraries. Search them by name and don't read binaries |
+| Other 3D, 2D, sound and music | `I:\game assets for graphical assets`, plus the rest of drive `I:` | Large libraries. Search them by name and don't read binaries. Drive `F:` is outdated: don't use it (Q-33) |
+| Licence survey | `E:\code\claude-ue5\asset_survey\ue_only.json` (claude-ue5, 2026-11-23) | Whether each asset pack is UE-only: none is; 13 are Unknown and don't ship until identified (Q-33) |
 | Fallback image server | `http://192.168.1.35:9090` | LAN-only. Use it when the drives don't have what's needed |
 | 3D modeling | Blender MCP server | For models that don't exist yet (for example the mimic, Q-52) |
 | HUD mockup | Claude Design canvas "Dungeon Crawler Interface" (linked in the spec) | 5-card layout at 1440 × 900 |

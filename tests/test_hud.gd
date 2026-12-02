@@ -25,18 +25,33 @@ func test_view_and_columns() -> void:   # UI-01, UI-02
 	assert_eq(_rect("Inventory").end.y, 884.0, "16 px bottom padding")
 
 
-func test_party_bar_has_five_cards_that_fit() -> void:   # UI-01, PTY-01
+func test_party_bar_has_two_rows_of_cards() -> void:   # UI-01, PTY-01, Q-22
+	await get_tree().process_frame   # let the cards lay out
 	assert_eq(screen.cards.size(), 5)
-	var first := _rect("Card1")
-	var last := _rect("Card5")
-	assert_eq(first.position, Vector2(16, 674))
-	assert_almost_eq(last.end.x, 1068.0, 0.5, "the bar spans the view's width")
-	assert_almost_eq(first.size.x, 197.6, 0.5)
-	assert_eq(first.size.y, 210.0)
-	for i in 4:
-		var a := _rect("Card%d" % (i + 1))
-		var b := _rect("Card%d" % (i + 2))
-		assert_almost_eq(b.position.x - a.end.x, 16.0, 0.5, "16 px gaps")
+	var front: Array[Rect2] = []
+	var back: Array[Rect2] = []
+	for i in 5:
+		var r := _rect("Card%d" % (i + 1))
+		assert_almost_eq(r.size.x, 197.6, 0.5)
+		assert_almost_eq(r.size.y, 97.0, 0.5, "two rows and a 16 px gap fill 210 px")
+		if screen.cards[i].hero.row == "back":
+			back.append(r)
+		else:
+			front.append(r)
+	assert_false(front.is_empty())
+	assert_false(back.is_empty())
+	for r in front:
+		assert_eq(r.position.y, 674.0, "front row on top")
+	for r in back:
+		assert_almost_eq(r.position.y, 787.0, 0.5, "back row below, 16 px gap")
+		assert_almost_eq(r.end.y, 884.0, 0.5, "16 px bottom padding")
+	assert_eq(front[0].position.x, 16.0, "each row starts at the left")
+	assert_eq(back[0].position.x, 16.0)
+	for row in [front, back]:
+		for i in row.size() - 1:
+			assert_almost_eq(row[i + 1].position.x - row[i].end.x, 16.0, 0.5, "16 px gaps")
+	var portrait: Control = screen.cards[0].find_child("Portrait", true, false)
+	assert_eq(portrait.custom_minimum_size, Vector2(64, 79))
 
 
 func test_compass_shows_facing_and_floor() -> void:   # UI-03
@@ -64,8 +79,99 @@ func test_move_pad_has_six_buttons_that_move() -> void:   # UI-05
 	for b in screen.move_pad.get_children():
 		assert_eq((b as Button).custom_minimum_size, Vector2(52, 52))
 	var facing := screen.world.party.facing
-	(screen.move_pad.get_child(2) as Button).pressed.emit()   # turn right
+	var b := screen.move_pad.get_child(2) as Button   # turn right
+	b.button_down.emit()   # moves on press, not on release (Q-29)
 	assert_eq(screen.world.party.facing, (facing + 1) % 4)
+	assert_eq(screen.move_pad.held, M.TURN_RIGHT, "held down")
+	b.button_up.emit()
+	assert_eq(screen.move_pad.held, -1)
+
+
+func test_holding_a_pad_button_keeps_turning() -> void:   # Q-29: hold to walk or turn, like a key
+	var facing := screen.world.party.facing
+	var b := screen.move_pad.get_child(2) as Button
+	b.button_down.emit()
+	for i in 200:   # let the first turn finish; the held button starts the next one
+		screen.world.update(0.05)
+		screen._repeat_held_move()
+		if screen.world.party.facing == (facing + 2) % 4:
+			break
+	assert_eq(screen.world.party.facing, (facing + 2) % 4, "a second turn while held")
+	b.button_up.emit()
+
+
+func test_view_clicks_move_the_party() -> void:   # Q-29, CTL-05
+	var facing := screen.world.party.facing
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = MainScreen.VIEW_RECT.position + Vector2(60, 300)   # left third
+	screen._gui_input(click)
+	assert_eq(screen.world.party.facing, (facing + 3) % 4, "the left third turns left")
+
+
+func test_on_screen_buttons() -> void:   # Q-29, UI-15: Inventory, Character, Pause, Menu
+	for n in ["Inventory", "Character", "Pause", "Menu"]:
+		assert_true(screen.hud_buttons.has(n), n)
+		assert_gte(screen.hud_buttons[n].custom_minimum_size.y, 40.0, "big enough to tap")
+	var bar: Control = screen.get_node("HudButtons")
+	assert_true(MainScreen.VIEW_RECT.encloses(Rect2(bar.position, bar.size)), "inside the view")
+	screen.hud_buttons["Inventory"].pressed.emit()
+	assert_true(screen.screen_panel.visible)
+	assert_eq(screen.screen_shown, "inventory")
+	screen.close_screen()
+	assert_false(screen.screen_panel.visible)
+	var paused := screen.world.clock.paused
+	screen.hud_buttons["Pause"].pressed.emit()
+	assert_ne(screen.world.clock.paused, paused, "Pause toggles the pause")
+	screen.hud_buttons["Menu"].pressed.emit()
+	assert_true(screen.menu.visible)
+
+
+func test_p_pauses_while_a_screen_is_open() -> void:   # CTL-03 (review fix)
+	screen.open_screen("inventory")
+	var p := InputEventAction.new()
+	p.action = "pause"
+	p.pressed = true
+	screen._unhandled_input(p)
+	assert_true(screen.world.clock.paused)
+	assert_true(screen.screen_panel.visible, "the screen stays open")
+
+
+func test_clicks_between_the_hud_buttons_do_not_move() -> void:   # review fix
+	var bar: Control = screen.get_node("HudButtons")
+	var facing := screen.world.party.facing
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = bar.position + Vector2(bar.size.x - 1, bar.size.y / 2)
+	screen._gui_input(click)
+	assert_eq(screen.world.party.facing, facing)
+
+
+func test_the_open_sheet_follows_the_selection() -> void:   # review fix
+	screen.open_screen("character")
+	screen.select_member(3)
+	assert_string_contains(screen._screen_title.text, screen.cards[3].hero.cls)
+
+
+func test_card_right_click_opens_the_character_sheet() -> void:   # Q-29
+	var right := InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	right.pressed = true
+	screen.cards[3]._gui_input(right)
+	assert_eq(screen.selected, 3)
+	assert_eq(screen.screen_shown, "character")
+
+
+func test_card_long_press_opens_the_character_sheet() -> void:   # Q-29: touch
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	screen.cards[1]._gui_input(press)
+	assert_eq(screen.screen_shown, "", "a tap only selects")
+	screen.cards[1].refresh(0.6)
+	assert_eq(screen.screen_shown, "character", "held for half a second: the sheet")
 
 
 func test_minimap_opens_the_full_map() -> void:   # UI-08

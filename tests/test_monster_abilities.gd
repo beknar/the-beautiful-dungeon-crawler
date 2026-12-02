@@ -51,7 +51,9 @@ func test_act_one_roster_by_tier() -> void:   # bestiary.md Act I
 	assert_eq(data.act_types("I", 3).size(), 4)
 	assert_eq(data.act_types("I", 4).size(), 3)
 	assert_false(data.act_types("I", 3).has("gut_crawler"), "the Prototype's placeholder isn't in the roster")
-	assert_true(data.act_types("II", 1).is_empty())
+	for act in ["II", "III", "IV", "V", "VI"]:   # Acts II-VI (Q-45, proposed): every tier 1-4 has types
+		for t in range(1, 5):
+			assert_false(data.act_types(act, t).is_empty(), "act %s tier %d has types" % [act, t])
 	var profiles: Dictionary = data.c("SIM_AI_DIRECTIONS")
 	for id: String in data.monster_types:
 		var rec: Dictionary = data.monster_types[id]
@@ -66,14 +68,95 @@ func test_act_of_floor() -> void:
 	assert_eq(data.act_of(30), "VI")
 
 
-func test_floors_one_to_five_use_act_one_types() -> void:
+func test_every_floor_uses_its_acts_types() -> void:
 	var sim := CampaignSim.new(data, 3, "careful")
-	for f in range(1, 6):
+	for f in [1, 3, 5, 6, 12, 18, 24, 30]:
 		for m in sim._make_monsters(f, "elite", 5):
 			assert_ne(m.type_id, "", "floor %d monsters have a type" % f)
 			assert_eq(int(data.monster_types[m.type_id]["tier"]), m.tier)
-	for m in sim._make_monsters(6, "elite", 5):
-		assert_eq(m.type_id, "", "no Act II types yet: generic monsters")
+			assert_eq(String(data.monster_types[m.type_id]["act"]), data.act_of(f))
+
+
+func test_poison_and_weaken_on_hit() -> void:   # Q-45, Acts II-VI
+	var h := _hero()
+	var m := _typed("rat")
+	var sim := _sim_with([h], [m])
+	sim._apply_on_hit(m, h, [{"status": "poisoned", "chance": 1.0, "share": 0.1, "duration_s": 4.0},
+		{"status": "weakened", "chance": 1.0, "amount": 0.2, "duration_s": 5.0}])
+	assert_almost_eq(h.poison_dps, 0.1 * m.dmg, 0.001)
+	assert_eq(h.poison_left, 4.0)
+	assert_eq(h.weak_left, 5.0)
+	var target := _typed("rat")
+	var sim2 := _sim_with([h], [target])
+	sim2.out_mult = 1.0 - h.weak_amt
+	sim2._damage_monster(target, 10.0)
+	assert_almost_eq(target.hp, 92.0, 0.001, "a Weakened member deals 20% less")
+
+
+func test_weakened_applies_only_while_the_member_acts() -> void:
+	var h := _hero()
+	h.weak_left = 5.0
+	h.weak_amt = 0.5
+	var m := _typed("rat")
+	m.ac = -100
+	var sim := _sim_with([h], [m])
+	sim._act(h)
+	assert_eq(sim.out_mult, 1.0, "reset after the action")
+
+
+func test_shooters_reach_the_back_row_from_the_front() -> void:   # Q-45 "ranged"
+	var front := _hero("front")
+	var back := _hero("back")
+	var shooter := _typed("rat")
+	shooter.ab = {"ranged": {"mult": 0.5}}
+	shooter.atk = 100
+	var sim := _sim_with([front, back], [shooter])
+	var hit_back := false
+	for i in 40:
+		shooter.cd = 0.0
+		sim._monsters_act()
+		if back.hp < 100.0:
+			hit_back = true
+			break
+	assert_true(hit_back, "a shooter ahead can hit the back row")
+
+
+func test_medic_heals_the_most_hurt_ally() -> void:   # Q-45 "medic"
+	var medic := _typed("medic_zombie")
+	var a := _typed("rat")
+	var b := _typed("rat")
+	a.hp = 50.0
+	b.hp = 20.0
+	var sim := _sim_with([_hero()], [medic, a, b])
+	medic.heal_cd = 0.0
+	medic.cd = 0.0
+	assert_true(sim._medic_heal(medic))
+	assert_almost_eq(b.hp, 50.0, 0.001, "30% of max HP to the most hurt")
+	assert_eq(a.hp, 50.0)
+	assert_false(sim._medic_heal(medic), "then it waits")
+
+
+func test_immune_to_stun() -> void:   # Q-45 "immune"
+	var sim := _sim_with([_hero()])
+	var tank := _typed("tank")
+	sim._stun(tank, 3.0)
+	assert_lte(tank.stun, 0.0)
+	var rat := _typed("rat")
+	sim._stun(rat, 3.0)
+	assert_eq(rat.stun, 3.0)
+
+
+func test_elite_fights_get_more_hp_from_floor_nine() -> void:   # Q-91 ELITE_HP_SCALE
+	var sim := CampaignSim.new(data, 3, "careful")
+	assert_eq(float(data.row(8)["elite_hp_scale"]), 1.0)
+	var row := data.row(13)
+	var scale := float(row["elite_hp_scale"])
+	assert_gt(scale, 1.0)
+	for m in sim._make_monsters(13, "elite", 5):
+		assert_almost_eq(m.max_hp, float(row["t3_hp"]) * float(data.tier(m.tier)["hp"]) * scale, 0.01)
+		assert_eq(m.hp, m.max_hp)
+	for m in sim._make_monsters(13, "regular", 5):
+		assert_almost_eq(m.max_hp, float(row["t3_hp"]) * float(data.tier(m.tier)["hp"]), 0.01, "regular fights don't")
 
 
 func test_ai_sets_the_attack_direction() -> void:
@@ -232,6 +315,57 @@ func test_vest_and_hard_shell() -> void:
 	assert_almost_eq(crab.hp, 82.5, 0.001, "spells hit normally")
 
 
+func test_ki_strikes_are_melee() -> void:   # Q-93
+	var h := _hero()
+	var crab := _typed("monster_underwater_05")   # Hard Shell: -25% melee
+	crab.ab.erase("reflect_melee")
+	var sim := _sim_with([h], [crab])
+	var k := sim._k()
+	sim._spell(h, 10.0, 1, false, true)
+	assert_almost_eq(crab.hp, 100.0 - 7.5 * k, 0.001, "a Ki strike is cut by Hard Shell")
+	var before := crab.hp
+	sim._spell(h, 10.0, 1, false)
+	assert_almost_eq(crab.hp, before - 10.0 * k, 0.001, "a spell is not")
+	var spiny := _typed("monster_underwater_01")
+	spiny.ab["reflect_melee"] = 1.0
+	var sim2 := _sim_with([h], [spiny])
+	assert_null(sim2._spell(h, 10.0, 1, false, true), "Reflecting turns a Ki strike back")
+	assert_eq(spiny.hp, 100.0)
+	assert_lt(h.hp, 100.0, "the Martial Artist takes it")
+
+
+func test_ki_burst_hits_can_each_be_reflected() -> void:   # Q-93 (review fix)
+	var h := _hero()
+	var crab := _typed("rat")
+	crab.hp = 5.0   # the weakest, so it's the primary
+	var spiny := _typed("monster_underwater_01")
+	spiny.ab["reflect_melee"] = 1.0
+	var sim := _sim_with([h], [crab, spiny])
+	sim._spell(h, 10.0, 2, false, true)
+	assert_eq(spiny.hp, 100.0, "the burst hit on it is turned back")
+	assert_lt(h.hp, 100.0)
+
+
+func test_an_ambushers_opening_hit_keeps_its_direction() -> void:   # CMB-15 (review fix)
+	# The same hit from behind, from an ambusher (which then comes round to the front) and from a plain
+	# monster, with the same random numbers: both take the back row's 75% cut, so the damage matches.
+	var taken: Array[float] = []
+	for id in ["creepy", "pangolin"]:   # both tier 3; creepy is an ambusher
+		var back := _hero("back")
+		var m := _typed(id, 2)
+		m.ab = {}   # no ambush crit, curl or on-hit rolls: only the hit itself
+		m.ai = "ambusher" if id == "creepy" else "brute"
+		m.atk = 100
+		m.cd = 0.0
+		var sim := _sim_with([_hero("front"), back], [m])
+		sim._monsters_act()
+		taken.append(100.0 - back.hp)
+		if id == "creepy":
+			assert_eq(m.dir, sim.facing, "the ambusher comes round to the front after its opening hit")
+	assert_gt(taken[0], 0.0)
+	assert_almost_eq(taken[0], taken[1], 0.001, "the opening hit keeps its rear direction (75% to the back row)")
+
+
 func test_reflect_turns_melee_back() -> void:
 	var h := _hero()
 	var m := _typed("monster_underwater_01")
@@ -292,6 +426,52 @@ func test_hunter_hits_the_weakest_member_it_can_reach() -> void:
 	# Half the time the weakest, the other half either member: about 75% on the weaker one.
 	assert_between(weak_hits, 260, 340, "focuses only part of the time (Q-92 option b)")
 	data.constants["HUNTER_FOCUS_CHANCE"] = focus
+
+
+## Damage a member of `row` takes from one 40-point hit coming from `rel`, with the same random roll.
+func _hit_from(row: String, rel: int) -> float:
+	var h := _hero(row)
+	var sim := _sim_with([h])
+	sim._hit_hero(h, 40.0, false, false, rel)
+	return 100.0 - h.hp
+
+
+func test_back_row_takes_less_from_a_side_or_the_rear() -> void:   # Q-92 test
+	var cut := float(data.c("BACK_ROW_FLANK_TAKEN"))
+	var full := _hit_from("back", 0)
+	assert_gt(full, 0.0)
+	assert_almost_eq(_hit_from("back", 1), full * cut, 0.001, "from a side")
+	assert_almost_eq(_hit_from("back", 2), full * cut, 0.001, "from the rear")
+	assert_almost_eq(_hit_from("back", 3), full * cut, 0.001, "from the other side")
+	assert_almost_eq(_hit_from("back", -1), full, 0.001, "a hit with no direction (a boss's area attack)")
+	assert_almost_eq(_hit_from("front", 1), full, 0.001, "the front row takes it all")
+
+
+func test_fewer_hunters_and_ambushers_on_floors_three_to_five() -> void:   # Q-92 test
+	var w := float(data.c("FLANKER_TYPE_WEIGHT"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var flankers := 0
+	for i in 2000:
+		var m := CombatSim.make_for_floor(data, data.row(4), 4, 3, rng)
+		if m.ai in ["hunter", "ambusher"]:
+			flankers += 1
+	# Tier 3 has two flanker types and two others.
+	var expected := 2000.0 * 2.0 * w / (2.0 * w + 2.0)
+	assert_between(flankers, int(expected) - 80, int(expected) + 80)
+	for i in 50:
+		assert_eq(CombatSim.make_for_floor(data, data.row(4), 4, 2, rng).type_id, "monster_underwater_04",
+			"a tier with only a hunter keeps it")
+
+
+func test_floors_one_and_two_draw_types_as_before() -> void:   # Q-92 test: only floors 3-5 are weighted
+	var a := RandomNumberGenerator.new()
+	a.seed = 5
+	var b := RandomNumberGenerator.new()
+	b.seed = 5
+	var ids := data.act_types("I", 1)
+	for i in 50:
+		assert_eq(CombatSim.make_for_floor(data, data.row(2), 2, 1, a).type_id, ids[b.randi() % ids.size()])
 
 
 func test_death_burst_poisons_the_row_facing_it() -> void:
