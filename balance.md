@@ -523,6 +523,8 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
     - **Playtime:** the campaign takes 30.7 h (careful) to 31.6 h (careless). Boss floors take 64–70 minutes (Q-10).
     - **Bosses:** finding 6.
 
+    **Review fixes (PR #12, 2026-12-01).** An ambusher's opening hit now keeps its side or rear direction, so the back row takes 75% of it (CMB-15); before, it counted as from the front. Each burst hit of a Ki strike can now be reflected (Q-93). An 80-seed re-run moved the averages by a point or less: careful falls 3%, careless 40%, careful elite fights 50 s. Careful play's first-attempt wins on the floor 15 boss fell to 67–69% in both the grid and the campaign run, so its damage was cut slightly (`BOSS_DMG_MULT` 1.85 → 1.79). **Final (80 seeds):** first-attempt boss wins on floors 5–30 are careful 73/78/76/85/73/85% and typical 35/40/38/26/16/24%, about the run-to-run noise. In the grid at ×1, careful play wins 74–84%. `reports/` holds this run.
+
     **Off target, accepted by the project lead (2026-12-01):**
     - floor 10's typical boss rate (28–31%, target 40–60%);
     - careless play on the floor 30 boss (16–21%). It saves its ultimates for bosses and never drinks mana potions, so it reaches the last boss fully stocked;

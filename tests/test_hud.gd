@@ -128,6 +128,33 @@ func test_on_screen_buttons() -> void:   # Q-29, UI-15: Inventory, Character, Pa
 	assert_true(screen.menu.visible)
 
 
+func test_p_pauses_while_a_screen_is_open() -> void:   # CTL-03 (review fix)
+	screen.open_screen("inventory")
+	var p := InputEventAction.new()
+	p.action = "pause"
+	p.pressed = true
+	screen._unhandled_input(p)
+	assert_true(screen.world.clock.paused)
+	assert_true(screen.screen_panel.visible, "the screen stays open")
+
+
+func test_clicks_between_the_hud_buttons_do_not_move() -> void:   # review fix
+	var bar: Control = screen.get_node("HudButtons")
+	var facing := screen.world.party.facing
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = bar.position + Vector2(bar.size.x - 1, bar.size.y / 2)
+	screen._gui_input(click)
+	assert_eq(screen.world.party.facing, facing)
+
+
+func test_the_open_sheet_follows_the_selection() -> void:   # review fix
+	screen.open_screen("character")
+	screen.select_member(3)
+	assert_string_contains(screen._screen_title.text, screen.cards[3].hero.cls)
+
+
 func test_card_right_click_opens_the_character_sheet() -> void:   # Q-29
 	var right := InputEventMouseButton.new()
 	right.button_index = MOUSE_BUTTON_RIGHT

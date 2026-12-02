@@ -121,6 +121,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				or event.is_action_pressed("inventory") or event.is_action_pressed("character"):
 			close_screen()
 			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("pause"):   # time keeps running here, so P / Y still pause (CTL-03)
+			toggle_pause()
+			get_viewport().set_input_as_handled()
 		return
 	var movement_allowed := not full_map.visible   # the full map is in front; only M and Esc act on it
 	for action in Controls.MOVES:
@@ -189,15 +192,18 @@ func _repeat_held_move() -> void:
 			best_strength = strength
 	if best != "":
 		_try_move(best)
-	elif move_pad.held >= 0 and not _pad_blocked:   # a movement-pad button held down walks too (Q-29)
-		_pad_blocked = not world.move(move_pad.held)
+	elif move_pad.held >= 0:   # a movement-pad button held down walks too (Q-29), like a held key
+		if _pad_blocked and not _move_still_blocked(move_pad.held):
+			_pad_blocked = false   # the way has cleared
+		if not _pad_blocked:
+			_pad_blocked = not world.move(move_pad.held)
 
 
 ## A movement-pad button pressed (mouse or touch): one move now, more while it's held.
 func _on_pad_move(m: int) -> void:
 	if full_map.visible or menu.visible or screen_panel.visible:
 		return
-	_pad_blocked = not world.move(m) and world.party.busy <= 0.0
+	_pad_blocked = not world.move(m) and world.party.busy <= 0.0 and not world.clock.paused and not world.combat.game_over
 
 
 ## Mouse and touch on the first-person view (Q-29, ViewClick): the left and right thirds turn, the
@@ -209,8 +215,10 @@ func _gui_input(event: InputEvent) -> void:
 	if full_map.visible or menu.visible or screen_panel.visible:
 		return
 	var p: Vector2 = (event as InputEventMouseButton).position
-	var log_panel: Control = get_node("MessageLog")
-	if not VIEW_RECT.has_point(p) or log_panel.get_rect().has_point(p) or move_pad.get_rect().has_point(p):
+	for node_name in ["MessageLog", "HudButtons"]:   # their clicks, including the gaps between buttons
+		if (get_node(node_name) as Control).get_rect().has_point(p):
+			return
+	if not VIEW_RECT.has_point(p) or move_pad.get_rect().has_point(p):
 		return
 	var m := ViewClick.move_for(p - VIEW_RECT.position, VIEW_RECT.size)
 	if m >= 0:
@@ -227,7 +235,10 @@ func _try_move(action: String) -> void:
 
 ## True while the tile a blocked move would enter still blocks it (a wall, a closed door, a monster).
 func _still_blocked(action: String) -> bool:
-	var m: int = Controls.MOVES[action]
+	return _move_still_blocked(Controls.MOVES[action])
+
+
+func _move_still_blocked(m: int) -> bool:
 	if m == PartyMover.Move.TURN_LEFT or m == PartyMover.Move.TURN_RIGHT:
 		return false
 	var p := world.party
@@ -242,6 +253,8 @@ func select_member(i: int) -> void:
 	selected = clampi(i, 0, cards.size() - 1)
 	for c in cards:
 		c.set_selected(c.index == selected)
+	if screen_shown == "character":   # the open sheet follows the selection
+		open_screen("character")
 
 
 func toggle_full_map() -> void:

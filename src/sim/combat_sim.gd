@@ -502,7 +502,10 @@ func _spell(h: Hero, source_dmg: float, targets: int, roll: bool, melee := false
 		if n >= targets:
 			break
 		if m != primary:
-			_damage_monster(m, base * 0.5, melee)
+			if melee:
+				_melee_blow(h, m, base * 0.5)   # each melee hit can be reflected (Q-93)
+			else:
+				_damage_monster(m, base * 0.5)
 			n += 1
 	return primary
 
@@ -962,7 +965,8 @@ func _monsters_act() -> void:
 			continue
 		m.cd = m.attack_cd
 		var ranged: bool = m.ab.has("ranged")
-		var target := _pick_target(-1 if ranged else _rel(m), m)   # a shooter reaches either row (Q-45)
+		var rel := _rel(m)   # where the attack comes from, before an ambusher comes round to the front
+		var target := _pick_target(-1 if ranged else rel, m)   # a shooter reaches either row (Q-45)
 		if target == null:
 			continue
 		var r: int
@@ -975,7 +979,7 @@ func _monsters_act() -> void:
 		if r == Rules.Roll.MISS:
 			continue
 		var raw: float = m.dmg * (float(m.ab["ranged"]["mult"]) if ranged else 1.0)
-		_hit_hero(target, raw, r == Rules.Roll.CRIT, m.boss, _rel(m))
+		_hit_hero(target, raw, r == Rules.Roll.CRIT, m.boss, rel)
 		_apply_on_hit(m, target, m.ab.get("on_hit", []))
 	monsters.append_array(summons)
 

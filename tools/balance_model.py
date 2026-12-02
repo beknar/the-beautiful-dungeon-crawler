@@ -243,7 +243,7 @@ MONSTER_HP_SCALE = [0.47, 0.41, 0.59, 0.69, 0.69, 0.84, 0.96, 0.96, 1.04, 1.07, 
 # 2026-12-01; were 1.41, 2.02, 3.07, 3.52). Floors 10-30 retuned again for the Act II-VI monsters
 # (Q-45, 2026-12-01; HP was 0.48, 0.42, 0.35, 0.28 on floors 15-30, damage 1.35, 3.27, 4.77 on floors 10, 25, 30).
 BOSS_HP_MULT = {5: 0.59, 10: 0.46, 15: 0.53, 20: 0.46, 25: 0.40, 30: 0.32}
-BOSS_DMG_MULT = {5: 1.13, 10: 1.30, 15: 1.85, 20: 2.88, 25: 3.37, 30: 4.91}
+BOSS_DMG_MULT = {5: 1.13, 10: 1.30, 15: 1.79, 20: 2.88, 25: 3.37, 30: 4.91}   # floor 15: 1.85 -> 1.79 after the PR #12 review fixes
 # How a boss's damage budget is split (Q-88). The shares add up to 1. Mostly burst (Crushing Blow)
 # rather than steady damage, so late healing matters less (Q-90; was 0.4 / 0.3 / 0.3).
 BOSS_DAMAGE_SPLIT = {"basic": 0.3, "area": 0.1, "slam": 0.6}

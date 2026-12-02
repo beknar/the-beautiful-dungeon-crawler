@@ -334,6 +334,38 @@ func test_ki_strikes_are_melee() -> void:   # Q-93
 	assert_lt(h.hp, 100.0, "the Martial Artist takes it")
 
 
+func test_ki_burst_hits_can_each_be_reflected() -> void:   # Q-93 (review fix)
+	var h := _hero()
+	var crab := _typed("rat")
+	crab.hp = 5.0   # the weakest, so it's the primary
+	var spiny := _typed("monster_underwater_01")
+	spiny.ab["reflect_melee"] = 1.0
+	var sim := _sim_with([h], [crab, spiny])
+	sim._spell(h, 10.0, 2, false, true)
+	assert_eq(spiny.hp, 100.0, "the burst hit on it is turned back")
+	assert_lt(h.hp, 100.0)
+
+
+func test_an_ambushers_opening_hit_keeps_its_direction() -> void:   # CMB-15 (review fix)
+	# The same hit from behind, from an ambusher (which then comes round to the front) and from a plain
+	# monster, with the same random numbers: both take the back row's 75% cut, so the damage matches.
+	var taken: Array[float] = []
+	for id in ["creepy", "pangolin"]:   # both tier 3; creepy is an ambusher
+		var back := _hero("back")
+		var m := _typed(id, 2)
+		m.ab = {}   # no ambush crit, curl or on-hit rolls: only the hit itself
+		m.ai = "ambusher" if id == "creepy" else "brute"
+		m.atk = 100
+		m.cd = 0.0
+		var sim := _sim_with([_hero("front"), back], [m])
+		sim._monsters_act()
+		taken.append(100.0 - back.hp)
+		if id == "creepy":
+			assert_eq(m.dir, sim.facing, "the ambusher comes round to the front after its opening hit")
+	assert_gt(taken[0], 0.0)
+	assert_almost_eq(taken[0], taken[1], 0.001, "the opening hit keeps its rear direction (75% to the back row)")
+
+
 func test_reflect_turns_melee_back() -> void:
 	var h := _hero()
 	var m := _typed("monster_underwater_01")
