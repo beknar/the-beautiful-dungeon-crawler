@@ -229,8 +229,8 @@ ULT_COOLDOWNS = {"Soldier": 156.0, "Assassin": 130.0, "Occultist": 195.0, "Marti
 SANCTUARY_S = 5.0
 # First-attempt boss win targets per play style (balance.md §4, Q-89, Q-90). Typical play's target
 # is lower from late_from_floor on.
-BOSS_WIN_TARGETS = {"careful": [0.75, 1.0],   # no upper limit since Q-96 (2026-12-02; was 0.75-0.80)
-"typical": [0.40, 0.60], "typical_late": [0.20, 0.40],
+# Careful play has no upper limit since Q-96 (2026-12-02; was 0.75-0.80).
+BOSS_WIN_TARGETS = {"careful": [0.75, 1.0], "typical": [0.40, 0.60], "typical_late": [0.20, 0.40],
                     "careless": [0.0, 0.10],   # was 0.10-0.25 (Q-86, 2026-12-01)
                     # The lower target starts where typical play turns careful, so the two can't drift.
                     "late_from_floor": SIM_POLICIES["typical"]["late"]["from_floor"]}
