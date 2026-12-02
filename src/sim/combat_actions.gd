@@ -49,8 +49,8 @@ func label(i: int, action: String) -> String:
 		return String(k["name"])
 	if action == "use_item" and combat.inventory != null:
 		var slot := item_slot(i)
-		if slot >= 0:
-			var s: Inventory.Stack = combat.inventory.packs[i][slot]
+		var s: Inventory.Stack = combat.inventory.packs[i][slot] if slot >= 0 else null
+		if s != null:
 			return "%s: %s" % [data["names"][action], combat.inventory.db.display_name(s.id, s.rarity)]
 	return String(data["names"][action])
 
@@ -307,6 +307,17 @@ func _restores(h: CombatSim.Hero, id: String) -> float:
 	return float(it["amount"]) * (h.pool_max if it["restores"] == "pool" else h.max_hp)
 
 
+## Drops tapped-item choices whose slot no longer holds something Use Item can use (after a drag),
+## along with the Use Item waiting for it.
+func check_item_choices() -> void:
+	for i: int in item_choice.keys():
+		var s: Inventory.Stack = combat.inventory.packs[i][int(item_choice[i])]
+		if s == null or _kind_of(s.id) == "":
+			item_choice.erase(i)
+			if combat.queued.get(i, "") == "use_item":
+				combat.queued.erase(i)
+
+
 ## Why Use Item can't be used by member i now (besides cooldowns), or "".
 func _use_block(i: int) -> String:
 	if combat.inventory == null:
@@ -354,9 +365,10 @@ func _use(h: CombatSim.Hero, i: int, slot: int) -> void:
 			var before := h.res
 			h.res = minf(h.pool_max, h.res + amt)
 			combat.messages.append("The %s drinks a %s (+%d %s)." % [h.cls, name, roundi(h.res - before), _pool_name(h, "pool")])
-		"food":
+		"food":   # what's left of food still being digested carries over
+			var left := h.regen_left * h.regen_rate
 			h.regen_left = float(it["heal_s"])
-			h.regen_rate = amt / h.regen_left
+			h.regen_rate = (amt + left) / h.regen_left
 			combat.messages.append("The %s eats %s." % [h.cls, name])
 	combat.inventory.take_one(place)
 

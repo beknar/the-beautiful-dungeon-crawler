@@ -135,17 +135,25 @@ func move(from: Dictionary, to: Dictionary, in_fight: bool = false) -> String:
 		why = _can_hold(from, d, to)
 	if why != "":
 		return why
-	var off_hand: Stack = null   # a two-handed weapon going on empties the Off Hand into the pack
-	if to["where"] == "worn" and String(to["slot"]) == "main_hand" and db.two_handed(s.id):
-		off_hand = at(worn_at(int(to["member"]), "off_hand"))
-		if off_hand != null and _free_pack_slot(int(to["member"]), from if d != null else {}) < 0:
-			return "No room in the pack for the Off Hand item"
 	_put(from, d)
 	_put(to, s)
-	if off_hand != null:
-		var m := int(to["member"])
+	# A two-handed weapon arriving in a Main Hand (from either side of a swap) empties that member's
+	# Off Hand into their pack; with no room there, the whole move is undone.
+	for place: Dictionary in [to, from]:
+		if place["where"] != "worn" or String(place["slot"]) != "main_hand":
+			continue
+		var held := at(place)
+		var m := int(place["member"])
+		var off_hand := at(worn_at(m, "off_hand"))
+		if held == null or off_hand == null or not db.two_handed(held.id):
+			continue
+		var free := _free_pack_slot(m, {})
+		if free < 0:
+			_put(to, d)
+			_put(from, s)
+			return "No room in the pack for the Off Hand item"
 		_put(worn_at(m, "off_hand"), null)
-		packs[m][_free_pack_slot(m, {})] = off_hand
+		packs[m][free] = off_hand
 	return ""
 
 

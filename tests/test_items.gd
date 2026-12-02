@@ -107,6 +107,34 @@ func test_two_handed_weapon_locks_the_off_hand() -> void:
 	assert_eq(inv.move(Inventory.pack_at(0, 0), Inventory.worn_at(0, "off_hand")), "Two-handed weapon: Off Hand is locked")
 
 
+func test_two_handed_weapon_swapped_in_from_the_hand_side() -> void:   # review fix
+	var inv := Inventory.new(db, ["Soldier"])
+	inv.equip_new(0, "dagger", "main_hand")
+	inv.equip_new(0, "viking_round_shield", "off_hand")
+	inv.add(0, "plate_knights_sword")
+	assert_eq(inv.move(Inventory.worn_at(0, "main_hand"), Inventory.pack_at(0, 0)), "")
+	assert_eq(inv.at(Inventory.worn_at(0, "main_hand")).id, "plate_knights_sword")
+	assert_null(inv.at(Inventory.worn_at(0, "off_hand")), "the shield came off")
+	assert_eq(inv.at(Inventory.pack_at(0, 0)).id, "dagger")
+	assert_eq(inv.at(Inventory.pack_at(0, 1)).id, "viking_round_shield")
+
+
+func test_two_handed_weapon_from_a_full_pack() -> void:   # review fix
+	var inv := Inventory.new(db, ["Soldier"])
+	inv.equip_new(0, "viking_round_shield", "off_hand")
+	inv.add(0, "plate_knights_sword")
+	for i in 24:
+		inv.add(0, "dagger")
+	assert_eq(inv.move(Inventory.pack_at(0, 0), Inventory.worn_at(0, "main_hand")), "", "the sword's slot takes the shield")
+	assert_eq(inv.at(Inventory.pack_at(0, 0)).id, "viking_round_shield")
+	inv.move(Inventory.worn_at(0, "main_hand"), Inventory.shared_at(0))
+	inv.move(Inventory.pack_at(0, 0), Inventory.worn_at(0, "off_hand"))
+	inv.add(0, "bread")   # full again, and the sword is in the shared slots
+	assert_eq(inv.move(Inventory.shared_at(0), Inventory.worn_at(0, "main_hand")), "No room in the pack for the Off Hand item")
+	assert_eq(inv.at(Inventory.shared_at(0)).id, "plate_knights_sword", "undone")
+	assert_eq(inv.at(Inventory.worn_at(0, "off_hand")).id, "viking_round_shield")
+
+
 # ---- packs, stacks and the shared slots ------------------------------------------
 
 func test_stacks_fill_up_to_30() -> void:   # INV-02
@@ -295,6 +323,47 @@ func test_food_heals_over_ten_seconds() -> void:   # SRV-05
 	_run(w, 6.0)
 	assert_almost_eq(s.hp, before + 0.10 * s.max_hp, 0.001)
 	assert_eq(w.inventory.at(Inventory.pack_at(SOLDIER, 1)).count, 1)
+
+
+func test_second_food_adds_to_the_first() -> void:   # review fix
+	var w := _world()
+	var s := w.combat.members[SOLDIER]
+	w.inventory.take_one(Inventory.pack_at(SOLDIER, 0))
+	s.hp = s.max_hp * 0.5
+	var before := s.hp
+	assert_true(w.act(SOLDIER, "use_item"))
+	_run(w, 2.0)
+	assert_true(w.act(SOLDIER, "use_item"), "the second bread")
+	_run(w, 12.0)
+	assert_almost_eq(s.hp, before + 0.20 * s.max_hp, 0.001, "both breads heal in full")
+
+
+func test_using_an_item_rechecks_encumbrance() -> void:   # review fix, MOV-11
+	var w := _world()
+	var s := w.combat.members[SOLDIER]
+	for i in 7:
+		w.inventory.add(SOLDIER, "epic_plate")   # 217 + the potion and 2 bread = 220
+	w.inventory.add(SOLDIER, "templars_armor")   # +18 = 238
+	w.inventory.add(SOLDIER, "small_healing_potion", 2)   # 240.0... plus one more
+	w.inventory.add(SOLDIER, "bread")   # 241
+	w.refresh_gear()
+	assert_eq(w.party.step_s, 0.5)
+	s.hp = s.max_hp * 0.5
+	assert_true(w.act(SOLDIER, "use_item"))   # a potion: 240
+	assert_eq(w.party.step_s, float(balance.c("STEP_CD_S")), "back under the limit")
+
+
+func test_dragged_away_tapped_item_is_forgotten() -> void:   # review fix
+	var w := _world()
+	var s := w.combat.members[SOLDIER]
+	s.hp = s.max_hp * 0.5
+	s.cd = 5.0
+	w.set_paused(true)
+	assert_true(w.use_item_at(SOLDIER, 0))
+	assert_eq(w.give_item(Inventory.pack_at(SOLDIER, 0), DOCTOR), "")
+	assert_false(w.combat.get_actions().item_choice.has(SOLDIER))
+	assert_false(w.combat.queued.has(SOLDIER), "the queued use is dropped")
+	assert_eq(w.combat.get_actions().label(SOLDIER, "use_item"), "Use Item: Bread", "the smart pick again")
 
 
 func test_tap_use_waits_while_paused() -> void:   # TIM-02

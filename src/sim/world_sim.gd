@@ -87,6 +87,12 @@ func _setup(combat_seed: int) -> void:
 func refresh_gear() -> void:
 	for i in combat.members.size():
 		gear.apply(combat.members[i], inventory.worn[i], _base[i])
+	update_encumbrance()
+
+
+## The party's step time from what its members carry (MOV-11): checked every tick, since using an
+## item also lightens a pack.
+func update_encumbrance() -> void:
 	party.step_s = float(balance.c("ENCUMBERED_STEP_CD_S")) if inventory.encumbered() else float(balance.c("STEP_CD_S"))
 
 
@@ -117,6 +123,7 @@ func use_item_at(member: int, slot: int) -> bool:
 func _item_result(why: String) -> String:
 	if why == "":
 		refresh_gear()
+		combat.get_actions().check_item_choices()
 	else:
 		add_message(why + ".")
 	return why
@@ -165,6 +172,7 @@ func _act(member: int, action: String) -> bool:
 	if combat.game_over:
 		return false
 	var ok := combat.queue(member, action, clock.paused)
+	update_encumbrance()   # an item used at once lightens a pack
 	_drain_events()
 	return ok
 
@@ -180,6 +188,7 @@ func _tick() -> void:
 		_after_move()
 	_drain_events()
 	combat.tick(clock.tick_s)
+	update_encumbrance()
 	_drain_events()
 
 

@@ -99,7 +99,8 @@ func refresh() -> void:
 	else:
 		lines.append("Damage 1d%d%s (%s)" % [h.die, "" if h.rarity <= 0.0 else " +%d" % roundi(h.rarity), weapon])
 	if h.twin:
-		lines.append("Off-hand blade 1d%d, no stat bonus" % (h.off_die if h.off_die > 0 else h.die))
+		var with_mod := bool(world.balance.c("OFFHAND_ADDS_STAT_MOD"))   # CMB-16, Q-80
+		lines.append("Off-hand blade 1d%d, %s" % [h.off_die if h.off_die > 0 else h.die, "plus the stat bonus" if with_mod else "no stat bonus"])
 	if h.ranged:
 		lines.append("Ranged attacks come later")
 	lines.append("Action cooldown %.2f s" % h.weapon_cd)
