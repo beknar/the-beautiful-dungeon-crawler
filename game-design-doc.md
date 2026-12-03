@@ -358,7 +358,7 @@ The monster roster, per-act assignments and boss picks are in [`bestiary.md`](be
 | Floor | No | No | (none) |
 | Wall | Yes | Yes | Secret doors, proximity traps |
 | Door | Until opened | Until opened | Open, lock, bar, bash, set off trap |
-| Stairs | No | No | Change floor |
+| Stairs | No | No | Change floor; not during a fight: Flee first, or win (Q-102) |
 | Elevator | No | No | Change floor |
 | Trap | No | No | Detect with skill, disarm, set off |
 | Water | No | No | Slows movement, hides items |
@@ -458,7 +458,7 @@ Every ranged weapon uses up ammunition: **one round per shot**, taken from the w
 
 Approved 2026-11-30:
 - Each round weighs 0.1, so a full stack of 30 weighs 3.
-- **Budget per floor:** about 90% of the shots one ranged user fires on a floor, for each ranged user in the party, so ammunition runs a little short, as food does. It comes from monster drops, placed caches, and 10–20 rounds found with each ranged weapon. **Built 2026-12-02** (Q-105): a ranged user fires about 300 shots on a floor (one per action cooldown through the floor's fights), so the floor holds 270 rounds for them (90%; more on boss floors, for the boss fight), half in caches placed on arrival and half dropped by the monsters; ammunition goes to the pack of whoever shoots it. **Shooting:** a member holding a ranged weapon shoots from either row at the first monster in line ahead, within the light radius; walls and closed doors stop the shot; damage is the weapon's die + DEX. The simulation doesn't model ammunition yet.
+- **Budget per floor:** about 90% of the shots one ranged user fires on a floor, for each ranged user in the party, so ammunition runs a little short, as food does. It comes from monster drops, placed caches, and 10–20 rounds found with each ranged weapon. **Built 2026-12-02** (Q-105): a ranged user fires about 300 shots on a floor (one per action cooldown through the floor's fights), so the floor holds 270 rounds for them (90%; more on boss floors, for the boss fight), half in caches placed on arrival and half dropped by the monsters; ammunition goes to the pack of whoever shoots it, the one with the fewest rounds first. **Shooting:** a member holding a ranged weapon shoots from either row at the first monster in line ahead, within the light radius; walls and closed doors stop the shot; damage is the weapon's die + DEX. The simulation doesn't model ammunition yet.
 - Sale values wait for the gold economy (Q-19).
 
 ### 11.2a Unarmed gear: hand-wraps and knuckles (Martial Artist only, Q-79)
