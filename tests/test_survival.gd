@@ -213,6 +213,24 @@ func test_a_rest_revives_at_the_shrine() -> void:   # GDD §9, PTY-08
 	assert_eq(w.inventory.gold, 10)
 
 
+func test_shrine_rules() -> void:   # review fixes: a pillar, not in a fight, no rest after a wipe
+	var w := _safe_world()
+	assert_false(w.move(PartyMover.Move.FORWARD), "the shrine blocks the way")
+	assert_eq(w.party.pos, Vector2i(4, 4))
+	var h: CombatSim.Hero = w.combat.members[MARTIAL]
+	h.hp = 0.0
+	h.down = true
+	w.inventory.gold = 50
+	var m := w.add_monster("gut_crawler", Vector2i(1, 1))
+	m.stats.hp = 1e6
+	w.combat.alert(m)
+	assert_eq(w.use_shrine(), "Not during a fight")
+	assert_true(h.down)
+	w.combat.game_over = true
+	w.combat.active = false
+	assert_eq(w.rest_block(), "The party has fallen")
+
+
 func test_eating_food_fills_you_up() -> void:   # SRV-01
 	var w := _safe_world()
 	var h: CombatSim.Hero = w.combat.members[SOLDIER]

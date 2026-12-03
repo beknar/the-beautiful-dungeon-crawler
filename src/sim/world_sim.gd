@@ -368,7 +368,7 @@ func _tick_survival(dt: float) -> void:
 		h.fatigue = Survival.fatigued(balance, h.fatigue, dt)
 		if h.satiety <= 0.0 and not h.down:   # Famished: never below 1 HP
 			h.hp = maxf(minf(h.hp, 1.0), h.hp - Survival.famished_loss(balance, h.max_hp, dt))
-	if resting > 0.0:
+	if resting > 0.0 and not combat.game_over:
 		if combat.active:
 			resting = 0.0
 			add_message("The rest is interrupted!")
@@ -380,6 +380,8 @@ func _tick_survival(dt: float) -> void:
 
 ## Why the party can't rest here now, or "" (SRV-03, SRV-08).
 func rest_block() -> String:
+	if combat.game_over:
+		return "The party has fallen"
 	if combat.active:
 		return "Not during a fight"
 	if resting > 0.0:
@@ -398,6 +400,9 @@ func rest() -> String:
 	if why != "":
 		add_message(why + ".")
 		return why
+	for i in combat.members.size():   # the room's shrine revives the fallen first, while the party can pay
+		if combat.members[i].down and _shrine_revive(i) != "":
+			break
 	resting = float(balance.c("REST_DURATION_S"))
 	add_message("The party settles down to rest.")
 	return ""
@@ -406,12 +411,9 @@ func rest() -> String:
 ## The end of a rest (Survival, SRV-03/04/08): each conscious member eats a REST_MEAL_SATIETY meal from the
 ## packs (their own first, the least filling food first), then heals by CON, half on a short rest (not
 ## enough food) or while Starving; Mana, Faith, Ki and Stamina refill; fatigue clears (to
-## SHORT_REST_FATIGUE on a short rest); Poisoned is cured. First the room's shrine revives each unconscious
-## member at 1 HP for SHRINE_REVIVE_GOLD, while the party can pay (GDD §9, PTY-08), so they eat and heal too.
+## SHORT_REST_FATIGUE on a short rest); Poisoned is cured. The room's shrine revived the fallen when the
+## rest began (rest()), so they eat and heal too.
 func _finish_rest() -> void:
-	for i in combat.members.size():
-		if combat.members[i].down and _shrine_revive(i) != "":
-			break
 	var meal := float(balance.c("REST_MEAL_SATIETY"))
 	var short := 0
 	for i in combat.members.size():
@@ -472,6 +474,9 @@ func _food_left() -> float:
 ## The shrine ahead (DGN-09, PTY-08): revives the first unconscious member at 1 HP for
 ## SHRINE_REVIVE_GOLD (proposed until floors have a gold budget, Q-19). Returns what happened.
 func use_shrine() -> String:
+	if combat.active:
+		add_message("Not during a fight.")
+		return "Not during a fight"
 	var down := -1
 	for i in combat.members.size():
 		if combat.members[i].down:

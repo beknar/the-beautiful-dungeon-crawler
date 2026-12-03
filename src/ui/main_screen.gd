@@ -300,8 +300,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("pause"):   # CTL-03
 		toggle_pause()
 	elif event.is_action_pressed("rest"):   # SRV-03
-		if movement_allowed:
-			world.rest()
+		try_rest()
 	elif event.is_action_pressed("full_map"):
 		toggle_full_map()
 	elif event.is_action_pressed("inventory"):   # UI-15
@@ -572,7 +571,7 @@ func _build_overlays() -> void:
 	bar.add_theme_constant_override("separation", 6)
 	var specs := [["Inventory", "Inventory (I)", func(): open_screen("inventory")],
 		["Character", "Character sheet (C)", func(): open_screen("character")],
-		["Rest", "Rest in a safe room (T)", func(): world.rest()],
+		["Rest", "Rest in a safe room (T)", try_rest],
 		["Pause", "Pause (P)", toggle_pause],
 		["Menu", "Menu (Esc)", open_menu]]
 	for spec in specs:
@@ -687,6 +686,12 @@ func _build_full_map() -> void:
 	full_map.clicked.connect(toggle_full_map)
 	full_map.visible = false
 	add_child(full_map)
+
+
+## Rest (T or the Rest button, SRV-03), unless the full map is in front.
+func try_rest() -> void:
+	if not full_map.visible:
+		world.rest()
 
 
 func _build_pause_banner() -> void:
