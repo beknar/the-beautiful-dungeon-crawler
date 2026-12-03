@@ -213,7 +213,7 @@ EQUIPMENT_DROPS_PER_FLOOR = 6
 RARITY_WEIGHTS = {  # floor band -> weights for Common, Uncommon, Rare, Very Rare, Legendary
     "1-5": [85, 15, 0, 0, 0], "6-12": [40, 45, 15, 0, 0], "13-20": [15, 40, 35, 10, 0],
     "21-27": [0, 25, 40, 30, 5], "28-30": [0, 0, 35, 45, 20]}
-# Placed loot (LootGenerator, ITM-05; proposed values, Q-100). "Weighted toward the newest items": an
+# Placed loot (LootGenerator, ITM-05; values approved 2026-12-02, Q-100). "Weighted toward the newest items": an
 # item first found within the last LOOT_NEW_ITEM_FLOORS floors is LOOT_NEW_ITEM_WEIGHT times as likely.
 LOOT_NEW_ITEM_FLOORS = 5
 LOOT_NEW_ITEM_WEIGHT = 3

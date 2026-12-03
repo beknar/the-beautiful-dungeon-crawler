@@ -5,11 +5,12 @@ extends RefCounted
 ## Monster drops, gold and ammunition aren't placed yet.
 ##
 ## - Potions are the best tier found LAG_FLOORS floors after it starts dropping (mana potions too,
-##   proposed, Q-100). Food is random found food until the placed share of the food budget is met.
+##   Q-100). Food is random found food until the placed share of the food budget is met.
 ## - Equipment: on floor 1 (STARTING_GEAR_FLOORS) first a weapon and an armor upgrade for each member
 ##   whose class has one among the floor-1 items (Q-95, Q-99), then random pieces whose floors include
 ##   this one, the newest items weighted up (LOOT_NEW_ITEM_*). Rarity is rolled from RARITY_WEIGHTS.
-##   Floor 30 has no item ranges, so it uses LOOT_LAST_ITEM_FLOOR's (proposed, Q-100).
+##   Floor 30 has no item ranges, so it uses LOOT_LAST_ITEM_FLOOR's (Q-100), until the
+##   floor-30 boss's fixed loot (Q-32).
 ## - Each equipment piece and scroll is a pile of its own; potions and food lie in piles of 1 to
 ##   LOOT_PILE_MAX. Piles go to the rooms other than the start room in turn, on free reachable tiles.
 ##
