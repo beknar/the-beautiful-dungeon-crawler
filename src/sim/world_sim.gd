@@ -25,12 +25,18 @@ var loot_revision := 0   # goes up whenever a pile changes, for views
 ## Set to +1 or -1 when the party steps onto the stairs down or up (MOV-09); the screen then moves the
 ## campaign to that floor once the step has played (Campaign.travel).
 var travel := 0
+## Where this floor's survivor waits to join (PTY-04), or (-1, -1). Walking into them sets
+## `recruit_met`; the screen then asks who they are and calls recruit().
+var recruit_pos := Vector2i(-1, -1)
+var recruit_met := false
 var _base: Array[Dictionary] = []  # each member's stats before gear (Gear.base_of); the campaign's
 var _checked_pos := Vector2i(-1, -1)   # the tile last checked for loot, so a pile is picked up once per visit
 var _generated := PackedByteArray()   # the tiles as generated, to tell this floor's changes apart
 
 const COMBAT_SALT := 0x5bd1e995
 const LOOT_SALT := 0x2c1b3c6d
+const RECRUIT_SALT := 0x68e31da4
+const SURVIVOR := "survivor"
 
 
 ## Floor p_floor of a new campaign with the party from data/party.json (tests and tools).
@@ -63,6 +69,8 @@ static func enter(c: Campaign, f: int, arrive := "start", resume := false) -> Wo
 				w.items, c.balance, loot_rng)
 	else:
 		w.apply_floor_state(state, resume)
+	if c.has_recruit(f):
+		w._place_recruit()
 	if arrive == "stairs_down":
 		w._arrive_at(w.map.stairs_down)
 	if not resume:
@@ -122,6 +130,66 @@ func _arrive_at(p: Vector2i) -> void:
 			break
 	party.from_facing = party.facing
 	_checked_pos = p
+
+
+## Puts the floor's survivor (PTY-04) in the free room nearest half the walking distance to the stairs,
+## as encounters are placed (no monsters, not the start or stairs room), on its first free floor tile.
+func _place_recruit() -> void:
+	var dist := map.reachable_from(map.start)
+	var half := float(dist.get(map.stairs_down, 0)) / 2.0
+	var taken := {map.start: true, map.stairs_down: true}
+	for m in combat.monsters:
+		taken[m.pos] = true
+	for pile in loot:
+		taken[pile["pos"]] = true
+	var best := Vector2i(-1, -1)
+	var best_gap := INF
+	for r in map.rooms:
+		if r.has_point(map.start) or r.has_point(map.stairs_down) \
+				or map.spawns.any(func(s): return r.has_point(s["pos"])):
+			continue
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				var p := Vector2i(x, y)
+				if map.get_tile(p) != FloorMap.Tile.FLOOR or taken.has(p) or not dist.has(p):
+					continue
+				var gap := absf(float(dist[p]) - half)
+				if gap < best_gap:
+					best_gap = gap
+					best = p
+	if best.x < 0:
+		push_warning("WorldSim: no room for floor %d's survivor" % floor_num)
+		return
+	recruit_pos = best
+	combat.blockers[best] = SURVIVOR
+	combat.update_occupancy()
+
+
+## The floor's survivor joins as `cls` with a name and looks (PTY-04). Returns why they can't, or ""
+## when they've joined. On the floors with starting gear, their own upgrades are placed in a room the
+## party hasn't seen (Q-99).
+func recruit(cls: String, p_name: String, p_looks: String) -> String:
+	if recruit_pos.x < 0:
+		return "No one is waiting to join"
+	var why := campaign.recruit_block(p_name, p_looks)
+	if why != "":
+		return why
+	var i := campaign.add_member(cls, p_name, p_looks, floor_num)
+	combat.blockers.erase(recruit_pos)
+	recruit_pos = Vector2i(-1, -1)
+	combat.update_occupancy()
+	refresh_gear()
+	if floor_num <= int(balance.c("STARTING_GEAR_FLOORS")):
+		var entries: Array = []
+		for id in GearPick.new(items, balance).upgrades_for(cls, inventory.worn[i], floor_num + 1,
+				int(balance.c("STARTING_GEAR_FLOORS"))):
+			entries.append({"id": id, "count": 1, "rarity": 0})
+		var rng := RandomNumberGenerator.new()
+		rng.seed = FloorGenerator.floor_seed(campaign.seed ^ RECRUIT_SALT, floor_num)
+		loot.append_array(LootGenerator.place_extra(map, automap, loot, entries, party.occupied, rng))
+		loot_revision += 1
+	add_message("%s the %s joins the party." % [campaign.members[i].name, cls])
+	return ""
 
 
 ## A monster left standing where the party arrives (it chased the party onto the stairs) steps aside
@@ -427,6 +495,10 @@ func _count_name(id: String, rarity: int, n: int) -> String:
 
 func _drain_events() -> void:
 	for e in party.events:
+		if e["type"] == "bump_creature" and e["pos"] == recruit_pos:   # PTY-04: a survivor asks to join
+			recruit_met = true
+			add_message("A survivor asks to join you.")
+			continue
 		add_message(String(e["text"]))
 		match String(e["type"]):
 			"bump_creature":   # bumping into a monster starts combat (CMB-02)

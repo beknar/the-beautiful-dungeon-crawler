@@ -1,7 +1,20 @@
 {
   "_about": "The test party, left to right in the party bar (PTY-01). Rows come from CLASSES in balance.json. A real game starts with one character (PTY-03). 'loadout' is each class's starting gear (decided 2026-12-02: basic gear, GDD §11.1) and pack: 'worn' maps equipment slots to item ids (data/items.json), 'pack' lists [item id, count]. The balance model's STARTING_GEAR mirrors the worn gear.",
+  "_recruiting": "A new game starts with 'start' (PTY-03): one pre-generated character, with a name and looks. 'members' is the five-member test party, used by tests and the --test-party launch flag. A recruit picks a class, a name ('names' are suggestions) and one of the 'looks' (placeholders until portraits arrive); no two members share a name or looks (PTY-04, Q-101).",
   "level": 1,
+  "start": [{"class": "Soldier", "name": "Mara", "looks": "slate"}],
   "members": ["Soldier", "Martial Artist", "Assassin", "Doctor", "Occultist"],
+  "names": ["Mara", "Dex", "Ivo", "Tamsin", "Corwin", "Nia", "Rook", "Juno", "Pell", "Sasha", "Bram", "Lio"],
+  "looks": [
+    {"id": "slate", "label": "Slate", "color": "#5f6b73"},
+    {"id": "copper", "label": "Copper", "color": "#b87333"},
+    {"id": "moss", "label": "Moss", "color": "#6b8e4e"},
+    {"id": "indigo", "label": "Indigo", "color": "#4b5d9e"},
+    {"id": "rose", "label": "Rose", "color": "#b5657a"},
+    {"id": "sand", "label": "Sand", "color": "#c2a878"},
+    {"id": "ash", "label": "Ash", "color": "#8a8a8a"},
+    {"id": "plum", "label": "Plum", "color": "#7a4f7a"}
+  ],
   "gold": 0,
   "loadout": {
     "Soldier": {

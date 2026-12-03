@@ -118,6 +118,7 @@ func test_monsters_show_only_in_the_light() -> void:   # MOV-06
 func test_view_fits_the_main_screen() -> void:   # UI-02
 	var screen := MainScreen.new()
 	screen.campaign_seed = 4
+	screen.test_party = true
 	add_child_autofree(screen)
 	var box: SubViewportContainer = screen.get_node("View")
 	assert_eq(Rect2(box.position, box.size), Rect2(16, 16, 1052, 642))

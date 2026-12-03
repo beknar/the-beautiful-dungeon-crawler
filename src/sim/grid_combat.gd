@@ -45,6 +45,7 @@ var actions: CombatActions        # the combat actions (CMB-05); made on first u
 var queued: Dictionary = {}       # member index -> an action waiting for its cooldown (TIM-02)
 var flee_grace := 0.0             # seconds after a successful Flee in which no monster notices the party
 var inventory: Inventory          # the party's items (Use Item, Flee's weight check); null in bare tests
+var blockers: Dictionary = {}     # tile -> name of someone who isn't a monster and blocks it (a survivor, PTY-04)
 
 
 ## The combat actions, made on first use (they read data/actions.json).
@@ -75,9 +76,12 @@ func monster_at(p: Vector2i) -> FloorMonster:
 	return null
 
 
-## Tells the party mover which tiles hold a living monster, so the party bumps instead of walking in.
+## Tells the party mover which tiles hold a living monster or someone else (a survivor waiting to be
+## recruited, `blockers`), so the party bumps instead of walking in.
 func update_occupancy() -> void:
 	party.occupied.clear()
+	for p: Vector2i in blockers:
+		party.occupied[p] = blockers[p]
 	for m in monsters:
 		if m.alive():
 			party.occupied[m.pos] = m.name
@@ -212,7 +216,7 @@ func _step_toward_party(m: FloorMonster) -> Vector2i:
 	var goals := {}
 	for d in FloorMap.DIRS:
 		var g := party.pos + d
-		if not map.blocks_move(g) and (monster_at(g) == null or g == m.pos):
+		if not map.blocks_move(g) and not blockers.has(g) and (monster_at(g) == null or g == m.pos):
 			goals[g] = true
 	if goals.is_empty():
 		return m.pos
@@ -229,7 +233,7 @@ func _step_toward_party(m: FloorMonster) -> Vector2i:
 			return step
 		for d in FloorMap.DIRS:
 			var q := p + d
-			if came.has(q) or q == party.pos or map.blocks_move(q) or monster_at(q) != null:
+			if came.has(q) or q == party.pos or map.blocks_move(q) or monster_at(q) != null or blockers.has(q):
 				continue
 			came[q] = p
 			queue.append(q)
