@@ -25,17 +25,28 @@ var data: BalanceData
 var rng: RandomNumberGenerator
 
 
+## `equipment_drops`: how many pieces the floor's monsters are expected to drop (the sum of their
+## "equipment" loot chances, MON-02); that many of the floor's random pieces go into `reserve` for
+## them instead of being placed, so the floor still holds its 6 (Q-101).
 static func generate(m: FloorMap, f: int, boss: bool, heroes: Array, inv: Inventory, p_db: ItemDB,
-		p_data: BalanceData, p_rng: RandomNumberGenerator) -> Array[Dictionary]:
+		p_data: BalanceData, p_rng: RandomNumberGenerator, equipment_drops := 0.0, reserve: Array = []) -> Array[Dictionary]:
 	var g := LootGenerator.new()
 	g.db = p_db
 	g.data = p_data
 	g.rng = p_rng
-	return g._place(m, g._roll(f, boss, heroes, inv))
+	return g._place(m, g._roll(f, boss, heroes, inv, equipment_drops, reserve))
+
+
+## Found food the floor can hold, in a fixed order (placed food and monsters' kill food).
+static func found_foods(p_db: ItemDB, p_data: BalanceData, f: int) -> Array[String]:
+	var g := LootGenerator.new()
+	g.db = p_db
+	g.data = p_data
+	return g._pool(f, func(id: String): return p_db.kind(id) == "food" and String(p_db.item(id)["source"]) == "found")
 
 
 ## The floor's loot as piles without positions: Array of Array of item entries.
-func _roll(f: int, boss: bool, heroes: Array, inv: Inventory) -> Array:
+func _roll(f: int, boss: bool, heroes: Array, inv: Inventory, equipment_drops := 0.0, reserve: Array = []) -> Array:
 	var members := heroes.size()
 	var casters := heroes.filter(func(h): return h.uses_pool()).size()
 	var pot_floor := maxi(1, f - int(data.c("LAG_FLOORS")))
@@ -79,10 +90,16 @@ func _roll(f: int, boss: bool, heroes: Array, inv: Inventory) -> Array:
 	var newest := mini(f, int(data.c("LOOT_LAST_ITEM_FLOOR"))) - int(data.c("LOOT_NEW_ITEM_FLOORS")) + 1
 	for id: String in pool:
 		weights.append(float(data.c("LOOT_NEW_ITEM_WEIGHT")) if int(db.item(id)["floors"][0]) >= newest else 1.0)
+	var upgrades := pieces.size()
 	while pieces.size() < count and not pool.is_empty():
 		pieces.append(pool[rng.rand_weighted(PackedFloat32Array(weights))])
-	for id in pieces:
-		piles.append([_entry(id, roll_rarity(f))])
+	var held := mini(roundi(equipment_drops), pieces.size() - upgrades)   # the monsters' share, never an upgrade
+	for p in pieces.size():
+		var e := _entry(pieces[p], roll_rarity(f))
+		if p >= pieces.size() - held:
+			reserve.append(e)
+		else:
+			piles.append([e])
 	return piles
 
 

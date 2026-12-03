@@ -764,6 +764,13 @@
   "LOOT_NEW_ITEM_WEIGHT": 3,
   "LOOT_PILE_MAX": 3,
   "LOOT_LAST_ITEM_FLOOR": 29,
+  "GOLD_PURSE_BASE": 2,
+  "GOLD_PURSE_PER_FLOOR": 1,
+  "GOLD_PURSE_MULT": {
+   "small": 1,
+   "medium": 3,
+   "large": 10
+  },
   "REGULAR_FIGHT_S": 30,
   "OVERKILL_EFF": 0.9,
   "REGULAR_ATTRITION": 0.45,

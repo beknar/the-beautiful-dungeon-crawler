@@ -16,6 +16,7 @@ var move_left := 0.0
 var attack_left := 0.0
 var stun_left := 0.0       # Stunned (Shield Bash): no moving, no attacking
 var spawn := -1            # its index in the floor's spawns (FloorMap.spawns), for the floor's changes; -1 if added later
+var dead_counted := false  # its death has been counted (message, drops); not the simulation's `fled`
 
 
 static func make(p_id: String, record: Dictionary, p_pos: Vector2i, balance: BalanceData, floor_num: int) -> FloorMonster:

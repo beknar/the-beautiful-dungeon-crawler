@@ -135,6 +135,8 @@ func describe(id: String, rarity: int = 0) -> String:
 			parts.append("heals %d%% of HP over %d s" % [roundi(float(it["heal"]) * 100.0), roundi(float(it["heal_s"]))])
 		"scroll":
 			parts.append("brings an unconscious member back with %d%% HP" % roundi(float(it["revive_hp"]) * 100.0))
+		"material":
+			parts.append("%s, for crafting" % ("a monster family part" if it["material"] == "family" else "a tier essence"))
 		"ring":
 			parts.append("+%d%% %s" % [roundi(float(it["bonus"]) * 100.0), {"hp": "max HP", "magic": "max Mana, Faith or Ki", "dex": "DEX"}[it["ring_type"]]])
 		"quest":

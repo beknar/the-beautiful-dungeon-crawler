@@ -46,6 +46,7 @@ var queued: Dictionary = {}       # member index -> an action waiting for its co
 var flee_grace := 0.0             # seconds after a successful Flee in which no monster notices the party
 var inventory: Inventory          # the party's items (Use Item, Flee's weight check); null in bare tests
 var blockers: Dictionary = {}     # tile -> name of someone who isn't a monster and blocks it (a survivor, PTY-04)
+var deaths: Array[FloorMonster] = []   # monsters that died since WorldSim last looked, for their drops
 
 
 ## The combat actions, made on first use (they read data/actions.json).
@@ -311,8 +312,9 @@ func hero_spell(h: CombatSim.Hero, m: FloorMonster, power: float) -> float:
 
 
 func check_death(m: FloorMonster) -> void:
-	if not m.alive() and not m.stats.fled:
-		m.stats.fled = true   # counted once; alive() stays false
+	if not m.alive() and not m.dead_counted:
+		m.dead_counted = true   # counted once
+		deaths.append(m)        # WorldSim rolls its drops (MON-02)
 		messages.append("The %s dies." % m.name)
 
 

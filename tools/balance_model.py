@@ -219,6 +219,11 @@ LOOT_NEW_ITEM_FLOORS = 5
 LOOT_NEW_ITEM_WEIGHT = 3
 LOOT_PILE_MAX = 3               # potions and food lie in piles of 1 to this many items
 LOOT_LAST_ITEM_FLOOR = 29       # no item range reaches floor 30, so it uses this floor's items (until Q-32's boss loot)
+# Gold purses dropped by monsters (Q-101, proposed values): small = BASE + PER_FLOOR × floor, medium
+# and large are that × MULT (floor 1: 3 / 9 / 30; floor 20: 22 / 66 / 220).
+GOLD_PURSE_BASE = 2
+GOLD_PURSE_PER_FLOOR = 1
+GOLD_PURSE_MULT = {"small": 1, "medium": 3, "large": 10}
 
 # ---- Item 4: fight targets --------------------------------------------------
 REGULAR_FIGHT_S = 30         # unpaused seconds, full-strength encounter
