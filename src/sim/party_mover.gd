@@ -94,8 +94,11 @@ func _start(m: int, lead_s: float = 0.0) -> bool:
 	from_facing = facing
 	pos = to
 	busy = step_s + lead_s
-	if map.get_tile(pos) == FloorMap.Tile.STAIRS_DOWN:
-		events.append({"type": "stairs", "text": "Stairs lead down."})
+	match map.get_tile(pos):
+		FloorMap.Tile.STAIRS_DOWN:
+			events.append({"type": "stairs", "text": "Stairs lead down."})
+		FloorMap.Tile.STAIRS_UP:
+			events.append({"type": "stairs_up", "text": "Stairs lead up."})
 	return true
 
 
