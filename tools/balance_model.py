@@ -227,6 +227,15 @@ GOLD_PURSE_MULT = {"small": 1, "medium": 3, "large": 10}
 
 # ---- Item 4: fight targets --------------------------------------------------
 REGULAR_FIGHT_S = 30         # unpaused seconds, full-strength encounter
+# Ammunition (INV-10, GDD §11.2b; proposed values, Q-105). A ranged user shoots once per base action
+# cooldown through the floor's fights at their target lengths (regular 30 s, elite 45-60 s, wanderer
+# 15-25 s), and the floor holds AMMO_SHARE of those shots: AMMO_CACHE_SHARE of them in placed caches,
+# the rest dropped by its monsters, plus AMMO_WITH_WEAPON rounds with each ranged weapon found.
+AMMO_FIGHT_S = {"regular": REGULAR_FIGHT_S, "elite": 52.5, "wanderer": 20}
+AMMO_SHARE = 0.9
+AMMO_SHOTS_PER_FLOOR = round(AMMO_SHARE * sum(n * AMMO_FIGHT_S[k] for k, n in FIGHT_MIX.items()) / BASE_ACTION_CD_S)
+AMMO_CACHE_SHARE = 0.5
+AMMO_WITH_WEAPON = [10, 20]
 OVERKILL_EFF = 0.9
 REGULAR_ATTRITION = 0.45     # gross share of party HP lost per regular fight, before healing (raised from 0.30, Q-74)
 CURE_CD_S = 6.0              # Doctor's Cure cooldown (raised from 3 s, Q-74)

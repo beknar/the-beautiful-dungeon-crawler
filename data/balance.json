@@ -772,6 +772,18 @@
    "large": 10
   },
   "REGULAR_FIGHT_S": 30,
+  "AMMO_FIGHT_S": {
+   "regular": 30,
+   "elite": 52.5,
+   "wanderer": 20
+  },
+  "AMMO_SHARE": 0.9,
+  "AMMO_SHOTS_PER_FLOOR": 270,
+  "AMMO_CACHE_SHARE": 0.5,
+  "AMMO_WITH_WEAPON": [
+   10,
+   20
+  ],
   "OVERKILL_EFF": 0.9,
   "REGULAR_ATTRITION": 0.45,
   "CURE_CD_S": 6.0,

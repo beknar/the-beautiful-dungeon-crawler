@@ -168,7 +168,7 @@ With about 2.75 minutes of exploring between fights, a party reaches Tired after
 
 ### Treasure: food, potions, equipment
 
-The floor generator places loot against a **budget per floor**, not by pure chance, so supply stays steady across seeds. The counts are in one place, `src/sim/loot_budget.gd`, used by both the live game's placed loot (`LootGenerator`, built 2026-12-02, Q-99) and the simulation. The live game places the placed shares and drops the kills' shares (MON-02, built 2026-12-02): kill food at the simulation's rate (`LootBudget.kill_food_rate`), and the floor's monsters' share of the 6 equipment pieces. Ammunition is still to come.
+The floor generator places loot against a **budget per floor**, not by pure chance, so supply stays steady across seeds. The counts are in one place, `src/sim/loot_budget.gd`, used by both the live game's placed loot (`LootGenerator`, built 2026-12-02, Q-99) and the simulation. The live game places the placed shares and drops the kills' shares (MON-02, built 2026-12-02): kill food at the simulation's rate (`LootBudget.kill_food_rate`), and the floor's monsters' share of the 6 equipment pieces; ammunition for the party's ranged users in caches and kill drops (INV-10).
 
 | Loot | Budget |
 |---|---|
@@ -179,7 +179,7 @@ The floor generator places loot against a **budget per floor**, not by pure chan
 | **Gold** | Purses dropped by monsters at the bestiary's chances: small = `GOLD_PURSE_BASE` (2) + `GOLD_PURSE_PER_FLOOR` (1) × floor, medium and large × `GOLD_PURSE_MULT` (3, 10): 3 / 9 / 30 on floor 1, 22 / 66 / 220 on floor 20 *(proposed, Q-101)*. Not in the simulation yet; a floor's gold budget and sale prices (Q-19) come with shops |
 | **Revive scrolls** | **1 on every odd floor** (1, 3 … 29, Q-71). Brings an unconscious member back with 25% HP (Q-99). Not in the simulation yet |
 | **Piles** | Each equipment piece and scroll lies alone; potions and food lie in piles of 1 to `LOOT_PILE_MAX` (3) (Q-100). Piles go one per room in turn, never in the start room, and the party picks one up by walking onto it (Q-99) |
-| **Ammunition** | About 90% of the shots each ranged user fires on the floor (Q-47, GDD §11.2b). Not in the simulation yet |
+| **Ammunition** | About 90% of the shots each ranged user fires on the floor (Q-47, GDD §11.2b): `AMMO_SHOTS_PER_FLOOR` = `AMMO_SHARE` (0.9) × the floor's fight seconds at their target lengths (`AMMO_FIGHT_S`) ÷ `BASE_ACTION_CD_S` = 270 rounds per ranged user (a boss floor adds its boss fight, `BOSS_FIGHT_S`); `AMMO_CACHE_SHARE` (half) in caches placed on arrival, the rest dropped by kills (`LootBudget.kill_ammo_rate`), plus `AMMO_WITH_WEAPON` (10–20) rounds with each ranged weapon *(proposed, Q-105)*. Not in the simulation yet |
 
 ### Floor pacing
 
