@@ -570,7 +570,7 @@ Scrolls stack to 30, like potions. Using one in combat costs the user's action (
 
 | Item | Effect | Revive HP | Wt | Value | Floors |
 |---|---|---|---|---|---|
-| Revive Scroll | Brings an unconscious member back: the first one in party order | 25% | 0.1 | 50 *(proposed, Q-100)* | 1–29 (placed on odd floors only, Q-71) |
+| Revive Scroll | Brings an unconscious member back: the first one in party order | 25% | 0.1 | 50 (Q-100) | 1–29 (placed on odd floors only, Q-71) |
 
 ### 11.6 Food
 
