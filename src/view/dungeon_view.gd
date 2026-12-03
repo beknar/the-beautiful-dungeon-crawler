@@ -36,6 +36,7 @@ var _loot_applied := -1   # the world's loot_revision the loot boxes last matche
 var _materials: Dictionary[String, ShaderMaterial] = {}
 var _light_applied := -1   # the light radius the materials were last given
 var _secrets := -1         # secret doors still hidden when the geometry was built (TIL-02)
+var _map_rev := -1         # the map's revision last checked for found secret doors
 var _traps: Dictionary[Vector2i, MeshInstance3D] = {}
 
 
@@ -83,9 +84,11 @@ func sync() -> void:
 		_light_applied = world.light_radius
 		for m: ShaderMaterial in _materials.values():
 			m.set_shader_parameter("light_radius", _light_radius())
-	if world.map.count_tiles(FloorMap.Tile.SECRET) != _secrets:   # a secret door was found: rebuild the walls
-		setup(world)
-		return
+	if world.map.revision != _map_rev:   # a tile changed: if a secret door was found, rebuild the walls
+		_map_rev = world.map.revision
+		if world.map.count_tiles(FloorMap.Tile.SECRET) != _secrets:
+			setup(world)
+			return
 	for pos: Vector2i in _doors:
 		_doors[pos].visible = world.map.get_tile(pos) == FloorMap.Tile.DOOR_CLOSED
 	if world.loot_revision != _loot_applied:

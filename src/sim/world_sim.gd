@@ -51,6 +51,7 @@ const LOOT_SALT := 0x2c1b3c6d
 const RECRUIT_SALT := 0x68e31da4
 const DROP_SALT := 0x1b873593
 const TRAP_SALT := 0x3c6ef372
+const CHECK_S := 1.0   # seconds a search, a disarm or a bash takes (proposed, Q-110)
 const GOLD := "gold"   # a pile entry of gold coins: its count is the amount (ECO-01)
 const SURVIVOR := "survivor"
 
@@ -554,7 +555,7 @@ func move(m: int) -> bool:
 
 ## Uses whatever is on the tile ahead (opens or closes a door). Ignored while paused, like moving.
 func interact() -> bool:
-	if clock.paused or combat.game_over or resting > 0.0:
+	if clock.paused or combat.game_over or resting > 0.0 or party.busy > 0.0:   # not mid-step, nor mid-try
 		return false
 	var ahead := party.ahead()
 	if map.get_tile(ahead) == FloorMap.Tile.SHRINE:
@@ -578,6 +579,7 @@ func interact() -> bool:
 ## Searches the wall ahead for a secret door (TIL-02): d20 + the party's best WIS modifier against
 ## SECRET_DC. A plain wall gives the same answer as a failed search.
 func _search(p: Vector2i) -> void:
+	party.busy = maxf(party.busy, CHECK_S)   # a search takes the party a moment
 	if map.get_tile(p) == FloorMap.Tile.SECRET and Traps.check(trap_rng, int(dungeon.c("SECRET_DC")), _best_mod("wis")):
 		map.set_tile(p, FloorMap.Tile.DOOR_CLOSED)
 		automap.reveal(map, party.pos, light_radius)
@@ -616,10 +618,10 @@ func _bash(p: Vector2i, dc: int, what: String) -> bool:
 	var best := -5
 	for h: CombatSim.Hero in (front if not front.is_empty() else combat.alive_members()):
 		best = maxi(best, Progression.attr_mod(h, "str"))
-	for m in combat.monsters:   # the noise carries (TIL-03)
+	party.busy = maxf(party.busy, CHECK_S)   # a try takes the party a moment
+	for m in combat.monsters:   # the noise carries (TIL-03): it starts a fight with whoever hears it
 		if m.alive() and not m.alerted and Vector2(m.pos - p).length() <= float(dungeon.c("ALERT_RADIUS")):
-			m.alerted = true
-			m.lost_s = 0.0
+			combat.alert(m)
 	if Traps.check(trap_rng, dc, best):
 		map.door_state[p]["lock"] = ""
 		add_message(what + " You bash it open!")
@@ -631,6 +633,7 @@ func _bash(p: Vector2i, dc: int, what: String) -> bool:
 ## Disarms the found trap at p (TIL-04): d20 + the best DEX modifier against TRAP_DISARM_DC; failing by
 ## 5 or more sets it off.
 func _disarm_trap(p: Vector2i) -> void:
+	party.busy = maxf(party.busy, CHECK_S)
 	var dc := int(balance.c("TRAP_DISARM_DC"))
 	var mod := Traps.best_dex(combat.members)
 	var roll := trap_rng.randi_range(1, 20)

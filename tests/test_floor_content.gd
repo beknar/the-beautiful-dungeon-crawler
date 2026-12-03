@@ -39,6 +39,46 @@ func test_fights_are_the_simulations() -> void:   # DGN-08: the same composition
 	assert_eq(int(live[0].tier), 4, "an elite fight starts with a tier 4")
 
 
+func test_no_fight_is_cut_short() -> void:   # review fix: every fight gets all its monsters
+	for s in 12:
+		var map := FloorGenerator.generate(1, 900 + s, dungeon, balance)
+		var groups := {}
+		for sp: Dictionary in map.spawns:
+			var g: Dictionary = groups.get(int(sp["group"]), {"kind": sp["fight"], "hp": 0.0, "n": 0})
+			g["hp"] += float(balance.tier(int(dungeon.monsters[sp["monster"]]["tier"]))["hp"])
+			g["n"] += 1
+			groups[int(sp["group"])] = g
+		var smallest := int(balance.row(1)["party"]) - 1   # floor 1: before its recruit
+		for g: Dictionary in groups.values():
+			var budget := float(balance.c("SIM_FIGHT_BUDGET_T3")[g["kind"]]) * smallest
+			assert_true(float(g["hp"]) >= budget - 0.15 or int(g["n"]) >= Encounters.MAX_ENEMIES,
+				"seed %d: a %s fight holds %.2f of %.2f" % [s, g["kind"], g["hp"], budget])
+
+
+func test_review_fixes() -> void:
+	var w := _world(["#####", "#.@.#", "#####", "#...#", "#####"])
+	w.map.set_tile(Vector2i(2, 2), FloorMap.Tile.SECRET)
+	w._checked_traps[[Vector2i(2, 1), Vector2i(2, 2)]] = true   # no passive notice: the search is tested
+	w._checked_pos = Vector2i(2, 1)
+	w.move(M.TURN_RIGHT)
+	_run(w, 0.5)
+	w.move(M.TURN_RIGHT)
+	_run(w, 0.5)
+	assert_false(w.move(M.FORWARD), "a hidden secret door is a wall")
+	assert_true(w.interact())
+	assert_false(w.interact(), "a search takes a moment")
+	var v := _world(["#######", "#..@..#", "###+###", "#.....#", "#######"])
+	v.map.door_state[Vector2i(3, 2)] = {"lock": "locked", "trap": false, "found": false}
+	var m := v.add_monster("rat", Vector2i(1, 3))
+	v.move(M.TURN_RIGHT)
+	_run(v, 0.5)
+	v.move(M.TURN_RIGHT)
+	_run(v, 0.5)
+	v.interact()
+	assert_true(v.combat.active, "the noise starts a fight with whoever hears it")
+	assert_true(m.alerted)
+
+
 func test_monster_level_cap() -> void:   # CMB-10: at most one level above the party
 	var c := Campaign.new_game(5, dungeon, balance)
 	var w := c.enter(4)
@@ -97,7 +137,8 @@ func test_a_trap() -> void:   # TIL-04
 	w.map.traps[Vector2i(4, 1)] = {"found": true, "armed": true}
 	var tries := 0
 	while bool(w.map.traps[Vector2i(4, 1)]["armed"]) and tries < 50:
-		w.interact()   # disarm attempts at the trap ahead
+		w.interact()   # disarm attempts at the trap ahead, each taking a moment
+		_run(w, 1.1)
 		tries += 1
 	assert_false(bool(w.map.traps[Vector2i(4, 1)]["armed"]), "disarmed (or set off)")
 
@@ -129,11 +170,13 @@ func test_locked_and_barred_doors() -> void:   # TIL-03
 	var tries := 0
 	while w.map.get_tile(door) == FloorMap.Tile.DOOR_CLOSED and tries < 60:
 		w.interact()
+		_run(w, 1.1)
 		tries += 1
 	assert_eq(w.map.get_tile(door), FloorMap.Tile.DOOR_OPEN, "bashed open in the end")
 	assert_true(w.messages.any(func(t): return t.contains("locked")))
 	w.map.set_tile(door, FloorMap.Tile.DOOR_CLOSED)
 	w.map.door_state[door] = {"lock": "barred", "bar_side": Vector2i(0, -1), "trap": false, "found": false}
+	_run(w, 1.1)
 	w.interact()
 	assert_eq(w.map.get_tile(door), FloorMap.Tile.DOOR_OPEN, "lifted from the bar's side")
 
@@ -163,6 +206,7 @@ func test_secret_doors() -> void:   # TIL-02
 	var tries := 0
 	while w.map.get_tile(Vector2i(2, 2)) == FloorMap.Tile.SECRET and tries < 80:
 		w.interact()
+		_run(w, 1.1)
 		tries += 1
 	assert_eq(w.map.get_tile(Vector2i(2, 2)), FloorMap.Tile.DOOR_CLOSED, "found by searching")
 

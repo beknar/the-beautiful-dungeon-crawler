@@ -76,7 +76,7 @@ func _roll(f: int, boss: bool, heroes: Array, inv: Inventory, equipment_drops :=
 		k += n
 	for i in LootBudget.revive_scrolls(f):
 		piles.append([_entry("revive_scroll")])
-	if db.has("torch"):   # MOV-07: enough torches to light the floor's hour (proposed, Q-110)
+	if db.has("torch") and f >= int(db.item("torch")["floors"][0]) and f <= int(db.item("torch")["floors"][1]):   # MOV-07: enough torches to light the floor's hour (proposed, Q-110)
 		var torches := ceili(LootBudget.floor_minutes(data, boss) * 60.0 / float(db.item("torch")["burn_s"]))
 		piles.append([{"id": "torch", "count": torches, "rarity": 0}])
 	var count := LootBudget.equipment_pieces(data)

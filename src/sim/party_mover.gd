@@ -84,7 +84,7 @@ func _start(m: int, lead_s: float = 0.0) -> bool:
 		events.append({"type": "bump_creature", "pos": to, "text": "A %s blocks the way." % occupied[to]})
 		return false
 	match map.get_tile(to):
-		FloorMap.Tile.WALL:
+		FloorMap.Tile.WALL, FloorMap.Tile.SECRET:   # a hidden secret door is wall until found (TIL-02)
 			events.append({"type": "bump", "text": "A wall blocks the way."})
 			return false
 		FloorMap.Tile.DOOR_CLOSED:

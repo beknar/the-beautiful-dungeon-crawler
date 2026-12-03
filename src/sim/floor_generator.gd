@@ -102,6 +102,8 @@ func _place_fights(m: FloorMap, floor_num: int) -> void:
 		var at: int = rooms[k % rooms.size()] if k < rooms.size() else rooms[rooms.size() - 1 - (k - rooms.size()) % rooms.size()]
 		var n := party - (1 if recruit and k * 2 < room_fights.size() else 0)
 		var spots := _room_spots(m, m.rooms[at], taken)
+		if spots.is_empty():   # every tile near the start: the room's far tiles via the corridor
+			spots = _line_from(m, m.rooms[at].get_center(), taken)
 		_add_fight(m, floor_num, String(room_fights[k]), maxi(1, n), spots, taken, false)
 	var corridor: Array[Vector2i] = []
 	for p: Vector2i in dist:
@@ -128,7 +130,12 @@ func _add_fight(m: FloorMap, floor_num: int, kind: String, n: int, spots: Array[
 	for mon: CombatSim.Monster in list:
 		while k < spots.size() and taken.has(spots[k]):
 			k += 1
+		if k >= spots.size() and not spots.is_empty():   # no room left: the free tiles nearest the fight
+			spots.append_array(_line_from(m, spots[0], taken))
+			while k < spots.size() and taken.has(spots[k]):
+				k += 1
 		if k >= spots.size():
+			push_warning("FloorGenerator: floor %d has no room for a %s fight's monster" % [floor_num, kind])
 			return
 		taken[spots[k]] = true
 		var id := mon.type_id if mon.type_id != "" else "gut_crawler"

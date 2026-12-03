@@ -349,7 +349,8 @@ func _step_toward(goals: Dictionary, m: FloorMonster, through_doors := false) ->
 		for d in FloorMap.DIRS:
 			var q := p + d
 			var door := through_doors and map.get_tile(q) == FloorMap.Tile.DOOR_CLOSED \
-				and String(map.door_state.get(q, {}).get("lock", "")) == ""   # an unlocked door it can open
+				and String(map.door_state.get(q, {}).get("lock", "")) == "" \
+				and not bool(map.door_state.get(q, {}).get("trap", false))   # an unlocked, untrapped door it can open
 			if came.has(q) or q == party.pos or (map.blocks_move(q) and not door) or monster_at(q) != null or blockers.has(q):
 				continue
 			came[q] = p
