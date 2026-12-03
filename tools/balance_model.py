@@ -47,14 +47,34 @@ def rarity_bonus(f):         # expected rarity bonus added to each weapon hit
     return 0 if f <= 5 else 1 if f <= 12 else 2 if f <= 20 else 3 if f <= 27 else 4
 
 # ---- Item 3: heroes ---------------------------------------------------------
-CLASSES = {  # hp/level (spec), CON, DEX at start; key stat starts at 16
-    "Soldier":        {"hp": 10, "con": 14, "dex": 12, "key": "STR", "armor": ["light", "medium", "heavy"], "row": "front"},
-    "Assassin":       {"hp": 8,  "con": 12, "dex": None, "key": "DEX", "armor": ["light", "medium"], "row": "front"},
-    "Martial Artist": {"hp": 8,  "con": 14, "dex": 14, "key": "WIS", "armor": ["light"], "row": "front"},
-    "Doctor":         {"hp": 9,  "con": 12, "dex": 10, "key": "WIS", "armor": ["light", "medium", "heavy"], "row": "back"},
-    "Occultist":      {"hp": 7,  "con": 10, "dex": 12, "key": "INT", "armor": [], "row": "back"},
+# hp/level (spec) and the starting attribute scores (ATR-01, balance.md §3); None is the key stat, which
+# starts at KEY_START. CON and DEX are the approved values; STR, INT, WIS and CHA are proposed (Q-106):
+# 10-13, fitting the class, with CHA 10-11 so no class starts with a CHA modifier. "resource": Stamina, or a
+# pool (Mana, Faith or Ki, CLS-03).
+CLASSES = {
+    "Soldier":        {"hp": 10, "str": None, "dex": 12, "con": 14, "int": 10, "wis": 11, "cha": 11, "key": "STR", "resource": "stamina", "armor": ["light", "medium", "heavy"], "row": "front"},
+    "Assassin":       {"hp": 8,  "str": 12, "dex": None, "con": 12, "int": 12, "wis": 10, "cha": 11, "key": "DEX", "resource": "stamina", "armor": ["light", "medium"], "row": "front"},
+    "Martial Artist": {"hp": 8,  "str": 13, "dex": 14, "con": 14, "int": 10, "wis": None, "cha": 10, "key": "WIS", "resource": "pool", "armor": ["light"], "row": "front"},
+    "Doctor":         {"hp": 9,  "str": 10, "dex": 10, "con": 12, "int": 13, "wis": None, "cha": 11, "key": "WIS", "resource": "pool", "armor": ["light", "medium", "heavy"], "row": "back"},
+    "Occultist":      {"hp": 7,  "str": 10, "dex": 12, "con": 10, "int": None, "wis": 12, "cha": 11, "key": "INT", "resource": "pool", "armor": [], "row": "back"},
 }
+ATTRIBUTES = ["str", "dex", "con", "int", "wis", "cha"]
+ATTR_MAX = 30                # scores run 1-30 (ATR-01)
 KEY_START = 16               # +1 every 2 levels -> 30 at level 29
+# Levelling (PRG-01/02, Q-31, Q-42). XP from level L to L+1 = XP_LEVEL_BASE x L^2. Each level-up gives one
+# stat point: on odd levels it goes to the key stat (key_stat() below), on even levels it's a free point the
+# player places (proposed reading of Q-42, Q-106). The simulation doesn't spend free points.
+XP_LEVEL_BASE = 100
+LEVEL_CAP = 30
+SPECIAL_RANK_LEVELS = [6, 12, 18, 24, 30]   # special-move ranks 2-6 (rank 1 at level 1, class-abilities.md)
+# Ultimates (class-abilities.md, CLS-05): rank I once trained after ULTIMATE_LEVEL, II and III at these levels.
+ULT_RANK_LEVELS = [18, 28]
+ULT_TRAINING_XP = 1500       # XP to earn after reaching ULTIMATE_LEVEL, -5% per INT modifier point, at most halved
+ULT_TRAINING_INT_CUT = 0.05
+ULT_CD_CHA_CUT = 0.04        # ultimate cooldown -4% per CHA modifier point, at most halved
+ULT_CUT_FLOOR = 0.5
+# Flee (CMB-09): the strongest enemy's CHA modifier, by tier (proposed, Q-106; monsters have no CHA scores).
+MONSTER_CHA_MOD = {1: -1, 2: 0, 3: 0, 4: 1, 5: 2}
 POOL_BASE, POOL_PER_LEVEL = 100, 15      # Mana / Faith / Ki
 STAMINA_BASE, STAMINA_PER_LEVEL = 100, 2
 ABILITY_UPLIFT = 1.5         # abilities add ~50% over basic attacks across a fight

@@ -120,16 +120,20 @@ All attributes range from 1 to 30. *Proposed* modifier: `mod = floor((score − 
 
 | Attribute | Affects |
 |---|---|
-| Strength | Melee damage, carry weight, ultimate move. *(The spec also gave STR the number of special moves. That now comes from each class's key stat: its modifier, from 1 to 6, Q-69)* |
+| Strength | Melee damage (the Soldier's key stat; other classes' melee uses their own, Q-107), carry weight, ultimate move. *(The spec also gave STR the number of special moves. That now comes from each class's key stat: its modifier, from 1 to 6, Q-69)* |
 | Dexterity | Hit chance, trap detection, trap dodge, area-effect dodge |
 | Constitution | HP, poison resistance, HP regained during a rest, Stamina recovery |
 | Intelligence | Mana recovery, Occultist spell power, how fast spells, special moves and ultimate moves are learned |
 | Wisdom | Doctor spell power, perception, Faith recovery, Ki recovery, spell resistance |
 | Charisma | Store prices, encounter reaction (fight, flight, bargain, parley), ultimate-move cooldown speed |
 
+**Melee damage uses the key stat** (decided 2026-12-03, Q-107): a melee hit adds the class's key-stat modifier, so the Assassin's adds DEX and the Martial Artist's WIS, as the balance simulation has always assumed; a shot adds DEX. STR's other effects stay as listed. **Starting scores** are each class's `CLASSES` row in [`balance.md`](balance.md) §3, the key stat at 16 (STR, INT, WIS and CHA *proposed*, Q-106). A Dexterity ring adds its share to the DEX score. **Built 2026-12-03** (`Progression`): the key stat, DEX, CON, INT (ultimate training) and CHA (Flee, ultimate cooldowns); trap, perception and resistance effects come with those systems (Q-106).
+
 ### 7.4 Leveling
 
 Each level adds HP (class HP per level + CON mod), +1 to the key stat every 2 levels plus one free stat point, and new ability ranks and unlocks. HP = (class HP + CON mod) × (level + 1). Mana, Faith and Ki pools are 100 + 15 per level ([`balance.md`](balance.md) §3, Q-42). **There are no skill trees.**
+
+**Built 2026-12-03:** kills give XP (balance.md §3: a floor's fights give 80% of a level, its quests the rest), split among the conscious members, and a member levels up on reaching 100 × L². One stat point a level *(proposed reading, Q-106)*: odd levels raise the key stat, even levels give a free point placed with the "+" beside a score on the character sheet (C); the card shows "Lv 2+" until it's placed. Special moves grow with their rank (levels 1, 6, 12, 18, 24, 30), and the ultimate unlocks at level 8 once trained (class-abilities.md). A recruit joins at the party's lowest level *(proposed, Q-106)*.
 
 ## 8. Combat
 
@@ -204,7 +208,7 @@ Each boss's HP and damage are tuned so a typical party wins 40–60% of first at
 | Rule | Formula |
 |---|---|
 | Hit | `d20 + attack bonus + status modifiers > target armor class`. Attack bonus = proficiency (+2, +1 every 3 levels) + the attack's stat mod. Hero AC = 10 + DEX mod + proficiency. Monster AC is set per floor so on-level attacks hit about 65% of the time. Armor stays % damage reduction ([`balance.md`](balance.md) §2, Q-43) |
-| Damage, melee | `(weapon die + STR mod + rarity bonus) × level bonus` |
+| Damage, melee | `(weapon die + key-stat mod + rarity bonus) × level bonus` (the key stat, not STR: Q-107) |
 | Damage, ranged | `(weapon die + DEX mod + rarity bonus) × level bonus` |
 | Level bonus | +2% to all hero damage per level above 1 (×1.58 at level 30). It applies to weapons, spells, Ki attacks and abilities, but not heals ([`balance.md`](balance.md) §2, Q-75) |
 | Weapon die | The listed damage N is a die (roll 1dN), plus a rarity bonus of +0 to +5. The Martial Artist's unarmed die is 1d(6 + ⌊0.6 × level⌋) ([`balance.md`](balance.md) §2, Q-12) |

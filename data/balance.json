@@ -271,9 +271,14 @@
   "CLASSES": {
    "Soldier": {
     "hp": 10,
-    "con": 14,
+    "str": null,
     "dex": 12,
+    "con": 14,
+    "int": 10,
+    "wis": 11,
+    "cha": 11,
     "key": "STR",
+    "resource": "stamina",
     "armor": [
      "light",
      "medium",
@@ -283,9 +288,14 @@
    },
    "Assassin": {
     "hp": 8,
-    "con": 12,
+    "str": 12,
     "dex": null,
+    "con": 12,
+    "int": 12,
+    "wis": 10,
+    "cha": 11,
     "key": "DEX",
+    "resource": "stamina",
     "armor": [
      "light",
      "medium"
@@ -294,9 +304,14 @@
    },
    "Martial Artist": {
     "hp": 8,
-    "con": 14,
+    "str": 13,
     "dex": 14,
+    "con": 14,
+    "int": 10,
+    "wis": null,
+    "cha": 10,
     "key": "WIS",
+    "resource": "pool",
     "armor": [
      "light"
     ],
@@ -304,9 +319,14 @@
    },
    "Doctor": {
     "hp": 9,
-    "con": 12,
+    "str": 10,
     "dex": 10,
+    "con": 12,
+    "int": 13,
+    "wis": null,
+    "cha": 11,
     "key": "WIS",
+    "resource": "pool",
     "armor": [
      "light",
      "medium",
@@ -316,14 +336,52 @@
    },
    "Occultist": {
     "hp": 7,
-    "con": 10,
+    "str": 10,
     "dex": 12,
+    "con": 10,
+    "int": null,
+    "wis": 12,
+    "cha": 11,
     "key": "INT",
+    "resource": "pool",
     "armor": [],
     "row": "back"
    }
   },
+  "ATTRIBUTES": [
+   "str",
+   "dex",
+   "con",
+   "int",
+   "wis",
+   "cha"
+  ],
+  "ATTR_MAX": 30,
   "KEY_START": 16,
+  "XP_LEVEL_BASE": 100,
+  "LEVEL_CAP": 30,
+  "SPECIAL_RANK_LEVELS": [
+   6,
+   12,
+   18,
+   24,
+   30
+  ],
+  "ULT_RANK_LEVELS": [
+   18,
+   28
+  ],
+  "ULT_TRAINING_XP": 1500,
+  "ULT_TRAINING_INT_CUT": 0.05,
+  "ULT_CD_CHA_CUT": 0.04,
+  "ULT_CUT_FLOOR": 0.5,
+  "MONSTER_CHA_MOD": {
+   "1": -1,
+   "2": 0,
+   "3": 0,
+   "4": 1,
+   "5": 2
+  },
   "POOL_BASE": 100,
   "POOL_PER_LEVEL": 15,
   "STAMINA_BASE": 100,

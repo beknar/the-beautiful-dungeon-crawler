@@ -65,6 +65,10 @@ class Hero:
 	var weak_left := 0.0     # Weakened (Q-45, Acts II–VI): deals weak_amt less damage while it lasts
 	var weak_amt := 0.0
 	var shield := 0.0        # the share a carried shield blocks while Defending (CMB-11); 0 = no shield
+	var attrs: Dictionary = {}   # "str", "dex", "con", "int", "wis", "cha" -> score 1-30 (ATR-01, Progression)
+	var xp := 0.0                # live game: XP toward the next level (PRG-01)
+	var free_points := 0         # live game: stat points still to place (PRG-02, Q-42)
+	var ult_train := 0.0         # live game: XP earned toward training the ultimate (class-abilities.md)
 
 	func alive() -> bool:
 		return not down
@@ -333,19 +337,15 @@ func _k() -> float:
 
 
 func _rank() -> int:
-	var r := 1
-	for t in [6, 12, 18, 24, 30]:
-		if ctx.level >= t:
-			r += 1
-	return r
+	return Progression.special_rank(ctx.data, ctx.level)
 
 
 func _action_cd(h: Hero, base: float) -> float:   # Slowed is in _tick_timers: cooldowns run at half speed
 	return Rules.action_cooldown(base, ctx.cd_mult, float(ctx.data.c("MIN_ACTION_CD_S")))
 
 
-func _ult_cooldown(cls: String) -> float:   # seconds of combat (ULT_COOLDOWNS, Q-90)
-	return float(ctx.data.c("ULT_COOLDOWNS")[cls])
+func _ult_cooldown(h: Hero) -> float:   # seconds of combat (ULT_COOLDOWNS, Q-90), cut by CHA
+	return Progression.ult_cooldown(ctx.data, h.cls, Progression.attr_mod(h, "cha"))
 
 
 func _ult_ready(h: Hero) -> bool:
@@ -665,7 +665,7 @@ func _act_soldier(h: Hero) -> void:
 		for m in _alive_monsters():
 			_stun(m, stun)
 		guard_left = 6.0
-		h.ult_cd = _ult_cooldown("Soldier")
+		h.ult_cd = _ult_cooldown(h)
 		h.cd = _action_cd(h, h.weapon_cd)
 		return
 	if h.abil.get("bash", 0.0) <= 0.0 and h.stamina >= 25.0:   # Shield Bash
@@ -689,7 +689,7 @@ func _act_assassin(h: Hero) -> void:
 			_kill_monster(target)   # Execution kills outright; Starving's damage cut doesn't apply
 		else:
 			_melee_blow(h, target, _weapon_hit(h, 5.0 if ctx.level >= 18 else 4.0) * 2.0)
-		h.ult_cd = _ult_cooldown("Assassin")
+		h.ult_cd = _ult_cooldown(h)
 		h.cd = _action_cd(h, h.weapon_cd)
 		return
 	if h.hidden_ready:   # Backstab out of Stealth: +75%
@@ -725,7 +725,7 @@ func _act_martial_artist(h: Hero) -> void:
 		for m in _alive_monsters():
 			_damage_monster(m, hits * 23.0 * _k())
 		h.res = minf(h.pool_max, h.res + (1.0 if ctx.level >= 28 else 0.5) * h.pool_max)
-		h.ult_cd = _ult_cooldown("Martial Artist")
+		h.ult_cd = _ult_cooldown(h)
 		h.cd = _action_cd(h, 2.5)
 		return
 	var unlocked := mini(KI_ATTACKS.size(), 2 + 2 * mini(4, ctx.bosses_beaten))
@@ -749,7 +749,7 @@ func _act_occultist(h: Hero) -> void:
 		var power := 380.0 if ctx.level >= 28 else (250.0 if ctx.level >= 18 else 150.0)
 		for m in _alive_monsters():
 			_damage_monster(m, power * _k())
-		h.ult_cd = _ult_cooldown("Occultist")
+		h.ult_cd = _ult_cooldown(h)
 		h.cd = _action_cd(h, 2.0)
 		return
 	var reserve := _reserve(h, 0.25)
@@ -796,7 +796,7 @@ func _act_doctor(h: Hero) -> void:
 				_heal(x, floor_pct * x.max_hp - x.hp)
 		if ctx.level >= 28:
 			second_wind_left = 30.0
-		h.ult_cd = _ult_cooldown("Doctor")
+		h.ult_cd = _ult_cooldown(h)
 		h.cd = _action_cd(h, 2.0)
 		return
 	var s := float(ctx.pol.get("heal_scale", 1.0))   # 1 = careful thresholds; lower heals later; 0 never

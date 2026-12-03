@@ -71,6 +71,17 @@ static func new_story(p_seed: int, p_dungeon: DungeonData, p_balance: BalanceDat
 	return c
 
 
+## The level a recruit joins at (PTY-04, "the party's level"): the lowest member's (proposed, Q-106), or
+## the starting level with no one in the party.
+func party_level() -> int:
+	if members.is_empty():
+		return level
+	var low := members[0].level
+	for h in members:
+		low = mini(low, h.level)
+	return low
+
+
 ## Whether floor f still has a survivor waiting to join (PTY-04): a recruit floor whose survivor
 ## hasn't joined, while the party has room.
 func has_recruit(f: int) -> bool:
@@ -94,7 +105,9 @@ func recruit_block(p_name: String, p_looks: String) -> String:
 ## (Q-97: the starting loadout on floor 1, GearPick's pick from floor 2) with their class's starting
 ## pack. Returns the new member's index.
 func add_member(cls: String, p_name: String, p_looks: String, f: int) -> int:
-	var h := CampaignSim.new(balance, 0, "careful").make_hero(cls, level)
+	var h := CampaignSim.new(balance, 0, "careful").make_hero(cls, party_level())
+	@warning_ignore("integer_division")
+	h.free_points = h.level / 2   # the free points of the even levels they've reached (PRG-02), still to place
 	h.name = p_name.strip_edges()
 	h.looks = p_looks
 	members.append(h)
