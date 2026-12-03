@@ -103,6 +103,18 @@ func add(member: int, id: String, count: int = 1, rarity: int = 0) -> int:
 	return left
 
 
+## Puts one piece of equipment in the first empty shared slot (INV-01; found loot). Returns false if
+## it isn't equipment or every shared slot is taken. Callers keep it out of fights.
+func add_shared(id: String, rarity: int = 0) -> bool:
+	if not db.is_equipment(id):
+		return false
+	for i in shared.size():
+		if shared[i] == null:
+			shared[i] = Stack.new(id, 1, rarity)
+			return true
+	return false
+
+
 ## Puts an item straight into an equipment slot (the starting gear). Returns the reason it can't.
 func equip_new(member: int, id: String, slot: String, rarity: int = 0) -> String:
 	var why := db.equip_block(classes[member], id, slot, _worn_ids(member))
