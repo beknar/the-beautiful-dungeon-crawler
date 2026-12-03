@@ -11,7 +11,7 @@ extends RefCounted
 ## keeps whole numbers, floats, vectors and byte arrays exactly, read without allowing objects.
 ## `version` lets older saves be recognised (SAV-03).
 
-const VERSION := 1
+const VERSION := 2   # 2: floors hold the simulation's fights, doors and traps (2026-12-03); older floors would regenerate differently
 const DIR := "user://saves"
 const SLOTS := 3   # manual slots 1-3; slot 0 is the autosave
 const MESSAGES_KEPT := 200
@@ -45,6 +45,7 @@ static func to_dict(w: WorldSim) -> Dictionary:
 		"messages": _log(w).slice(maxi(0, _log(w).size() - MESSAGES_KEPT)),
 		"floors": c.floors.duplicate(true),
 		"recruited": c.recruited.duplicate(),
+		"torch_left": c.torch_left,
 		"world": {
 			"floor_state": w.floor_state(),
 			"party": {"pos": w.party.pos, "facing": w.party.facing, "busy": w.party.busy,
@@ -117,6 +118,7 @@ static func load_world(d: Dictionary, dungeon: DungeonData, balance: BalanceData
 	c.messages.assign(d["messages"])
 	c.floors = (d["floors"] as Dictionary).duplicate(true)
 	c.recruited.assign(d.get("recruited", []))
+	c.torch_left = float(d.get("torch_left", c.items.item("torch")["burn_s"]))   # older saves: a fresh torch
 	var wd: Dictionary = d["world"]
 	var f := int(d["floor"])
 	c.ticks = int(wd["clock"]["ticks"])

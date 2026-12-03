@@ -19,6 +19,8 @@ var spawn := -1            # its index in the floor's spawns (FloorMap.spawns), 
 var fight := "regular"     # the kind of fight it makes (FATIGUE_PER_FIGHT, LootBudget.fight_kinds): regular, elite, wanderer, boss
 var dead_counted := false  # its death has been counted (message, drops); not the simulation's `fled`
 var fx: Dictionary = {}    # status effects (Status, STS-01); Stunned is stun_left
+var wander := false        # a wandering monster (DGN-08): it walks the floor until it finds the party
+var goal := Vector2i(-1, -1)   # where a wanderer is walking to
 
 
 static func make(p_id: String, record: Dictionary, p_pos: Vector2i, balance: BalanceData, floor_num: int) -> FloorMonster:

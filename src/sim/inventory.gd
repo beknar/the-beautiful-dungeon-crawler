@@ -198,6 +198,16 @@ func give(from: Dictionary, member: int, in_fight: bool = false) -> String:
 	return ""
 
 
+## The place of the first stack of item `id` in any pack (pack 0 first), or {} if no one carries it.
+func find_first(id: String) -> Dictionary:
+	for i in packs.size():
+		for slot in packs[i].size():
+			var s: Stack = packs[i][slot]
+			if s != null and s.id == id:
+				return pack_at(i, slot)
+	return {}
+
+
 ## Takes one item from the stack at `place` (using a potion or food).
 func take_one(place: Dictionary) -> void:
 	var s := at(place)

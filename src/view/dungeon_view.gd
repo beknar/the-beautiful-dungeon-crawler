@@ -21,6 +21,10 @@ const STAIRS_DOWN_COLOR := Color(0.55, 0.45, 0.20)
 const STAIRS_UP_COLOR := Color(0.35, 0.45, 0.50)
 const SHRINE_COLOR := Color(0.45, 0.70, 0.52)   # a safe room's shrine (DGN-09): a placeholder pillar
 const MONSTER_COLOR := Color(0.55, 0.22, 0.18)
+const TIER_COLORS := [Color(0.50, 0.45, 0.30), Color(0.55, 0.35, 0.20), Color(0.55, 0.22, 0.18), Color(0.50, 0.12, 0.35), Color(0.30, 0.10, 0.45)]   # tiers 1-5
+const LOCKED_COLOR := Color(0.30, 0.30, 0.34)   # TIL-03: a locked door, iron-bound
+const BARRED_COLOR := Color(0.50, 0.20, 0.10)   # a barred door
+const TRAP_COLOR := Color(0.85, 0.20, 0.15)     # TIL-04: a trap the party has found
 const SURVIVOR_COLOR := Color(0.72, 0.78, 0.80)
 
 var world: WorldSim
@@ -31,6 +35,9 @@ var _loot: Dictionary[Vector2i, MeshInstance3D] = {}
 var _loot_applied := -1   # the world's loot_revision the loot boxes last matched
 var _materials: Dictionary[String, ShaderMaterial] = {}
 var _light_applied := -1   # the light radius the materials were last given
+var _secrets := -1         # secret doors still hidden when the geometry was built (TIL-02)
+var _map_rev := -1         # the map's revision last checked for found secret doors
+var _traps: Dictionary[Vector2i, MeshInstance3D] = {}
 
 
 func setup(p_world: WorldSim) -> void:
@@ -39,6 +46,8 @@ func setup(p_world: WorldSim) -> void:
 		remove_child(c)
 		c.queue_free()
 	_doors.clear()
+	_traps.clear()
+	_secrets = world.map.count_tiles(FloorMap.Tile.SECRET)
 	_monsters.clear()
 	_loot.clear()
 	_loot_applied = -1
@@ -75,10 +84,16 @@ func sync() -> void:
 		_light_applied = world.light_radius
 		for m: ShaderMaterial in _materials.values():
 			m.set_shader_parameter("light_radius", _light_radius())
+	if world.map.revision != _map_rev:   # a tile changed: if a secret door was found, rebuild the walls
+		_map_rev = world.map.revision
+		if world.map.count_tiles(FloorMap.Tile.SECRET) != _secrets:
+			setup(world)
+			return
 	for pos: Vector2i in _doors:
 		_doors[pos].visible = world.map.get_tile(pos) == FloorMap.Tile.DOOR_CLOSED
 	if world.loot_revision != _loot_applied:
 		_sync_loot()
+		_sync_traps()
 	_sync_monsters()
 	_sync_survivor()
 
@@ -132,7 +147,7 @@ func _build_static() -> void:
 		for x in map.width:
 			var p := Vector2i(x, y)
 			var tile := map.get_tile(p)
-			if tile == FloorMap.Tile.WALL:
+			if FloorMap.tile_solid(tile):   # a hidden secret door is drawn as wall
 				continue
 			var x0 := x * TILE
 			var z0 := y * TILE
@@ -146,13 +161,13 @@ func _build_static() -> void:
 			_quad(floor_st, Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(x0, 0, z1), Vector3.UP)
 			_quad(ceilings, Vector3(x0, HEIGHT, z1), Vector3(x1, HEIGHT, z1), Vector3(x1, HEIGHT, z0), Vector3(x0, HEIGHT, z0), Vector3.DOWN)
 			# A wall face on each side that borders solid rock, facing into this tile.
-			if map.get_tile(p + Vector2i(0, -1)) == FloorMap.Tile.WALL:
+			if FloorMap.tile_solid(map.get_tile(p + Vector2i(0, -1))):
 				_quad(walls, Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, HEIGHT, z0), Vector3(x0, HEIGHT, z0), Vector3.BACK)
-			if map.get_tile(p + Vector2i(0, 1)) == FloorMap.Tile.WALL:
+			if FloorMap.tile_solid(map.get_tile(p + Vector2i(0, 1))):
 				_quad(walls, Vector3(x1, 0, z1), Vector3(x0, 0, z1), Vector3(x0, HEIGHT, z1), Vector3(x1, HEIGHT, z1), Vector3.FORWARD)
-			if map.get_tile(p + Vector2i(-1, 0)) == FloorMap.Tile.WALL:
+			if FloorMap.tile_solid(map.get_tile(p + Vector2i(-1, 0))):
 				_quad(walls, Vector3(x0, 0, z1), Vector3(x0, 0, z0), Vector3(x0, HEIGHT, z0), Vector3(x0, HEIGHT, z1), Vector3.RIGHT)
-			if map.get_tile(p + Vector2i(1, 0)) == FloorMap.Tile.WALL:
+			if FloorMap.tile_solid(map.get_tile(p + Vector2i(1, 0))):
 				_quad(walls, Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(x1, HEIGHT, z1), Vector3(x1, HEIGHT, z0), Vector3.LEFT)
 	_add_mesh("Walls", walls, _material("wall", WALL_COLOR, true))
 	_add_mesh("Floor", floors, _material("floor", FLOOR_COLOR, false))
@@ -216,6 +231,37 @@ func _build_doors() -> void:
 			mi.position = tile_center(p) + Vector3(0, HEIGHT * 0.48, 0)
 			add_child(mi)
 			_doors[p] = mi
+	_sync_traps()
+
+
+## Found traps (a red plate on the floor) and the colour of locked and barred doors (TIL-02..04).
+func _sync_traps() -> void:
+	for p: Vector2i in world.map.traps:
+		var tr: Dictionary = world.map.traps[p]
+		if not bool(tr["found"]) or not bool(tr["armed"]):
+			if _traps.has(p):
+				_traps[p].visible = false
+			continue
+		if not _traps.has(p):
+			var plate := BoxMesh.new()
+			plate.size = Vector3(TILE * 0.6, 0.04, TILE * 0.6)
+			var mi := MeshInstance3D.new()
+			mi.name = "Trap_%d_%d" % [p.x, p.y]
+			mi.mesh = plate
+			mi.material_override = _material("trap", TRAP_COLOR, false)
+			mi.position = tile_center(p) + Vector3(0, 0.02, 0)
+			add_child(mi)
+			_traps[p] = mi
+		_traps[p].visible = true
+	for p: Vector2i in _doors:
+		var lock := String(world.map.door_state.get(p, {}).get("lock", ""))
+		match lock:
+			"locked":
+				_doors[p].material_override = _material("door_locked", LOCKED_COLOR, false)
+			"barred":
+				_doors[p].material_override = _material("door_barred", BARRED_COLOR, false)
+			_:
+				_doors[p].material_override = _material("door", DOOR_COLOR, false)
 
 
 # --- Loot -------------------------------------------------------------------------------------
@@ -297,7 +343,8 @@ func _sync_monsters() -> void:
 			capsule.radius = TILE * 0.22
 			capsule.height = HEIGHT * 0.7
 			node.mesh = capsule
-			node.material_override = _material("monster", MONSTER_COLOR, false)
+			var tier := clampi(m.stats.tier, 1, 5)   # placeholder colour by tier until models arrive
+			node.material_override = _material("monster_%d" % tier, TIER_COLORS[tier - 1], false)
 			node.position = tile_center(m.pos) + Vector3(0, HEIGHT * 0.35, 0)
 			add_child(node)
 			_monsters[m] = node

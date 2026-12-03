@@ -90,7 +90,7 @@ func test_floor_loot_matches_the_budget() -> void:   # ITM-05
 		assert_eq(_count_kind(t, "potion", "hp"), LootBudget.heal_potions(balance, f, members, boss), "floor %d healing potions" % f)
 		assert_eq(_count_kind(t, "potion", "pool"), 3, "floor %d: three Mana, Faith or Ki users" % f)
 		assert_eq(int(t.get("revive_scroll", 0)), f % 2, "floor %d revive scroll on odd floors" % f)
-		assert_eq(_equipment(w).size(), 6, "floor %d equipment" % f)
+		assert_eq(_equipment(w).size() + w.equipment_reserve.size(), 6, "floor %d equipment, placed or held back for its monsters (MON-02)" % f)
 		var sat := 0.0
 		for id: String in t:
 			if db.kind(id) == "food":

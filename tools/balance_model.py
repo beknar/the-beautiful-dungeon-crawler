@@ -175,6 +175,14 @@ FLOOR_MINUTES = {"regular": 60, "boss": 60}
 FIGHT_MIX = {"regular": 11, "elite": 4, "wanderer": 3}   # 18 fights per floor
 BOSS_FLOOR_FIGHT_SCALE = 1.0                      # boss floors: the same fights, plus the boss
 SAFE_ROOM_EVERY_FIGHTS = 2                        # about one safe room per 2 fights' worth of map
+# Traps (TIL-02, TIL-04; proposed, Q-110). A floor hides TRAPS_PER_FLOOR; the party spots one with d20 + its
+# best DEX mod against TRAP_SPOT_DC, disarms it against TRAP_DISARM_DC, and one it walks onto takes
+# TRAP_DAMAGE_SHARE of each member's max HP (half on a DEX save against TRAP_DODGE_DC, never below 1 HP).
+# The simulation has no map, so TRAP_ON_PATH of a floor's traps lie on the party's way.
+TRAPS_PER_FLOOR = 4
+TRAP_SPOT_DC, TRAP_DISARM_DC, TRAP_DODGE_DC = 14, 13, 12
+TRAP_DAMAGE_SHARE = 0.10
+TRAP_ON_PATH = 0.5
 FOOD_BUDGET_PER_MEMBER = 95     # satiety placed per member per floor-hour: 5% less than a member burns (crafting makes up the rest, Q-44)
 SNACK_BELOW = 50                # snacking players eat a snack below this satiety (see SIM_POLICIES "snack")
 SNACK_SATIETY = 10              # a snack between fights, per member

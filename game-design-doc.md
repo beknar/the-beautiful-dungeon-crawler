@@ -364,6 +364,7 @@ The monster roster, per-act assignments and boss picks are in [`bestiary.md`](be
 | Wall | Yes | Yes | Secret doors, proximity traps |
 | Door | Until opened | Until opened | Open, lock, bar, bash, set off trap |
 | Stairs | No | No | Change floor; not during a fight: Flee first, or win (Q-102) |
+| Shrine (safe rooms) | Yes | No | Revive for gold; rest in its room (§9) |
 | Elevator | No | No | Change floor |
 | Trap | No | No | Detect with skill, disarm, set off |
 | Water | No | No | Slows movement, hides items |
@@ -371,6 +372,8 @@ The monster roster, per-act assignments and boss picks are in [`bestiary.md`](be
 | Teleport | No | No | Moves the party elsewhere |
 | Fog | No | Partially | Obscures sight and can hide monsters. The tile must be searched to find objects on it |
 | Grass | No | No | Walking through can turn up crafting items (common parts, §11.9) and food |
+
+**Built 2026-12-03** *(values proposed, Q-110)*: each floor holds the balance simulation's 18 fights, 11 regular and 4 elite in rooms and 3 wandering groups that walk from room to room, made from the act's monsters; a fight has at most 10 monsters, at most 1 level above the party (CMB-10). **Doors:** 15% locked and 5% barred (bash with the front row's STR, d20 against 15, or 20 from a barred door's far side; the noise alerts nearby monsters; a bar lifts from its own side), 8% trapped. **Secret doors:** 2 a floor, only on loops; Space on a wall searches it (WIS, d20 against 15), and passing may notice one (against 20). **Traps:** 4 a floor in corridors; passing next to one may spot it (DEX, d20 against 14); Space disarms a spotted one (against 13; failing by 5 sets it off); one sets off on each conscious member for 10% of max HP, half on a DEX save (against 12), never below 1 HP. **Light:** a lit torch gives radius 5 and burns 30 minutes; without one it's 3 (§11.5b).
 
 ## 11. Items, Inventory and Economy
 
@@ -576,6 +579,14 @@ Scrolls stack to 30, like potions. Using one in combat costs the user's action (
 | Item | Effect | Revive HP | Wt | Value | Floors |
 |---|---|---|---|---|---|
 | Revive Scroll | Brings an unconscious member back: the first one in party order | 25% | 0.1 | 50 (Q-100) | 1–29 (placed on odd floors only, Q-71) |
+
+### 11.5b Light (MOV-07, Q-110)
+
+*(Proposed)* The party carries its light. With a lit torch the light radius is 5 tiles; with none it's 3. A torch burns for 30 minutes of unpaused time, then the next torch in a pack is lit by itself. Torches stack to 30, like potions.
+
+| Item | Burns (min) | Light radius | Wt | Value | Floors |
+|---|---|---|---|---|---|
+| Torch | 30 | 5 | 1 | 2 | 1–29 |
 
 ### 11.6 Food
 

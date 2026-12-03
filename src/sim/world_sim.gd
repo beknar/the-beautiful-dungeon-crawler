@@ -26,6 +26,8 @@ var loot_revision := 0   # goes up whenever a pile changes, for views
 ## campaign to that floor once the step has played (Campaign.travel).
 var travel := 0
 var resting := 0.0   # seconds of rest left (SRV-03); 0 when not resting
+var trap_rng := RandomNumberGenerator.new()   # trap, door and search checks (TIL-02..04), kept with the floor
+var _checked_traps := {}   # tile -> true: traps and secret doors already checked from where the party stands
 ## Where this floor's survivor waits to join (PTY-04), or (-1, -1). Walking into them sets
 ## `recruit_met`; the screen then asks who they are and calls recruit().
 var recruit_pos := Vector2i(-1, -1)
@@ -48,6 +50,8 @@ const COMBAT_SALT := 0x5bd1e995
 const LOOT_SALT := 0x2c1b3c6d
 const RECRUIT_SALT := 0x68e31da4
 const DROP_SALT := 0x1b873593
+const TRAP_SALT := 0x3c6ef372
+const CHECK_S := 1.0   # seconds a search, a disarm or a bash takes (proposed, Q-110)
 const GOLD := "gold"   # a pile entry of gold coins: its count is the amount (ECO-01)
 const SURVIVOR := "survivor"
 
@@ -67,13 +71,20 @@ static func enter(c: Campaign, f: int, arrive := "start", resume := false) -> Wo
 	w.dungeon = c.dungeon
 	w.balance = c.balance
 	w.floor_num = f
-	w.map = FloorGenerator.generate(f, FloorGenerator.floor_seed(c.seed, f), c.dungeon)
+	w.map = FloorGenerator.generate(f, FloorGenerator.floor_seed(c.seed, f), c.dungeon, c.balance)
 	w._generated = w.map.tiles.duplicate()
 	w._setup(FloorGenerator.floor_seed(c.seed ^ COMBAT_SALT, f))
 	w.clock.ticks = c.ticks
+	w.trap_rng.seed = FloorGenerator.floor_seed(c.seed ^ TRAP_SALT, f)
 	for i in w.map.spawns.size():
 		var s: Dictionary = w.map.spawns[i]
-		w.add_monster(String(s["monster"]), s["pos"]).spawn = i
+		var m := w.add_monster(String(s["monster"]), s["pos"])
+		m.spawn = i
+		m.fight = String(s.get("fight", "regular"))
+		m.wander = bool(s.get("wander", false))
+		m.stats.max_hp *= float(s.get("hp_scale", 1.0))   # an elite fight's tougher monsters (Q-91)
+		m.stats.hp = m.stats.max_hp
+	w.combat.patrol_goals = w._patrol_goals()
 	var state: Dictionary = c.floors.get(f, {})
 	if state.is_empty():   # loot depends on the party, so it's rolled on the first visit (ITM-05)
 		var loot_rng := RandomNumberGenerator.new()
@@ -116,7 +127,8 @@ func _setup(combat_seed: int) -> void:
 	automap = AutoMap.new(map.width, map.height)
 	party = PartyMover.new(map, float(balance.c("STEP_CD_S")))
 	clock = GameClock.new(float(dungeon.c("TICK_S")), float(balance.c("TURN_S")), int(dungeon.c("MAX_TICKS_PER_UPDATE")))
-	light_radius = int(dungeon.c("LIGHT_RADIUS_DEFAULT"))
+	light_radius = int(dungeon.c("LIGHT_RADIUS_DEFAULT")) if campaign.torch_left > 0.0 \
+		else int(dungeon.c("LIGHT_RADIUS_NO_TORCH"))   # MOV-07: a lit torch, or the dark
 	automap.reveal(map, party.pos, light_radius)
 	combat = GridCombat.new()
 	combat.balance = balance
@@ -296,10 +308,25 @@ func _item_result(why: String) -> String:
 
 ## Puts a monster of type `id` (data/monsters.json) on tile p.
 func add_monster(id: String, p: Vector2i) -> FloorMonster:
-	var m := FloorMonster.make(id, dungeon.monsters[id], p, balance, floor_num)
+	var m := FloorMonster.make(id, dungeon.monsters[id], p, balance, monster_level())
 	combat.monsters.append(m)
 	combat.update_occupancy()
 	return m
+
+
+## The level this floor's monsters are made at (CMB-10): the floor's, but at most 1 above the party's
+## lowest level (proposed, Q-110), so an under-levelled party meets easier monsters.
+func monster_level() -> int:
+	return clampi(campaign.party_level() + 1, 1, floor_num) if campaign != null else floor_num
+
+
+## Where wanderers walk to (DGN-08): the centres of the rooms that aren't safe rooms.
+func _patrol_goals() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for i in map.rooms.size():
+		if not i in map.safe_rooms:
+			out.append(map.rooms[i].get_center())
+	return out
 
 
 ## Living monsters the party can see: within the light radius and in line of sight (MOV-06).
@@ -359,6 +386,7 @@ func _tick() -> void:
 	if fighting and not combat.active:   # the shared slots are usable again: retry a pile left behind
 		pick_up()
 	_tick_survival(clock.tick_s)
+	_tick_torch(clock.tick_s)
 	update_encumbrance()
 	_drain_events()
 
@@ -527,16 +555,184 @@ func move(m: int) -> bool:
 
 ## Uses whatever is on the tile ahead (opens or closes a door). Ignored while paused, like moving.
 func interact() -> bool:
-	if clock.paused or combat.game_over or resting > 0.0:
+	if clock.paused or combat.game_over or resting > 0.0 or party.busy > 0.0:   # not mid-step, nor mid-try
 		return false
-	if map.get_tile(party.ahead()) == FloorMap.Tile.SHRINE:
+	var ahead := party.ahead()
+	if map.get_tile(ahead) == FloorMap.Tile.SHRINE:
 		use_shrine()
+		return true
+	if map.traps.has(ahead) and map.traps[ahead]["found"] and map.traps[ahead]["armed"]:
+		_disarm_trap(ahead)
+		return true
+	if map.get_tile(ahead) == FloorMap.Tile.WALL or map.get_tile(ahead) == FloorMap.Tile.SECRET:
+		_search(ahead)
+		return true
+	if map.get_tile(ahead) == FloorMap.Tile.DOOR_CLOSED and map.door_state.has(ahead) and not _door_opens(ahead):
 		return true
 	var ok := party.interact()
 	if ok:
 		automap.reveal(map, party.pos, light_radius)
 	_drain_events()
 	return ok
+
+
+## Searches the wall ahead for a secret door (TIL-02): d20 + the party's best WIS modifier against
+## SECRET_DC. A plain wall gives the same answer as a failed search.
+func _search(p: Vector2i) -> void:
+	party.busy = maxf(party.busy, CHECK_S)   # a search takes the party a moment
+	if map.get_tile(p) == FloorMap.Tile.SECRET and Traps.check(trap_rng, int(dungeon.c("SECRET_DC")), _best_mod("wis")):
+		map.set_tile(p, FloorMap.Tile.DOOR_CLOSED)
+		automap.reveal(map, party.pos, light_radius)
+		add_message("A secret door!")
+		return
+	add_message("You search the wall and find nothing.")
+
+
+## Whether the closed door at p opens now (TIL-03). A trapped door the party hasn't found goes off as
+## it opens; a found one has to be disarmed first. A locked door, or a barred one from the side without
+## the bar, is bashed: d20 + the front row's best STR modifier against BASH_DC (BARRED_BASH_DC), and the
+## noise alerts monsters within ALERT_RADIUS. A barred door opens from the bar's side.
+func _door_opens(p: Vector2i) -> bool:
+	var st: Dictionary = map.door_state[p]
+	if bool(st["trap"]):
+		if bool(st["found"]):
+			_disarm_trap(p)
+			return false
+		add_message("A trap on the door goes off!")
+		Traps.spring(balance, trap_rng, combat.members)
+		st["trap"] = false
+	match String(st["lock"]):
+		"barred":
+			if party.pos - p == Vector2i(st.get("bar_side", Vector2i.ZERO)):
+				add_message("You lift the bar.")
+				st["lock"] = ""
+			else:
+				return _bash(p, int(dungeon.c("BARRED_BASH_DC")), "The door is barred from the other side.")
+		"locked":
+			return _bash(p, int(dungeon.c("BASH_DC")), "The door is locked.")
+	return true
+
+
+func _bash(p: Vector2i, dc: int, what: String) -> bool:
+	var front := combat.alive_members().filter(func(h): return h.row == "front")
+	var best := -5
+	for h: CombatSim.Hero in (front if not front.is_empty() else combat.alive_members()):
+		best = maxi(best, Progression.attr_mod(h, "str"))
+	party.busy = maxf(party.busy, CHECK_S)   # a try takes the party a moment
+	for m in combat.monsters:   # the noise carries (TIL-03): it starts a fight with whoever hears it
+		if m.alive() and not m.alerted and Vector2(m.pos - p).length() <= float(dungeon.c("ALERT_RADIUS")):
+			combat.alert(m)
+	if Traps.check(trap_rng, dc, best):
+		map.door_state[p]["lock"] = ""
+		add_message(what + " You bash it open!")
+		return true
+	add_message(what + " You try to bash it, but it holds.")
+	return false
+
+
+## Disarms the found trap at p (TIL-04): d20 + the best DEX modifier against TRAP_DISARM_DC; failing by
+## 5 or more sets it off.
+func _disarm_trap(p: Vector2i) -> void:
+	party.busy = maxf(party.busy, CHECK_S)
+	var dc := int(balance.c("TRAP_DISARM_DC"))
+	var mod := Traps.best_dex(combat.members)
+	var roll := trap_rng.randi_range(1, 20)
+	var is_door := map.door_state.has(p)
+	if roll == 20 or (roll != 1 and roll + mod >= dc):
+		if is_door:
+			map.door_state[p]["trap"] = false
+		else:
+			map.traps[p]["armed"] = false
+		add_message("You disarm the trap.")
+	elif roll + mod <= dc - 5:
+		add_message("The trap goes off!")
+		Traps.spring(balance, trap_rng, combat.members)
+		if is_door:
+			map.door_state[p]["trap"] = false
+		else:
+			map.traps[p]["armed"] = false
+	else:
+		add_message("You can't disarm it this time.")
+	loot_revision += 1
+
+
+## The party's best modifier in attribute `a` among the conscious.
+func _best_mod(a: String) -> int:
+	var best := -5
+	for h in combat.alive_members():
+		best = maxi(best, Progression.attr_mod(h, a))
+	return best
+
+
+## After a step (TIL-02, TIL-04): a trap on the new tile goes off; traps and trapped doors next to the
+## party may be spotted (d20 + best DEX against TRAP_SPOT_DC, once per tile the party stands on), and a
+## secret door next to it noticed (d20 + best WIS against SECRET_DC + 5).
+func _check_traps() -> void:
+	if map.traps.has(party.pos) and map.traps[party.pos]["armed"]:
+		add_message("A trap goes off!")
+		Traps.spring(balance, trap_rng, combat.members)
+		map.traps[party.pos]["armed"] = false
+		map.traps[party.pos]["found"] = true
+		loot_revision += 1
+	for d in FloorMap.DIRS:
+		var q: Vector2i = party.pos + d
+		var key := [party.pos, q]
+		if _checked_traps.has(key):
+			continue
+		var hidden_trap: bool = map.traps.has(q) and map.traps[q]["armed"] and not map.traps[q]["found"]
+		var hidden_door: bool = map.door_state.has(q) and bool(map.door_state[q]["trap"]) and not bool(map.door_state[q]["found"])
+		if hidden_trap or hidden_door:
+			_checked_traps[key] = true
+			if Traps.check(trap_rng, int(balance.c("TRAP_SPOT_DC")), Traps.best_dex(combat.members)):
+				if hidden_trap:
+					map.traps[q]["found"] = true
+				else:
+					map.door_state[q]["found"] = true
+				add_message("You spot a trap%s." % (" on the door" if hidden_door else ""))
+				loot_revision += 1
+		elif map.get_tile(q) == FloorMap.Tile.SECRET:
+			_checked_traps[key] = true
+			if Traps.check(trap_rng, int(dungeon.c("SECRET_DC")) + 5, _best_mod("wis")):
+				map.set_tile(q, FloorMap.Tile.DOOR_CLOSED)
+				automap.reveal(map, party.pos, light_radius)
+				add_message("You notice a secret door.")
+
+
+## Torches (MOV-07, GDD §11.5b): the lit torch burns down with unpaused time; when it's out the next one
+## in a pack is lit, or the light falls to LIGHT_RADIUS_NO_TORCH.
+func _tick_torch(dt: float) -> void:
+	if campaign == null:
+		return
+	if campaign.torch_left <= 0.0:   # in the dark: light a torch as soon as one is found
+		if not inventory.find_first("torch").is_empty():
+			light_torch()
+		return
+	campaign.torch_left -= dt
+	if campaign.torch_left > 0.0:
+		return
+	var place := inventory.find_first("torch")
+	if not place.is_empty():
+		inventory.take_one(place)
+		campaign.torch_left = float(items.item("torch")["burn_s"])
+		add_message("The torch burns out; you light another.")
+		return
+	campaign.torch_left = 0.0
+	set_light_radius(int(dungeon.c("LIGHT_RADIUS_NO_TORCH")))
+	add_message("The last torch burns out. It's dark.")
+
+
+## Lights a torch from a pack when the party has none burning. Returns why it can't, or "".
+func light_torch() -> String:
+	if campaign.torch_left > 0.0:
+		return "A torch is already burning"
+	var place := inventory.find_first("torch")
+	if place.is_empty():
+		return "No torches"
+	inventory.take_one(place)
+	campaign.torch_left = float(items.item("torch")["burn_s"])
+	set_light_radius(int(items.item("torch")["radius"]))
+	add_message("You light a torch.")
+	return ""
 
 
 ## How far the party's current step or turn has played (0 to 1), including time since the last tick.
@@ -573,6 +769,7 @@ func _after_move() -> void:
 				for s: Array in h.fx["bleeding"]["stacks"]:
 					extra += float(s[1]) * 0.5
 				combat.damage_member(h, Status.absorb(h.fx, extra))
+		_check_traps()
 		pick_up()
 
 
@@ -673,7 +870,8 @@ func floor_state() -> Dictionary:
 	return {"tiles": tiles, "seen": automap.seen.duplicate(), "monsters": mons, "loot": loot.duplicate(true),
 		"reserve": equipment_reserve.duplicate(true), "food_owed": food_owed, "kill_rate": kill_rate,
 		"drop_rng": [drop_rng.seed, drop_rng.state], "ammo_rates": ammo_rates.duplicate(),
-		"ammo_owed": ammo_owed.duplicate()}
+		"ammo_owed": ammo_owed.duplicate(), "doors": map.door_state.duplicate(true), "traps": map.traps.duplicate(true),
+		"trap_rng": [trap_rng.seed, trap_rng.state]}
 
 
 ## Puts a floor's kept changes back on the freshly generated floor (floor_state()). Monsters that were
@@ -683,6 +881,11 @@ func apply_floor_state(state: Dictionary, keep_alert := false) -> void:
 		var i := int(t[0])
 		@warning_ignore("integer_division")
 		map.set_tile(Vector2i(i % map.width, i / map.width), int(t[1]))
+	if state.has("doors"):   # TIL-02..04: locks broken, traps found or spent
+		map.door_state = (state["doors"] as Dictionary).duplicate(true)
+		map.traps = (state["traps"] as Dictionary).duplicate(true)
+		trap_rng.seed = int(state["trap_rng"][0])
+		trap_rng.state = int(state["trap_rng"][1])
 	var seen: PackedByteArray = state.get("seen", PackedByteArray())
 	if seen.size() == automap.seen.size():
 		automap.seen = seen.duplicate()
