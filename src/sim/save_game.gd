@@ -104,6 +104,8 @@ static func load_world(d: Dictionary, dungeon: DungeonData, balance: BalanceData
 	for hd: Dictionary in d["heroes"]:
 		var h := CombatSim.Hero.new()
 		apply_props(h, hd)
+		if not hd.has("dex_mod"):   # saved before ranged attacks: work it out from the class
+			h.dex_mod = CampaignSim.dex_mod_of(balance, h.cls, h.key_mod)
 		c.members.append(h)
 	c.orders.assign(d["orders"])
 	c.base.assign(d["base"])

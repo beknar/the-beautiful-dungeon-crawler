@@ -51,7 +51,7 @@ func make_hero(cls: String, level: int) -> CombatSim.Hero:
 	h.row = str(cdef["row"])
 	h.key_mod = int(row["key_mod"])
 	h.con_mod = BalanceData.mod(int(cdef["con"]))
-	var dex_mod := h.key_mod if cdef["dex"] == null else BalanceData.mod(int(cdef["dex"]))
+	var dex_mod := dex_mod_of(data, cls, h.key_mod)
 	h.dex_mod = dex_mod
 	h.max_hp = float(row["hp"][cls])
 	h.hp = h.max_hp
@@ -69,6 +69,12 @@ func make_hero(cls: String, level: int) -> CombatSim.Hero:
 	if level <= int(c("STARTING_GEAR_FLOORS")):   # nothing found yet: the starting gear (data/party.json, Q-95)
 		_starting_gear(h)
 	return h
+
+
+## A class's DEX modifier: its own DEX from CLASSES, or its key stat's if DEX is its key stat (null).
+static func dex_mod_of(p_data: BalanceData, cls: String, key_mod: int) -> int:
+	var cdef: Dictionary = p_data.c("CLASSES")[cls]
+	return key_mod if cdef["dex"] == null else BalanceData.mod(int(cdef["dex"]))
 
 
 ## The class's starting gear (STARTING_GEAR, balance.md §3): on the floors before any found gear is

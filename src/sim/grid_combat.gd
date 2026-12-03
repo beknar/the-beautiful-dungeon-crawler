@@ -287,7 +287,7 @@ func _party_act() -> void:
 			continue
 		h.cd = Rules.action_cooldown(h.weapon_cd, 1.0, float(balance.c("MIN_ACTION_CD_S")))
 		get_actions().cd_total[i] = h.cd
-		hero_strike(h, target, 1.0)
+		hero_strike(h, target, 1.0, h.ranged)
 
 
 ## The monster a ranged attack hits (Q-38, PTY-02): the first living one in the faced direction, in
@@ -296,7 +296,7 @@ func ranged_target() -> FloorMonster:
 	var d: Vector2i = FloorMap.DIRS[party.facing]
 	for k in range(1, light_radius + 1):
 		var p := party.pos + d * k
-		if map.blocks_sight(p):
+		if map.blocks_sight(p) or blockers.has(p):   # a wall, a closed door, or someone in the way
 			return null
 		var m := monster_at(p)
 		if m != null:
@@ -336,11 +336,12 @@ func take_ammo(i: int) -> bool:
 
 
 ## A member's weapon attack on monster m (CMB-06..08), with a damage multiplier (Shadowstep's +25%).
-func hero_strike(h: CombatSim.Hero, m: FloorMonster, mult: float) -> void:
+## `shot`: a ranged weapon's shot, which adds DEX (CMB-07).
+func hero_strike(h: CombatSim.Hero, m: FloorMonster, mult: float, shot := false) -> void:
 	alert(m)
 	var lvl := Rules.level_mult(level, float(balance.c("DAMAGE_PER_LEVEL")))
 	var dmg := Rules.hero_weapon_attack(rng, h, h.atk, m.stats.ac, h.rarity, lvl, mult,
-			float(balance.c("CRIT_CHANCE")), float(balance.c("CRIT_MULT")), bool(balance.c("OFFHAND_ADDS_STAT_MOD")))
+			float(balance.c("CRIT_CHANCE")), float(balance.c("CRIT_MULT")), bool(balance.c("OFFHAND_ADDS_STAT_MOD")), shot)
 	if dmg <= 0.0:
 		messages.append("The %s misses the %s." % [h.cls, m.name])
 		return

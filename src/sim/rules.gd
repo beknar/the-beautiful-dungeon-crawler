@@ -63,11 +63,11 @@ static func level_mult(level: int, per_level: float) -> float:
 ## if `offhand_mod`, with its own die and rarity if set (h.off_die, h.off_rarity). Returns the total
 ## damage, 0 on a miss.
 static func hero_weapon_attack(rng: RandomNumberGenerator, h: CombatSim.Hero, attack_bonus: int, ac: int, rarity: float,
-		lvl_mult: float, mult: float, crit_chance: float, crit_mult: float, offhand_mod: bool) -> float:
+		lvl_mult: float, mult: float, crit_chance: float, crit_mult: float, offhand_mod: bool, shot := false) -> float:
 	var r := roll_hit(rng, attack_bonus, ac, crit_chance)
 	if r == Roll.MISS:
 		return 0.0
-	var stat := float(h.dex_mod) if h.ranged else float(h.key_mod)   # CMB-07: + DEX mod for ranged weapons
+	var stat := float(h.dex_mod) if shot else float(h.key_mod)   # CMB-07: a shot adds DEX, a melee hit the key stat
 	var dmg: float = weapon_damage(rng, h.die, stat, rarity, h.flat, lvl_mult) * mult \
 			* (crit_mult if r == Roll.CRIT else 1.0)
 	if h.twin:

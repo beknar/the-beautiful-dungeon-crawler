@@ -57,11 +57,25 @@ static func expected_t3(data: BalanceData, members: int, kinds: Array) -> float:
 	return total
 
 
+## The rounds a floor holds for one ranged user (INV-10): AMMO_SHOTS_PER_FLOOR, scaled by the floor's
+## fight seconds against a regular floor's; a boss floor adds its boss fight (BOSS_FIGHT_S).
+static func ammo_shots(data: BalanceData, boss: bool) -> float:
+	var seconds := _fight_seconds(data, fight_kinds(data, boss)) + (float(data.c("BOSS_FIGHT_S")) if boss else 0.0)
+	return float(data.c("AMMO_SHOTS_PER_FLOOR")) * seconds / _fight_seconds(data, fight_kinds(data, false))
+
+
+static func _fight_seconds(data: BalanceData, kinds: Array) -> float:
+	var total := 0.0
+	for kind in kinds:
+		total += float(data.c("AMMO_FIGHT_S")[kind])
+	return total
+
+
 ## Rounds of one ranged user's ammunition a kill drops per tier-3 equivalent: the shots the caches
-## don't hold (1 − AMMO_CACHE_SHARE of AMMO_SHOTS_PER_FLOOR) spread over the floor's kills (INV-10).
-static func kill_ammo_rate(data: BalanceData, members: int, kinds: Array) -> float:
-	var dropped := float(data.c("AMMO_SHOTS_PER_FLOOR")) * (1.0 - float(data.c("AMMO_CACHE_SHARE")))
-	return dropped / expected_t3(data, members, kinds)
+## don't hold (1 − AMMO_CACHE_SHARE of ammo_shots) spread over the floor's kills (INV-10).
+static func kill_ammo_rate(data: BalanceData, members: int, boss: bool) -> float:
+	var dropped := ammo_shots(data, boss) * (1.0 - float(data.c("AMMO_CACHE_SHARE")))
+	return dropped / expected_t3(data, members, fight_kinds(data, boss))
 
 
 ## Gold in a purse (Q-101, proposed values): small = GOLD_PURSE_BASE + GOLD_PURSE_PER_FLOOR × floor,

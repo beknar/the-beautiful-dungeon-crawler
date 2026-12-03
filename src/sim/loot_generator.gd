@@ -5,7 +5,7 @@ extends RefCounted
 ## The floor's monsters' expected share of the equipment is held back in `reserve` for them to drop
 ## (WorldSim, MON-02), so fewer than 6 pieces may be placed. Ammunition (INV-10): a ranged weapon lies
 ## with AMMO_WITH_WEAPON rounds, and each member holding a ranged weapon gets AMMO_CACHE_SHARE of
-## AMMO_SHOTS_PER_FLOOR in caches; the floor's monsters drop the rest (WorldSim).
+## the floor's shots (LootBudget.ammo_shots) in caches; the floor's monsters drop the rest (WorldSim).
 ##
 ## - Potions are the best tier found LAG_FLOORS floors after it starts dropping (mana potions too,
 ##   Q-100). Food is random found food until the placed share of the food budget is met.
@@ -113,7 +113,7 @@ func _roll(f: int, boss: bool, heroes: Array, inv: Inventory, equipment_drops :=
 		var ammo := String(db.item(main.id).get("ammo", "")) if main != null else ""
 		if ammo == "":
 			continue
-		var left := roundi(float(data.c("AMMO_SHOTS_PER_FLOOR")) * float(data.c("AMMO_CACHE_SHARE")))
+		var left := roundi(LootBudget.ammo_shots(data, boss) * float(data.c("AMMO_CACHE_SHARE")))
 		while left > 0:
 			var n := mini(left, db.stack_max(ammo))
 			piles.append([{"id": ammo, "count": n, "rarity": 0}])

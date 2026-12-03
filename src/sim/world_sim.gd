@@ -161,7 +161,7 @@ func _start_drops() -> void:
 	ammo_rates.clear()
 	for h in combat.members:   # the ranged users on arrival (INV-10)
 		if h.ammo != "":
-			ammo_rates[h.ammo] = float(ammo_rates.get(h.ammo, 0.0)) + LootBudget.kill_ammo_rate(balance, members, kinds)
+			ammo_rates[h.ammo] = float(ammo_rates.get(h.ammo, 0.0)) + LootBudget.kill_ammo_rate(balance, members, boss)
 
 
 ## Puts the floor's survivor (PTY-04) in the free room nearest half the walking distance to the stairs,
@@ -451,7 +451,15 @@ func pick_up() -> void:
 			continue
 		var w := items.weight(id)
 		var order: Array = range(inventory.packs.size())
-		if items.kind(id) == "ammo":   # ammunition goes to whoever shoots it first (INV-10)
+		if items.kind(id) == "ammo":   # ammunition goes to whoever shoots it, the one with fewest rounds first (INV-10)
+			var shooters: Array = order.filter(func(i: int) -> bool: return combat.members[i].ammo == id)
+			while rest > 0 and not shooters.is_empty():
+				shooters.sort_custom(func(a: int, b: int) -> bool: return combat.ammo_count(a) < combat.ammo_count(b))
+				var i: int = shooters[0]
+				if inventory.weight(i) + w > limit + 1e-9 or inventory.add(i, id, 1, rarity) > 0:
+					shooters.remove_at(0)   # full, or at the weight limit: the others take the rest
+				else:
+					rest -= 1
 			order.sort_custom(func(a: int, b: int) -> bool:
 				var ua := combat.members[a].ammo == id
 				var ub := combat.members[b].ammo == id
@@ -586,7 +594,8 @@ func drop_pending() -> void:
 ##   found food the owed satiety covers drops (a random one each time, while one fits); when the floor's
 ##   last monster dies, what's still owed drops as the smallest found food;
 ## - each `loot` entry of its record (data/monsters.json) by its chance: a family part, its act's essence,
-##   a gold purse (LootBudget.gold_purse); ammunition comes with ranged attacks;
+##   a gold purse (LootBudget.gold_purse), the bestiary's ammunition;
+## - each ranged user's share of the floor's dropped rounds (INV-10), whole rounds as they're owed;
 ## - for a monster with an "equipment" chance, one of the pieces held back for the floor's monsters at
 ##   that chance, and all that's left when the last such monster dies, so the floor's 6 are always found.
 func _drop_for(m: FloorMonster) -> void:

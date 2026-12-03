@@ -81,7 +81,7 @@ func blocked_reason(i: int, action: String) -> String:
 				if combat.ranged_target() == null:
 					return "Nothing in range"
 				if combat.ammo_count(i) == 0:
-					return "Out of %s" % combat.inventory.db.display_name(h.ammo)
+					return "Out of %s" % (combat.inventory.db.display_name(h.ammo) if combat.inventory != null else "ammunition")
 			else:
 				if h.row != "front":
 					return "Needs the front row"
@@ -140,7 +140,7 @@ func perform(i: int, action: String) -> bool:
 			if h.ranged:
 				combat.take_ammo(i)
 			_start_cd(i, base)
-			combat.hero_strike(h, target, 1.0)
+			combat.hero_strike(h, target, 1.0, h.ranged)
 		"use_item":
 			var slot := item_slot(i)
 			item_choice.erase(i)

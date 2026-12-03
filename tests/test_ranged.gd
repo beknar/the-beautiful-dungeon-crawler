@@ -114,7 +114,10 @@ func test_ranged_damage_uses_dex() -> void:   # CMB-07
 	var hits: Array = []
 	for s in 40:
 		rng.seed = s
-		hits.append(Rules.hero_weapon_attack(rng, h, 100, 0, 0.0, 1.0, 1.0, 0.0, 1.0, false))
+		hits.append(Rules.hero_weapon_attack(rng, h, 100, 0, 0.0, 1.0, 1.0, 0.0, 1.0, false, true))
+	rng.seed = 1
+	var melee := Rules.hero_weapon_attack(rng, h, 100, 0, 0.0, 1.0, 1.0, 0.0, 1.0, false)
+	assert_true(melee == 0.0 or is_equal_approx(melee, 1.0), "a melee hit with a bow in hand uses the key stat")
 	assert_true(hits.all(func(d): return d == 0.0 or is_equal_approx(d, 5.0)), "1d1 + DEX 4 (or a miss)")
 	assert_true(hits.has(5.0))
 
@@ -165,6 +168,40 @@ func test_a_ranged_weapon_lies_with_rounds() -> void:   # GDD §11.2b
 				var ammo := String(db.item(String(e["id"])).get("ammo", ""))
 				if ammo != "":
 					assert_true((pile["items"] as Array).any(func(x): return x["id"] == ammo), "%s with %s" % [e["id"], ammo])
+
+
+func test_two_archers_share_the_rounds() -> void:   # review fix
+	var w := _archer(ASSASSIN, 0)
+	w.inventory.worn[SOLDIER]["main_hand"] = Inventory.Stack.new("shortbow")
+	w.inventory.worn[SOLDIER].erase("off_hand")
+	w.refresh_gear()
+	var ahead := w.party.ahead()
+	w.add_loot(ahead, [{"id": "arrows", "count": 21}])
+	w.move(M.FORWARD)
+	assert_eq(_arrows(w, SOLDIER) + _arrows(w, ASSASSIN), 21)
+	assert_true(absi(_arrows(w, SOLDIER) - _arrows(w, ASSASSIN)) <= 1, "split evenly")
+
+
+func test_boss_floors_get_more_rounds() -> void:   # review fix: their extra fights
+	assert_gt(LootBudget.ammo_shots(balance, true), LootBudget.ammo_shots(balance, false))
+	assert_almost_eq(LootBudget.ammo_shots(balance, false), float(balance.c("AMMO_SHOTS_PER_FLOOR")), 0.001)
+
+
+func test_an_older_save_keeps_dex() -> void:   # review fix
+	var w := WorldSim.create(1, 3, dungeon, balance)
+	var d := SaveGame.to_dict(w)
+	for hd: Dictionary in d["heroes"]:
+		hd.erase("dex_mod")
+	var w2 := SaveGame.load_world(d, dungeon, balance)
+	for i in w.combat.members.size():
+		assert_eq(w2.combat.members[i].dex_mod, w.combat.members[i].dex_mod, w.combat.members[i].cls)
+
+
+func test_a_survivor_stops_a_shot() -> void:   # review fix
+	var w := _archer(ASSASSIN, 3)
+	w.add_monster("gut_crawler", Vector2i(5, 1))
+	w.combat.blockers[Vector2i(3, 1)] = WorldSim.SURVIVOR
+	assert_null(w.combat.ranged_target())
 
 
 func test_ammunition_goes_to_its_shooter() -> void:   # INV-10
