@@ -77,6 +77,8 @@ func blocked_reason(i: int, action: String) -> String:
 	var h: CombatSim.Hero = combat.members[i]
 	if not h.alive():
 		return "Unconscious"
+	if Status.has(h.fx, "stunned"):
+		return "Stunned"   # GDD §8.4: no actions
 	match action:
 		"use_item":
 			var why := _use_block(i)
@@ -203,21 +205,20 @@ func _apply(h: CombatSim.Hero, k: Dictionary) -> void:
 		"spell":
 			var target := combat.monster_at(combat.party.ahead())
 			combat.alert(target)
-			var dmg := combat.hero_spell(h, target, rank_value(h, k, "power"))
+			var dmg := combat.hero_spell(h, target, rank_value(h, k, "power"), bool(k.get("melee", false)))
 			if dmg <= 0.0:
 				combat.messages.append("The %s's %s misses the %s." % [h.cls, name, target.name])
 				return
-			combat.messages.append("The %s's %s hits the %s for %d." % [h.cls, name, target.name, ceili(dmg)])
+			combat.messages.append("The %s's %s hits the %s for %d." % [h.cls, name, target.name, ceili(combat.last_took)])
 			combat.check_death(target)
 			var splash := float(k.get("splash", 0.0))
 			if splash > 0.0:   # half damage to the monsters beside the target (Fire)
 				for d in FloorMap.DIRS:
 					var o := combat.monster_at(target.pos + d)
 					if o != null and o != target:
-						o.stats.hp -= dmg * splash
 						combat.alert(o)
-						combat.messages.append("The flames hit the %s for %d." % [o.name, ceili(dmg * splash)])
-						combat.check_death(o)
+						var took := combat.damage_monster(o, dmg * splash)
+						combat.messages.append("The flames hit the %s for %d." % [o.name, ceili(took)])
 		"stun_ahead":   # the monster ahead and, with reach 2, the one on the tile beyond it
 			var step := FloorMap.DIRS[combat.party.facing]
 			for n in range(1, int(k.get("reach", 1)) + 1):
@@ -225,7 +226,7 @@ func _apply(h: CombatSim.Hero, k: Dictionary) -> void:
 				if target == null:
 					continue
 				combat.alert(target)
-				combat.stun(target, rank_value(h, k, "stun_s"))
+				combat.stun(target, rank_value(h, k, "stun_s"))   # (immune "stunned" monsters shrug it off)
 				combat.messages.append("The %s's %s stuns the %s." % [h.cls, name, target.name])
 		"strike_side":
 			var target := _side_monster()
@@ -239,14 +240,14 @@ func _apply(h: CombatSim.Hero, k: Dictionary) -> void:
 		"cure":
 			var target := lowest_hp_member()
 			var before := target.hp
-			target.hp = minf(target.max_hp, target.hp + CombatSim.cure_amount(combat.balance, h.level, target, float(h.key_mod)))
+			combat.heal(target, CombatSim.cure_amount(combat.balance, h.level, target, float(h.key_mod)))
 			combat.messages.append("The %s's Cure heals the %s for %d." % [h.cls, target.cls, roundi(target.hp - before)])
 		"triage":
 			var healed := 0
 			var share := CombatSim.triage_share(combat.balance, Progression.special_rank(combat.balance, h.level))   # one formula with the sim
 			for x in combat.alive_members():
 				if x.hp < float(k["below"]) * x.max_hp:
-					x.hp = minf(x.max_hp, x.hp + share * x.max_hp)
+					combat.heal(x, share * x.max_hp)
 					healed += 1
 			combat.messages.append("The %s's Triage heals %d member%s." % [h.cls, healed, "" if healed == 1 else "s"])
 
@@ -330,17 +331,25 @@ func _ultimate_block(h: CombatSim.Hero) -> String:
 ## holds last half as long on bosses; Execution's kill doesn't work on them.
 func _ultimate(h: CombatSim.Hero, k: Dictionary) -> void:
 	var name := String(k["name"])
-	var lvl := Rules.level_mult(h.level, float(combat.balance.c("DAMAGE_PER_LEVEL"))) * float(combat.mods(h)["dmg_mult"])   # Starving: less (SRV-07)
+	var lvl := Rules.level_mult(h.level, float(combat.balance.c("DAMAGE_PER_LEVEL"))) * combat.dealt_mult(h)   # Starving, Cursed, Weakened
 	var kf := float(combat.balance.row(combat.floor_num)["k_factor"])
+	var rank := Progression.ult_rank(combat.balance, h)
 	combat.messages.append("The %s uses %s!" % [h.cls, name])
 	match String(k["effect"]):
-		"hold_the_line":   # stun every monster on the 4 sides, then guard the back row (STS-03)
-			for m in _adjacent_monsters():
+		"hold_the_line":   # push every monster on the 4 sides back and stun it, then guard the back row
+			for d in 4:
+				var m := combat.monster_at(combat.party.pos + FloorMap.DIRS[d])
+				if m == null:
+					continue
 				combat.alert(m)
+				combat.push_monster(m, int(rank_value(h, k, "push", true)), d)
 				combat.stun(m, rank_value(h, k, "stun_s", true))
-			h.abil["guard_left"] = float(k["guard_s"])
-			h.abil["guard_taken"] = float(k["taken"])
-		"execution":   # x4 (x5) damage, always a crit; a non-boss at or below the threshold dies outright
+			Status.apply(h.fx, "guarding", float(k["guard_s"]), 1.0 - float(k["taken"]))   # STS-03: and takes half
+			if rank >= 3:   # the whole party Shielded
+				for x in combat.alive_members():
+					Status.apply(x.fx, "shielded", float(k["shielded_s"]), float(combat.balance.c("HOLD_THE_LINE_SHIELDED")))
+		"execution":   # Hidden at once, then x4 (x5), always a crit; a non-boss at or below the threshold dies
+			Status.apply(h.fx, "hidden", float(combat._sd("hidden_s")), float(combat._sd("hidden_hit")))
 			var m := _execution_target(h)
 			if h.ranged:
 				combat.take_ammo(combat.members.find(h))
@@ -348,38 +357,46 @@ func _ultimate(h: CombatSim.Hero, k: Dictionary) -> void:
 			if not m.stats.boss and m.stats.hp <= rank_value(h, k, "kill_below", true) * m.stats.max_hp:
 				m.stats.hp = 0.0
 				combat.messages.append("The %s executes the %s." % [h.cls, m.name])
+				combat.check_death(m)
 			else:
 				var stat := float(h.dex_mod) if h.ranged else float(h.key_mod)
 				var dmg := Rules.weapon_damage(combat.rng, h.die, stat, h.rarity, h.flat, lvl) \
 					* rank_value(h, k, "mult", true) * float(combat.balance.c("CRIT_MULT"))
-				m.stats.hp -= dmg
-				combat.messages.append("The %s's %s hits the %s for %d." % [h.cls, name, m.name, ceili(dmg)])
-			combat.check_death(m)
-		"cataclysm":   # every visible monster, no roll
+				var took := combat.damage_monster(m, dmg, not h.ranged)
+				combat.messages.append("The %s's %s hits the %s for %d." % [h.cls, name, m.name, ceili(took)])
+			if m.alive():
+				h.fx.erase("hidden")   # a kill keeps her Hidden
+		"cataclysm":   # every visible monster, no roll; from rank II they Burn
 			var dmg := Rules.spell_damage(rank_value(h, k, "power", true), kf) * lvl
 			for m in _visible_monsters():
 				combat.alert(m)
-				m.stats.hp -= dmg
-				combat.messages.append("%s hits the %s for %d." % [name, m.name, ceili(dmg)])
-				combat.check_death(m)
-		"eye_of_the_storm":   # every monster on the 4 sides, hits x Ki-Strike power at no Ki cost
+				var took := combat.damage_monster(m, dmg)
+				combat.messages.append("%s hits the %s for %d." % [name, m.name, ceili(took)])
+				if m.alive() and rank >= 2:
+					Status.apply(m.fx, "burning", float(k["burn_s"]), took * float(combat._sd("burn_share")) / 0.5,
+						m.stats.ab.get("immune", []))
+		"eye_of_the_storm":   # every monster on the 4 sides, hits x Ki-Strike power at no Ki cost; she parries meanwhile
+			Status.apply(h.fx, "parrying", float(k["busy_s"]))   # she parries every hit while it lasts
 			var dmg := rank_value(h, k, "hits", true) * Rules.spell_damage(float(k["power"]), kf) * lvl
 			for m in _adjacent_monsters():
 				combat.alert(m)
-				m.stats.hp -= dmg
-				combat.messages.append("%s hits the %s for %d." % [name, m.name, ceili(dmg)])
-				combat.check_death(m)
+				var took := combat.damage_monster(m, dmg, true)
+				combat.messages.append("%s hits the %s for %d." % [name, m.name, ceili(took)])
 			h.res = minf(h.pool_max, h.res + rank_value(h, k, "ki_refill", true) * h.pool_max)
-		"miracle":   # revive everyone down, heal everyone else to at least the floor
+			if rank >= 3:
+				Status.apply(h.fx, "hasted", float(k["haste_s"]))
+		"miracle":   # revive everyone down, heal everyone else to at least the floor, then Cleanse
 			var revive := rank_value(h, k, "revive", true)
 			var heal_to := rank_value(h, k, "heal_to", true)
 			for x in combat.members:
 				if x.down:
 					CombatSim.revive_hero(x, revive)
 				elif x.hp < heal_to * x.max_hp:
-					x.hp = heal_to * x.max_hp
+					combat.heal(x, heal_to * x.max_hp - x.hp)
+				Status.cleanse(x.fx)
+				if rank >= 3:
+					Status.apply(x.fx, "second_wind", float(k["second_wind_s"]))
 			combat.messages.append("Everyone gets back up.")
-
 
 ## Execution's target: the monster ahead, or the first in line for a ranged weapon.
 func _execution_target(h: CombatSim.Hero) -> FloorMonster:
@@ -546,7 +563,7 @@ func _use(h: CombatSim.Hero, i: int, slot: int) -> void:
 	match _kind_of(s.id):
 		"hp_potion":
 			var before := h.hp
-			h.hp = minf(h.max_hp, h.hp + amt)
+			combat.heal(h, amt)
 			combat.messages.append("The %s drinks a %s (+%d HP)." % [h.cls, name, roundi(h.hp - before)])
 		"pool_potion":
 			var before := h.res

@@ -156,6 +156,7 @@ static func tags(h: CombatSim.Hero, p_balance: BalanceData) -> Array[String]:
 		out.append("Unconscious")
 	elif h.defending > 0.0:
 		out.append("Defending")
+	out.append_array(Status.tags(h.fx))   # STS-02
 	if p_balance != null and h.satiety >= 0.0:
 		var hunger := Survival.hunger_state(p_balance, h.satiety)
 		if hunger != "Fed":

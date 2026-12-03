@@ -128,7 +128,7 @@ func test_a_rest() -> void:   # SRV-03, SRV-04, SRV-08
 	h.hp = 1.0
 	h.fatigue = 60.0
 	h.satiety = 30.0
-	h.poison_left = 5.0
+	Status.apply(h.fx, "poisoned", 600.0, 0.001)
 	var doc: CombatSim.Hero = w.combat.members[DOCTOR]
 	doc.res = 0.0
 	assert_eq(w.rest(), "")
@@ -138,9 +138,9 @@ func test_a_rest() -> void:   # SRV-03, SRV-04, SRV-08
 	assert_almost_eq(h.fatigue, 0.0, 0.1, "a full meal: fatigue clears")
 	assert_gt(h.satiety, 40.0, "ate a meal")
 	var heal := Survival.rest_heal(balance, h.max_hp, h.con_mod, false)
-	assert_almost_eq(h.hp, minf(h.max_hp, 1.0 + heal), 0.01)
+	assert_almost_eq(h.hp, minf(h.max_hp, 1.0 + heal), 0.05)   # (less the poison while resting)
 	assert_eq(doc.res, doc.pool_max, "Faith refills")
-	assert_eq(h.poison_left, 0.0, "Poisoned is cured (SRV-04)")
+	assert_false(Status.has(h.fx, "poisoned"), "Poisoned is cured (SRV-04)")
 
 
 func test_a_short_rest() -> void:   # SRV-08

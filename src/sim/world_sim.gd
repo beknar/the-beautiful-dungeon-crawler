@@ -256,6 +256,8 @@ func refresh_gear() -> void:
 ## item also lightens a pack.
 func update_encumbrance() -> void:
 	party.step_s = float(balance.c("ENCUMBERED_STEP_CD_S")) if inventory.encumbered() else float(balance.c("STEP_CD_S"))
+	if combat.alive_members().any(func(h): return Status.has(h.fx, "prone")):   # Prone: moving takes longer
+		party.step_s *= float(balance.c("STATUS_DEFAULTS")["prone_step_mult"])
 
 
 ## Moves an item (a drag and drop, INV-04). Returns "" or why it can't, which also goes in the log.
@@ -351,6 +353,9 @@ func _tick() -> void:
 	_drain_events()
 	var fighting := combat.active
 	combat.tick(clock.tick_s)
+	if combat.party_moved:   # knocked back onto a new tile: what's there counts (GDD §8.4)
+		combat.party_moved = false
+		_after_move()
 	if fighting and not combat.active:   # the shared slots are usable again: retry a pile left behind
 		pick_up()
 	_tick_survival(clock.tick_s)
@@ -430,8 +435,7 @@ func _finish_rest() -> void:
 		h.res = h.pool_max
 		h.stamina = h.stamina_max
 		h.fatigue = Survival.rest_fatigue(balance, full, h.fatigue)
-		h.poison_left = 0.0   # SRV-04
-		h.poison_dps = 0.0
+		h.fx.erase("poisoned")   # SRV-04
 	add_message("The party rests." if short == 0 else "Not enough food: a short rest for %d member%s." % [short, "" if short == 1 else "s"])
 	update_encumbrance()
 
@@ -508,6 +512,11 @@ func _shrine_revive(i: int) -> String:
 func move(m: int) -> bool:
 	if clock.paused or combat.game_over or resting > 0.0:   # a resting party stays put (SRV-03)
 		return false
+	if m in [PartyMover.Move.FORWARD, PartyMover.Move.BACK, PartyMover.Move.STRAFE_LEFT, PartyMover.Move.STRAFE_RIGHT]:
+		for h in combat.alive_members():
+			if Status.has(h.fx, "grappled"):   # GDD §8.4: the party can't step while someone is held
+				add_message("%s is grappled!" % GridCombat.who(h))
+				return false
 	var started := party.busy <= 0.0
 	var ok := party.command(m, clock.alpha() * clock.tick_s)
 	if ok and started:
@@ -558,6 +567,12 @@ func _after_move() -> void:
 		travel = 0   # a step buffered on the stairs took the party off them again
 	if party.pos != _checked_pos:
 		_checked_pos = party.pos
+		for h in combat.alive_members():   # Bleeding: the damage doubles on a tile the bleeder moves onto (GDD §8.4)
+			if Status.has(h.fx, "bleeding"):
+				var extra := 0.0
+				for s: Array in h.fx["bleeding"]["stacks"]:
+					extra += float(s[1]) * 0.5
+				combat.damage_member(h, Status.absorb(h.fx, extra))
 		pick_up()
 
 

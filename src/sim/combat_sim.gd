@@ -71,6 +71,9 @@ class Hero:
 	var ult_train := 0.0         # live game: XP earned toward training the ultimate (class-abilities.md)
 	var satiety := -1.0          # live game: 0-100 (SRV-01, Survival); -1 until set (the simulation keeps the party's)
 	var fatigue := 0.0           # live game: rises over time and with fights (SRV-01)
+	var fx: Dictionary = {}      # live game: status effects (Status, STS-01)
+	var parry_left := 0.0        # simulation: Eye of the Storm's parry (every hit while it lasts)
+	var haste_left := 0.0        # simulation: Hasted (Eye of the Storm III): cooldowns run twice as fast
 
 	func alive() -> bool:
 		return not down
@@ -146,6 +149,7 @@ var guard_left := 0.0
 var sanct_left := 0.0
 var barrier := 0.0
 var second_wind_left := 0.0
+var shield_left := 0.0      # Hold the Line III: the party is Shielded
 var gross := 0.0
 var healed := 0.0
 var fallen: Dictionary = {}
@@ -585,7 +589,9 @@ func _tick_timers() -> void:
 	for h in heroes:
 		if h.down:
 			continue
-		h.cd -= TICK * (0.5 if h.slowed > 0.0 else 1.0)   # Slowed: ×2 cooldowns while it lasts (GDD §8.4)
+		h.cd -= TICK * (0.5 if h.slowed > 0.0 else 1.0) * (2.0 if h.haste_left > 0.0 else 1.0)   # Slowed ×2, Hasted ×0.5 cooldowns (GDD §8.4)
+		h.parry_left -= TICK
+		h.haste_left -= TICK
 		h.ult_cd -= TICK   # ultimate cooldowns tick only in combat (Q-84)
 		h.wounded -= TICK
 		h.defending -= TICK
@@ -605,6 +611,7 @@ func _tick_timers() -> void:
 	grappled_left -= TICK
 	sanct_left -= TICK
 	second_wind_left -= TICK
+	shield_left -= TICK
 	for m in monsters:
 		if not m.alive():
 			continue
@@ -667,6 +674,8 @@ func _act_soldier(h: Hero) -> void:
 		for m in _alive_monsters():
 			_stun(m, stun)
 		guard_left = 6.0
+		if ctx.level >= 28:   # rank III: the party is Shielded too
+			shield_left = 8.0
 		h.ult_cd = _ult_cooldown(h)
 		h.cd = _action_cd(h, h.weapon_cd)
 		return
@@ -727,6 +736,9 @@ func _act_martial_artist(h: Hero) -> void:
 		for m in _alive_monsters():
 			_damage_monster(m, hits * 23.0 * _k())
 		h.res = minf(h.pool_max, h.res + (1.0 if ctx.level >= 28 else 0.5) * h.pool_max)
+		h.parry_left = 2.5   # she parries every hit while it lasts
+		if ctx.level >= 28:
+			h.haste_left = 6.0
 		h.ult_cd = _ult_cooldown(h)
 		h.cd = _action_cd(h, 2.5)
 		return
@@ -751,6 +763,9 @@ func _act_occultist(h: Hero) -> void:
 		var power := 380.0 if ctx.level >= 28 else (250.0 if ctx.level >= 18 else 150.0)
 		for m in _alive_monsters():
 			_damage_monster(m, power * _k())
+			if ctx.level >= 18 and m.alive():   # rank II: the targets Burn for 4 s (STATUS_DEFAULTS burn_share every 0.5 s)
+				m.dot_dps = maxf(m.dot_dps if m.dot_left > 0.0 else 0.0, float(ctx.data.c("STATUS_DEFAULTS")["burn_share"]) / 0.5 * power * _k())
+				m.dot_left = maxf(m.dot_left, 4.0)
 		h.ult_cd = _ult_cooldown(h)
 		h.cd = _action_cd(h, 2.0)
 		return
@@ -894,12 +909,16 @@ func _pick_target(rel: int, m: Monster = null) -> Hero:
 ## `from_rel`: the direction the hit comes from, relative to the party's facing (-1 = no direction).
 ## A back-row member hit from a side or the rear takes BACK_ROW_FLANK_TAKEN of it (CMB-15, Q-92).
 func _hit_hero(target: Hero, raw: float, crit: bool, wound: bool, from_rel: int = -1) -> void:
+	if target.parry_left > 0.0:   # Eye of the Storm: she parries every hit
+		return
 	var dmg := Rules.monster_damage(ctx.rng, raw, target.armor, _crit_mult() if crit else 1.0)
 	dmg *= Rules.flank_taken(target.row, from_rel, float(ctx.data.c("BACK_ROW_FLANK_TAKEN")))
 	if guard_left > 0.0 and target.cls == "Soldier":
 		dmg *= 0.5
 	if sanct_left > 0.0:
 		dmg *= 0.5
+	if shield_left > 0.0:   # Hold the Line III
+		dmg *= 1.0 - float(ctx.data.c("HOLD_THE_LINE_SHIELDED"))
 	if wound:
 		target.wounded = 6.0
 	_apply_damage(target, dmg)

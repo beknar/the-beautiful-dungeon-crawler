@@ -687,6 +687,17 @@
    }
   },
   "SHORT_REST_FATIGUE": 25,
+  "STATUS_DEFAULTS": {
+   "curse_dealt": 0.15,
+   "blessed_hit": 2,
+   "hidden_hit": 5,
+   "hidden_s": 2.0,
+   "focused_regen": 1.5,
+   "burn_share": 0.05,
+   "second_wind_hp": 0.4,
+   "prone_step_mult": 2.0
+  },
+  "HOLD_THE_LINE_SHIELDED": 0.25,
   "SHRINE_REVIVE_GOLD": 20,
   "DEFIB_OUT_OF_COMBAT_COST": 30,
   "SIM_EST_FIGHT_S": 35,
@@ -979,7 +990,7 @@
    "15": 1.79,
    "20": 2.88,
    "25": 3.3,
-   "30": 4.57
+   "30": 4.8
   },
   "BOSS_DAMAGE_SPLIT": {
    "basic": 0.3,
@@ -2623,7 +2634,7 @@
    "hp_scale": 1.52,
    "elite_hp_scale": 1.4,
    "boss_hp": 10541,
-   "boss_dps_raw": 173.7
+   "boss_dps_raw": 182.4
   }
  ]
 }

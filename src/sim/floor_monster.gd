@@ -18,6 +18,7 @@ var stun_left := 0.0       # Stunned (Shield Bash): no moving, no attacking
 var spawn := -1            # its index in the floor's spawns (FloorMap.spawns), for the floor's changes; -1 if added later
 var fight := "regular"     # the kind of fight it makes (FATIGUE_PER_FIGHT, LootBudget.fight_kinds): regular, elite, wanderer, boss
 var dead_counted := false  # its death has been counted (message, drops); not the simulation's `fled`
+var fx: Dictionary = {}    # status effects (Status, STS-01); Stunned is stun_left
 
 
 static func make(p_id: String, record: Dictionary, p_pos: Vector2i, balance: BalanceData, floor_num: int) -> FloorMonster:
@@ -26,7 +27,10 @@ static func make(p_id: String, record: Dictionary, p_pos: Vector2i, balance: Bal
 	m.name = String(record["name"])
 	m.pos = p_pos
 	m.from_pos = p_pos
-	m.stats = CombatSim.make_monster(balance, balance.row(floor_num), int(record["tier"]))
+	if balance.monster_types.has(p_id):   # its AI and abilities too (data/monsters.json, Q-45)
+		m.stats = CombatSim.make_typed(balance, balance.row(floor_num), p_id)
+	else:
+		m.stats = CombatSim.make_monster(balance, balance.row(floor_num), int(record["tier"]))
 	m.move_cd_s = float(record["move_cd_s"])   # attack speed is the balance model's (stats.attack_cd)
 	return m
 
