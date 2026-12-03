@@ -8,6 +8,7 @@
 			"potion": 30,
 			"food": 30,
 			"ammo": 30,
+			"scroll": 30,
 			"material": 60
 		},
 		"rarity_names": [
@@ -1832,6 +1833,18 @@
 			"value": 75.0,
 			"floors": [
 				28,
+				29
+			]
+		},
+		"revive_scroll": {
+			"name": "Revive Scroll",
+			"kind": "scroll",
+			"slot": "",
+			"revive_hp": 0.25,
+			"weight": 0.1,
+			"value": 50.0,
+			"floors": [
+				1,
 				29
 			]
 		},

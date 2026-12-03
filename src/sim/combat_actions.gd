@@ -288,7 +288,8 @@ func _best_of(i: int, want: String) -> int:
 	return best
 
 
-## "hp_potion", "pool_potion", "food", or "" for an item Use Item can't use.
+## "hp_potion", "pool_potion", "food", "revive", or "" for an item Use Item can't use. The smart pick
+## (item_slot) never takes a revive scroll: it's used only when tapped (Q-99).
 func _kind_of(id: String) -> String:
 	var db := combat.inventory.db
 	match db.kind(id):
@@ -296,7 +297,17 @@ func _kind_of(id: String) -> String:
 			return "hp_potion" if String(db.item(id)["restores"]) == "hp" else "pool_potion"
 		"food":
 			return "food"
+		"scroll":
+			return "revive"
 	return ""
+
+
+## The member a revive scroll would bring back: the first unconscious one in party order, or -1.
+func _revive_target() -> int:
+	for j in combat.members.size():
+		if combat.members[j].down:
+			return j
+	return -1
 
 
 ## How much of HP (or the pool) an item restores for h.
@@ -335,26 +346,39 @@ func _use_block(i: int) -> String:
 					return "The %s uses Stamina" % h.cls
 				if h.res >= h.pool_max:
 					return "%s is full" % _pool_name(h, "pool")
+			"revive":
+				if _revive_target() < 0:
+					return "No one is down"
 			_:
 				if h.hp >= h.max_hp:
 					return "HP is full"
 		return ""
 	if item_slot(i) >= 0:
 		return ""
-	for s: Inventory.Stack in combat.inventory.packs[i]:
-		if s != null and _kind_of(s.id) != "":
+	for s: Inventory.Stack in combat.inventory.packs[i]:   # a scroll is never the smart pick
+		if s != null and not _kind_of(s.id) in ["", "revive"]:
 			return "HP and %s are full" % _pool_name(h, "pool") if h.uses_pool() else "HP is full"
 	return "Nothing to use"
 
 
 ## Uses the item in member i's pack slot: a potion restores its share at once, food heals over its
-## time (SRV-05). Satiety comes with hunger (Survival).
+## time (SRV-05), a revive scroll brings the first unconscious member back (Q-99). Satiety comes with
+## hunger (Survival).
 func _use(h: CombatSim.Hero, i: int, slot: int) -> void:
 	var place := Inventory.pack_at(i, slot)
 	var s := combat.inventory.at(place)
 	var db := combat.inventory.db
 	var it := db.item(s.id)
 	var name := db.display_name(s.id, s.rarity)
+	if _kind_of(s.id) == "revive":
+		var t := _revive_target()
+		if t < 0:
+			return   # no one is down any more: the scroll is kept
+		var target: CombatSim.Hero = combat.members[t]
+		CombatSim.revive_hero(target, float(it["revive_hp"]))
+		combat.messages.append("The %s reads a %s: the %s gets up (%d HP)." % [h.cls, name, target.cls, roundi(target.hp)])
+		combat.inventory.take_one(place)
+		return
 	var amt := _restores(h, s.id)
 	match _kind_of(s.id):
 		"hp_potion":

@@ -25,7 +25,7 @@ RULES = {
     "pack_slots": 25,
     "weight_limit": 240,
     "shared_slots": 60,
-    "stack": {"potion": 30, "food": 30, "ammo": 30, "material": 60},
+    "stack": {"potion": 30, "food": 30, "ammo": 30, "scroll": 30, "material": 60},
     "rarity_names": ["Common", "Uncommon", "Rare", "Very Rare", "Legendary"],
     "rarity_bonus": [0, 1, 2, 3, 5],
     "slots": ["head", "body", "main_hand", "off_hand", "ring_1", "ring_2", "amulet", "cloak"],
@@ -144,6 +144,10 @@ def build() -> dict:
             add({"name": f"{row['Tier']} {word} Potion", "kind": "potion", "slot": "", "restores": kind,
                  "amount": round(num(row[col]) / 100.0, 2), "tier": tier, "weight": 1.0,
                  "value": num(row["Value"]), "floors": floors(row["Floors"])})
+
+    for row in tables(text, "11.5a Scrolls")[0]:   # Q-99
+        add({"name": row["Item"], "kind": "scroll", "slot": "", "revive_hp": round(num(row["Revive HP"]) / 100.0, 2),
+             "weight": num(row["Wt"]), "value": num(row["Value"]), "floors": floors(row["Floors"])})
 
     found, grass = tables(text, "11.6 Food")
     for source, rows, col in (("found", found, "Found food"), ("grass", grass, "Found in grass")):

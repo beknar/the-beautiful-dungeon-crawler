@@ -168,15 +168,16 @@ With about 2.75 minutes of exploring between fights, a party reaches Tired after
 
 ### Treasure: food, potions, equipment
 
-The floor generator places loot against a **budget per floor**, not by pure chance, so supply stays steady across seeds.
+The floor generator places loot against a **budget per floor**, not by pure chance, so supply stays steady across seeds. The counts are in one place, `src/sim/loot_budget.gd`, used by both the live game's placed loot (`LootGenerator`, built 2026-12-02, Q-99) and the simulation. The live game places the placed shares now; monster drops, gold and ammunition are still to come.
 
 | Loot | Budget |
 |---|---|
 | **Food** | **95 satiety per party member per floor-hour**, 5% less than a member burns. Boss floors take an hour like the rest, so they get the same food (they had 1.5× while they were 90 minutes, Q-10). Sources: **40% monster drops** (in proportion to monster tier, so a tier-4 drops about 2.2× as much as a tier-3), **40% placed** in rooms and chests, **20% grass** (moved to placed on floors without grass). Cooking is meant to cover the gap (GDD §11.9, Q-44; the simulation doesn't model crafting yet) |
 | **Healing potions** | **1 per party member per floor**, of the best tier found 2 floors after it starts dropping. **From floor 16, regular floors drop 1 per 2 members** (rounded up: 3 for a full party). Boss floors keep the full supply (Q-87) |
-| **Mana potions** | **1 per Mana, Faith or Ki user per floor**. A mana potion restores whichever of the three the drinker uses (Q-48) |
-| **Equipment** | **6 pieces per floor**, weighted toward the newest items available. Rarity weights (Common / Uncommon / Rare / Very Rare / Legendary): floors 1–5: 85/15/0/0/0. 6–12: 40/45/15/0/0. 13–20: 15/40/35/10/0. 21–27: 0/25/40/30/5. 28–30: 0/0/35/45/20. That matches the expected rarity bonus in §2 for a party keeping its best finds |
-| **Revive scrolls** | **1 on every odd floor** (1, 3 … 29, Q-71). Not in the simulation yet |
+| **Mana potions** | **1 per Mana, Faith or Ki user per floor**, of the same tier as the healing potions *(proposed, Q-100)*. A mana potion restores whichever of the three the drinker uses (Q-48) |
+| **Equipment** | **6 pieces per floor**, weighted toward the newest items available. Rarity weights (Common / Uncommon / Rare / Very Rare / Legendary): floors 1–5: 85/15/0/0/0. 6–12: 40/45/15/0/0. 13–20: 15/40/35/10/0. 21–27: 0/25/40/30/5. 28–30: 0/0/35/45/20. That matches the expected rarity bonus in §2 for a party keeping its best finds. "Newest" *(proposed, Q-100)*: an item first found within the last `LOOT_NEW_ITEM_FLOORS` (5) floors is `LOOT_NEW_ITEM_WEIGHT` (3) times as likely. Floor 30 uses floor 29's items (`LOOT_LAST_ITEM_FLOOR`) until the boss's fixed loot (Q-32). Floor 1's pieces start with the party's upgrades (Q-95, Q-99) |
+| **Revive scrolls** | **1 on every odd floor** (1, 3 … 29, Q-71). Brings an unconscious member back with 25% HP (Q-99). Not in the simulation yet |
+| **Piles** | Each equipment piece and scroll lies alone; potions and food lie in piles of 1 to `LOOT_PILE_MAX` (3) *(proposed, Q-100)*. Piles go one per room in turn, never in the start room, and the party picks one up by walking onto it (Q-99) |
 | **Ammunition** | About 90% of the shots each ranged user fires on the floor (Q-47, GDD §11.2b). Not in the simulation yet |
 
 ### Floor pacing

@@ -16,7 +16,15 @@ var items: ItemDB
 var inventory: Inventory
 var gear: Gear
 var messages: Array[String] = []   # every message, oldest first; the HUD shows the last 10 (UI-04)
+## The floor's loot piles (ITM-05): {"pos": Vector2i, "items": [{"id", "count", "rarity"}]}. A pile
+## the party has emptied stays with no items. Part of the floor's changes until saving exists (SAV-02).
+var loot: Array[Dictionary] = []
+var loot_revision := 0   # goes up whenever a pile changes, for views
 var _base: Array[Dictionary] = []  # each member's stats before gear (Gear.base_of)
+var _checked_pos := Vector2i(-1, -1)   # the tile last checked for loot, so a pile is picked up once per visit
+
+const COMBAT_SALT := 0x5bd1e995
+const LOOT_SALT := 0x2c1b3c6d
 
 
 static func create(p_floor: int, campaign_seed: int, p_dungeon: DungeonData, p_balance: BalanceData) -> WorldSim:
@@ -25,9 +33,14 @@ static func create(p_floor: int, campaign_seed: int, p_dungeon: DungeonData, p_b
 	w.balance = p_balance
 	w.floor_num = p_floor
 	w.map = FloorGenerator.generate(p_floor, FloorGenerator.floor_seed(campaign_seed, p_floor), p_dungeon)
-	w._setup(FloorGenerator.floor_seed(campaign_seed ^ 0x5bd1e995, p_floor))
+	w._setup(FloorGenerator.floor_seed(campaign_seed ^ COMBAT_SALT, p_floor))
 	for s in w.map.spawns:
 		w.add_monster(String(s["monster"]), s["pos"])
+	# Loot depends on the party, so it's rolled here with its own RNG, not by the floor generator (ITM-05).
+	var loot_rng := RandomNumberGenerator.new()
+	loot_rng.seed = FloorGenerator.floor_seed(campaign_seed ^ LOOT_SALT, p_floor)
+	w.loot = LootGenerator.generate(w.map, p_floor, p_dungeon.is_boss_floor(p_floor), w.combat.members,
+			w.inventory, w.items, p_balance, loot_rng)
 	return w
 
 
@@ -187,7 +200,10 @@ func _tick() -> void:
 	if party.tick(clock.tick_s):
 		_after_move()
 	_drain_events()
+	var fighting := combat.active
 	combat.tick(clock.tick_s)
+	if fighting and not combat.active:   # the shared slots are usable again: retry a pile left behind
+		pick_up()
 	update_encumbrance()
 	_drain_events()
 
@@ -239,6 +255,75 @@ func recent_messages(n: int = 10) -> Array:
 
 func _after_move() -> void:
 	automap.reveal(map, party.pos, light_radius)
+	if party.pos != _checked_pos:
+		_checked_pos = party.pos
+		pick_up()
+
+
+## Puts a loot pile on tile p (tests and tools; create() rolls the floor's own).
+func add_loot(p: Vector2i, entries: Array) -> void:
+	var items_copy: Array = []
+	for e: Dictionary in entries:
+		items_copy.append({"id": String(e["id"]), "count": int(e.get("count", 1)), "rarity": int(e.get("rarity", 0))})
+	loot.append({"pos": p, "items": items_copy})
+	loot_revision += 1
+
+
+## The loot pile on tile p with something in it, or {}.
+func loot_at(p: Vector2i) -> Dictionary:
+	for pile in loot:
+		if pile["pos"] == p and not (pile["items"] as Array).is_empty():
+			return pile
+	return {}
+
+
+## Picks up the pile on the party's tile, if any (walking over it, Q-99): each item goes to the first
+## pack in party order with room for it that stays within the weight limit, stacks first, else the
+## first pack with room (MOV-11); equipment no pack can take goes to the shared slots out of combat
+## (INV-01). Whatever doesn't fit stays in the pile.
+func pick_up() -> void:
+	var pile := loot_at(party.pos)
+	if pile.is_empty():
+		return
+	var found: Array[String] = []
+	var left_names: Array[String] = []
+	var left: Array = []
+	var limit := inventory.weight_limit()
+	for e: Dictionary in pile["items"]:
+		var id := String(e["id"])
+		var rarity := int(e["rarity"])
+		var rest := int(e["count"])
+		var w := items.weight(id)
+		for i in inventory.packs.size():   # first, packs that stay within the weight limit
+			if rest <= 0:
+				break
+			var fits := rest if w <= 0.0 else mini(rest, floori((limit - inventory.weight(i)) / w + 1e-9))
+			if fits > 0:
+				rest -= fits - inventory.add(i, id, fits, rarity)
+		for i in inventory.packs.size():   # then any pack with room
+			if rest <= 0:
+				break
+			rest = inventory.add(i, id, rest, rarity)
+		while rest > 0 and not combat.active and inventory.add_shared(id, rarity):
+			rest -= 1
+		var got := int(e["count"]) - rest
+		if got > 0:
+			found.append(_count_name(id, rarity, got))
+		if rest > 0:
+			left.append({"id": id, "count": rest, "rarity": rarity})
+			left_names.append(_count_name(id, rarity, rest))
+	pile["items"] = left
+	loot_revision += 1
+	if not found.is_empty():
+		add_message("Found: %s." % ", ".join(found))
+		_item_result("")
+	if not left_names.is_empty():
+		add_message("Left behind (packs full): %s." % ", ".join(left_names))
+
+
+func _count_name(id: String, rarity: int, n: int) -> String:
+	var name := items.display_name(id, rarity)
+	return name if n == 1 else "%s ×%d" % [name, n]
 
 
 func _drain_events() -> void:

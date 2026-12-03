@@ -1,7 +1,7 @@
 class_name MapCanvas
 extends Control
 ## Draws the auto-map (MOV-08, UI-08): explored tiles, closed doors (filled), open doors (outlined),
-## stairs and the party arrow. As the minimap it centers on the party at a fixed tile size; as the full
+## stairs, loot piles (a dot, ITM-05) and the party arrow. As the minimap it centers on the party at a fixed tile size; as the full
 ## map it fits the whole floor below a title strip. It redraws only when the party moves or turns,
 ## the auto-map grows, or a tile changes. Quest stars arrive with quests (Vertical Slice).
 
@@ -13,6 +13,7 @@ const DOOR := Color("#c9a45c")
 const STAIRS_DOWN := Color("#e8dfcf")
 const STAIRS_UP := Color("#5d8fe0")
 const ARROW := Color("#f4ecdf")
+const LOOT := Color("#e8c25a")
 const TITLE_H := 40.0   # full map only
 
 var world: WorldSim
@@ -38,7 +39,8 @@ func _gui_input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if world == null or not is_visible_in_tree():
 		return
-	var key := [world.party.pos, world.party.facing, world.automap.seen_count(), world.map.revision, size]
+	var key := [world.party.pos, world.party.facing, world.automap.seen_count(), world.map.revision,
+		world.loot_revision, size]
 	if key != _drawn_key:
 		_drawn_key = key
 		queue_redraw()
@@ -87,6 +89,10 @@ func _draw() -> void:
 					draw_rect(r, STAIRS_UP)
 				_:
 					draw_rect(r, FLOOR)
+	for pile in world.loot:   # a dot on each seen tile that still holds loot
+		var p: Vector2i = pile["pos"]
+		if auto.is_seen(p) and not (pile["items"] as Array).is_empty():
+			draw_circle(_origin + (Vector2(p) + Vector2(0.5, 0.5)) * _px, maxf(1.5, _px * 0.25), LOOT)
 	_draw_arrow()
 	if fit_whole_floor:
 		draw_rect(Rect2(Vector2.ZERO, size), HudTheme.BORDER_STRONG, false, 2.0)
