@@ -687,6 +687,16 @@
    }
   },
   "SHORT_REST_FATIGUE": 25,
+  "STATUS_DEFAULTS": {
+   "curse_dealt": 0.15,
+   "blessed_hit": 2,
+   "hidden_hit": 5,
+   "hidden_s": 2.0,
+   "focused_regen": 1.5,
+   "burn_share": 0.05,
+   "second_wind_hp": 0.4,
+   "prone_step_mult": 2.0
+  },
   "SHRINE_REVIVE_GOLD": 20,
   "DEFIB_OUT_OF_COMBAT_COST": 30,
   "SIM_EST_FIGHT_S": 35,

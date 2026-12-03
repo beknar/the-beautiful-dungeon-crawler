@@ -218,6 +218,12 @@ SIM_POLICIES = {
                  "snack": "any", "rest_before_boss": False, "defib_out": False, "heal_out": None},
 }
 SHORT_REST_FATIGUE = 25         # a short rest (not enough food) only brings fatigue down to this
+# Status-effect values the GDD leaves to "the source" when no data gives one (GDD §8.4; proposed, Q-109):
+# Cursed's cut to damage dealt (the GDD's 15%), Blessed's and Hidden's bonus to hit, how long Execution's
+# Hidden lasts, Focused's regeneration multiplier, Burning's damage every 0.5 s as a share of the hit that
+# set it (like Bleeding's), Second Wind's HP, and how much slower a Prone party walks.
+STATUS_DEFAULTS = {"curse_dealt": 0.15, "blessed_hit": 2, "hidden_hit": 5, "hidden_s": 2.0, "focused_regen": 1.5,
+                   "burn_share": 0.05, "second_wind_hp": 0.4, "prone_step_mult": 2.0}
 SHRINE_REVIVE_GOLD = 20         # a shrine revive until floors have a gold budget (PTY-08, Q-19); the simulation revives for free at a rest
 DEFIB_OUT_OF_COMBAT_COST = 30   # Faith for Defibrillate out of combat (half the in-combat cost)
 SIM_EST_FIGHT_S = 35            # the simulation's walking time per floor = floor minutes minus this per fight
