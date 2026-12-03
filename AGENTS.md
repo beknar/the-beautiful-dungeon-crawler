@@ -51,7 +51,7 @@ addons/godot_ai/    godot-ai 4.4.2 MCP editor addon (third-party; don't edit)
 addons/gut/         GUT 9.7.1 unit-test framework (third-party; don't edit)
 data/balance.json   generated balance constants and per-floor tables (from tools/balance_model.py)
 data/dungeon.json   hand-authored exploration and floor-generation constants (tick, light radius, floor sizes, rooms, doors, encounters)
-data/monsters.json  monster types (name, act, tier, walking speed, and its AI profile and abilities: approved for all six acts); stats come from the tier and balance.json. The balance simulation uses the typed monsters on their act's floors
+data/monsters.json  monster types (name, act, tier, walking speed, its loot table, and its AI profile and abilities: approved for all six acts); stats come from the tier and balance.json. The balance simulation uses the typed monsters on their act's floors
 data/party.json     the starting character (start), the five-member test party (members), suggested names, placeholder looks, and each class's starting gear and pack (loadout)
 data/items.json     every item in GDD §11 plus the inventory rules (stacks, pack, weight limit, class gear limits). Generated: edit the GDD §11 tables, then run python -I tools/gen_items.py
 data/actions.json   combat actions: CMB-05 order, each class's level-1 Cast and Special Move (read by CombatActions)

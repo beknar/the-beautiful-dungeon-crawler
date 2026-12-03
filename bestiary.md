@@ -216,7 +216,7 @@ Drafted and **approved 2026-11-30** for the floor-1 vertical slice and the rest 
 | **hunter** | Usually comes at the front, sometimes circles to a side or the rear (60/30/10 in the simulation). A quarter of the time it attacks the member with the lowest HP that it can reach, otherwise anyone (Q-92) |
 | **guard** | Never leaves its room and holds the doorway. Doesn't give up the chase while the party is in its room |
 
-**Loot.** Every monster carries its share of the floor's food budget (40% of a floor's food comes from monsters, in proportion to tier, `balance.md` §5). The table lists only what comes on top of that. Gold purses (small, medium, large) get amounts when floors have a gold budget (Q-19). Crafting materials are the monster family parts of the crafting design (Q-44, GDD §11.9; named in the table since 2026-12-01). Equipment comes only from tier-4 monsters, minibosses, bosses and chests, all out of the floor's 6 pieces.
+**Loot.** The tables below are in `data/monsters.json` as each monster's `loot` (MON-02, built 2026-12-02; Q-104 lists how they're read). Every monster carries its share of the floor's food budget (40% of a floor's food comes from monsters, in proportion to tier, `balance.md` §5). The table lists only what comes on top of that. Gold purses (small, medium, large) get amounts when floors have a gold budget (Q-19). Crafting materials are the monster family parts of the crafting design (Q-44, GDD §11.9; named in the table since 2026-12-01). Equipment comes only from tier-4 monsters, minibosses, bosses and chests, all out of the floor's 6 pieces.
 
 | # | Monster | Tier | Abilities | AI | Extra loot |
 |---|---|---|---|---|---|

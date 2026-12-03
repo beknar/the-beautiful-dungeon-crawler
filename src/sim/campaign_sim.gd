@@ -442,12 +442,7 @@ func _play_floor(f: int) -> Dictionary:
 	var st := _new_stats(f)
 	var boss_floor := f % 5 == 0
 	_level_up(f)
-	var kinds: Array = []
-	var mix: Dictionary = c("FIGHT_MIX")
-	var scale := float(c("BOSS_FLOOR_FIGHT_SCALE")) if boss_floor else 1.0
-	for kind in mix.keys():
-		for i in range(int(round(float(mix[kind]) * scale))):
-			kinds.append(kind)
+	var kinds: Array = LootBudget.fight_kinds(data, boss_floor)   # the same fights the live floor's kill food expects
 	for i in range(kinds.size() - 1, 0, -1):   # deterministic shuffle
 		var j := rng.randi_range(0, i)
 		var tmp = kinds[i]
@@ -462,11 +457,7 @@ func _play_floor(f: int) -> Dictionary:
 	var recruits := recruit_floors.has(f) and party.size() < 5
 	var members := mini(5, party.size() + (1 if recruits else 0))
 	var budget := LootBudget.food_satiety(data, minutes, members)   # the same budget the floor places (ITM-05)
-	var sources: Dictionary = c("FOOD_SOURCES")
-	var expected_t3 := 0.0
-	for kind in kinds:
-		expected_t3 += float(c("SIM_FIGHT_BUDGET_T3")[kind]) * members
-	var kill_rate := budget * float(sources["kills"]) / expected_t3
+	var kill_rate := LootBudget.kill_food_rate(data, budget, members, kinds)   # the live floor's drops use it too
 	var walk_food := budget * LootBudget.placed_food_share(data) / n
 	heal_potions += LootBudget.heal_potions(data, f, members, boss_floor)
 	res_potions += LootBudget.mana_potions(data, party.filter(func(h): return h.uses_pool()).size())

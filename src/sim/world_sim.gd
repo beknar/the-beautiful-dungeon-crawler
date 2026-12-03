@@ -29,6 +29,12 @@ var travel := 0
 ## `recruit_met`; the screen then asks who they are and calls recruit().
 var recruit_pos := Vector2i(-1, -1)
 var recruit_met := false
+## Monster drops (MON-02, Q-101): the equipment pieces held back for the floor's monsters, the kill food
+## owed so far (satiety), the satiety a tier-3 kill earns, and the RNG the drops are rolled with.
+var equipment_reserve: Array = []
+var food_owed := 0.0
+var kill_rate := 0.0
+var drop_rng := RandomNumberGenerator.new()
 var _base: Array[Dictionary] = []  # each member's stats before gear (Gear.base_of); the campaign's
 var _checked_pos := Vector2i(-1, -1)   # the tile last checked for loot, so a pile is picked up once per visit
 var _generated := PackedByteArray()   # the tiles as generated, to tell this floor's changes apart
@@ -36,6 +42,8 @@ var _generated := PackedByteArray()   # the tiles as generated, to tell this flo
 const COMBAT_SALT := 0x5bd1e995
 const LOOT_SALT := 0x2c1b3c6d
 const RECRUIT_SALT := 0x68e31da4
+const DROP_SALT := 0x1b873593
+const GOLD := "gold"   # a pile entry of gold coins: its count is the amount (ECO-01)
 const SURVIVOR := "survivor"
 
 
@@ -65,8 +73,14 @@ static func enter(c: Campaign, f: int, arrive := "start", resume := false) -> Wo
 	if state.is_empty():   # loot depends on the party, so it's rolled on the first visit (ITM-05)
 		var loot_rng := RandomNumberGenerator.new()
 		loot_rng.seed = FloorGenerator.floor_seed(c.seed ^ LOOT_SALT, f)
+		var drops := 0.0   # the equipment the floor's monsters are expected to drop (MON-02)
+		for m in w.combat.monsters:
+			for e: Dictionary in c.dungeon.monsters.get(m.id, {}).get("loot", []):
+				if e["what"] == "equipment":
+					drops += float(e["chance"])
 		w.loot = LootGenerator.generate(w.map, f, c.dungeon.is_boss_floor(f), w.combat.members, w.inventory,
-				w.items, c.balance, loot_rng)
+				w.items, c.balance, loot_rng, drops, w.equipment_reserve)
+		w._start_drops()
 	else:
 		w.apply_floor_state(state, resume)
 	if c.has_recruit(f):
@@ -130,6 +144,15 @@ func _arrive_at(p: Vector2i) -> void:
 			break
 	party.from_facing = party.facing
 	_checked_pos = p
+
+
+## The floor's kill-food rate for the party now (as the simulation sets it) and its drop RNG.
+func _start_drops() -> void:
+	var boss := dungeon.is_boss_floor(floor_num)
+	var members := combat.members.size()
+	kill_rate = LootBudget.kill_food_rate(balance, LootBudget.food_satiety(balance,
+			LootBudget.floor_minutes(balance, boss), members), members, LootBudget.fight_kinds(balance, boss))
+	drop_rng.seed = FloorGenerator.floor_seed(campaign.seed ^ DROP_SALT, floor_num)
 
 
 ## Puts the floor's survivor (PTY-04) in the free room nearest half the walking distance to the stairs,
@@ -413,6 +436,10 @@ func pick_up() -> void:
 		var id := String(e["id"])
 		var rarity := int(e["rarity"])
 		var rest := int(e["count"])
+		if id == GOLD:   # gold goes to the party's purse, whatever the packs hold (ECO-01, UI-10)
+			inventory.gold += rest
+			found.append("%d gold" % rest)
+			continue
 		var w := items.weight(id)
 		for i in inventory.packs.size():   # first, packs that stay within the weight limit
 			if rest <= 0:
@@ -456,7 +483,9 @@ func floor_state() -> Dictionary:
 	for m in combat.monsters:
 		if m.spawn >= 0:
 			mons.append({"spawn": m.spawn, "dead": not m.alive(), "state": SaveGame.monster_to_dict(m)})
-	return {"tiles": tiles, "seen": automap.seen.duplicate(), "monsters": mons, "loot": loot.duplicate(true)}
+	return {"tiles": tiles, "seen": automap.seen.duplicate(), "monsters": mons, "loot": loot.duplicate(true),
+		"reserve": equipment_reserve.duplicate(true), "food_owed": food_owed, "kill_rate": kill_rate,
+		"drop_rng": [drop_rng.seed, drop_rng.state]}
 
 
 ## Puts a floor's kept changes back on the freshly generated floor (floor_state()). Monsters that were
@@ -479,7 +508,7 @@ func apply_floor_state(state: Dictionary, keep_alert := false) -> void:
 		SaveGame.monster_from_dict(m, e["state"])
 		if bool(e["dead"]):
 			m.stats.hp = 0.0
-			m.stats.fled = true   # its death is already counted
+			m.dead_counted = true   # its death and drops are already counted
 		if not keep_alert:
 			m.alerted = false
 			m.lost_s = 0.0
@@ -488,6 +517,15 @@ func apply_floor_state(state: Dictionary, keep_alert := false) -> void:
 	for pile: Dictionary in state.get("loot", []):
 		loot.append(pile.duplicate(true))
 	loot_revision += 1
+	equipment_reserve = (state.get("reserve", []) as Array).duplicate(true)
+	food_owed = float(state.get("food_owed", 0.0))
+	if state.has("kill_rate"):
+		kill_rate = float(state["kill_rate"])
+		var r: Array = state.get("drop_rng", [0, 0])
+		drop_rng.seed = int(r[0])
+		drop_rng.state = int(r[1])
+	else:   # a floor kept before monster drops existed: start them now
+		_start_drops()
 
 
 func _count_name(id: String, rarity: int, n: int) -> String:
@@ -515,3 +553,106 @@ func _drain_events() -> void:
 	for text in combat.messages:
 		add_message(text)
 	combat.messages.clear()
+	drop_pending()
+
+
+## Rolls the drops of monsters that died since the last look (GridCombat.deaths). A save calls it first,
+## so no death is saved without its drops.
+func drop_pending() -> void:
+	while not combat.deaths.is_empty():
+		_drop_for(combat.deaths.pop_front())
+
+
+## What a dead monster drops (MON-02, bestiary.md loot, Q-101), in a pile on its tile:
+## - its share of the kill food (40% of the floor's food, by tier): the satiety it earns is owed, and
+##   found food the owed satiety covers drops (a random one each time, while one fits); when the floor's
+##   last monster dies, what's still owed drops as the smallest found food;
+## - each `loot` entry of its record (data/monsters.json) by its chance: a family part, its act's essence,
+##   a gold purse (LootBudget.gold_purse); ammunition comes with ranged attacks;
+## - for a monster with an "equipment" chance, one of the pieces held back for the floor's monsters at
+##   that chance, and all that's left when the last such monster dies, so the floor's 6 are always found.
+func _drop_for(m: FloorMonster) -> void:
+	var rec: Dictionary = dungeon.monsters.get(m.id, {})
+	var entries: Array = []
+	food_owed += float(balance.tier(m.stats.tier)["hp"]) * kill_rate
+	var foods := LootGenerator.found_foods(items, balance, floor_num)
+	while true:
+		var fits := foods.filter(func(id: String) -> bool: return float(items.item(id)["satiety"]) <= food_owed + 1e-9)
+		if fits.is_empty():
+			break
+		var food: String = fits[drop_rng.randi_range(0, fits.size() - 1)]
+		food_owed -= float(items.item(food)["satiety"])
+		_add_entry(entries, {"id": food, "count": 1, "rarity": 0})
+	var last := not combat.monsters.any(func(o: FloorMonster) -> bool: return o.alive() or combat.deaths.has(o))
+	if last and food_owed > 1e-9 and not foods.is_empty():   # the floor's last kill pays what's still owed
+		var smallest := foods[0]
+		for id in foods:
+			if float(items.item(id)["satiety"]) < float(items.item(smallest)["satiety"]):
+				smallest = id
+		_add_entry(entries, {"id": smallest, "count": 1, "rarity": 0})
+		food_owed = 0.0
+	var equipment_chance := 0.0
+	for e: Dictionary in rec.get("loot", []):
+		var chance := float(e["chance"])
+		match String(e["what"]):
+			"item":
+				if drop_rng.randf() < chance:
+					entries.append({"id": String(e["id"]), "count": 1, "rarity": 0})
+			"essence":
+				var essence := _essence_for(String(rec.get("act", "I")))
+				if drop_rng.randf() < chance and essence != "":
+					entries.append({"id": essence, "count": 1, "rarity": 0})
+			"gold":
+				if drop_rng.randf() < chance:
+					entries.append({"id": GOLD, "count": LootBudget.gold_purse(balance, String(e["size"]), floor_num), "rarity": 0})
+			"equipment":
+				equipment_chance = chance
+	if equipment_chance > 0.0 and not equipment_reserve.is_empty():
+		var others := combat.monsters.any(func(o: FloorMonster) -> bool:   # still alive, or dead but not yet rolled
+			return (o.alive() or combat.deaths.has(o)) \
+				and dungeon.monsters.get(o.id, {}).get("loot", []).any(func(e): return e["what"] == "equipment"))
+		if not others:
+			entries.append_array(equipment_reserve)
+			equipment_reserve.clear()
+		elif drop_rng.randf() < equipment_chance:
+			entries.append(equipment_reserve.pop_front())
+	if not entries.is_empty():
+		_drop_pile(m.pos, entries)
+
+
+## Adds an entry to a drop, joining one of the same item and rarity.
+static func _add_entry(entries: Array, e: Dictionary) -> void:
+	for have: Dictionary in entries:
+		if have["id"] == e["id"] and have["rarity"] == e["rarity"]:
+			have["count"] = int(have["count"]) + int(e["count"])
+			return
+	entries.append(e)
+
+
+## The essence a tier-4 monster of an act drops (data/items.json essences list their acts).
+func _essence_for(act: String) -> String:
+	for id: String in items.items:
+		var it := items.item(id)
+		if String(it.get("material", "")) == "essence" and act in it.get("acts", []):
+			return id
+	return ""
+
+
+## Puts entries on tile p: into the pile already there (even an emptied one), else a new pile.
+func _drop_pile(p: Vector2i, entries: Array) -> void:
+	for pile in loot:
+		if pile["pos"] == p:
+			var items_there: Array = pile["items"]
+			for e: Dictionary in entries:
+				var merged := false
+				for have: Dictionary in items_there:
+					if have["id"] == e["id"] and have["rarity"] == e["rarity"]:
+						have["count"] = int(have["count"]) + int(e["count"])
+						merged = true
+						break
+				if not merged:
+					items_there.append(e.duplicate())
+			loot_revision += 1
+			return
+	loot.append({"pos": p, "items": entries.duplicate(true)})
+	loot_revision += 1

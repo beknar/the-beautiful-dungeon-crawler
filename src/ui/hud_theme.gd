@@ -26,7 +26,7 @@ const RARITY_SHAPES := ["", "dot", "diamond", "star", "crown"]
 ## Placeholder icon colours by item kind, until the item art arrives.
 const ITEM_KIND := {"weapon": Color("#5a4636"), "unarmed": Color("#5a4636"), "armor": Color("#3f4a52"),
 	"shield": Color("#4a4030"), "potion": Color("#5a2f3a"), "food": Color("#4d4a2a"), "ammo": Color("#3a3a3a"),
-	"ring": Color("#4a3a5a"), "quest": Color("#5a5030"), "scroll": Color("#55503f")}
+	"ring": Color("#4a3a5a"), "quest": Color("#5a5030"), "scroll": Color("#55503f"), "material": Color("#3f5045")}
 
 const PANEL_RADIUS := 10
 const SLOT_RADIUS := 6
