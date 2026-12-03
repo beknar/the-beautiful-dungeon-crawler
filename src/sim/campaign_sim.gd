@@ -179,9 +179,8 @@ func _alive() -> Array:
 
 
 func _walk(seconds: float, st: Dictionary) -> void:
-	var drain := float(c("SATIETY_DRAIN_PER_MIN")) / 60.0 * seconds
-	satiety = maxf(0.0, satiety - drain)
-	fatigue += float(c("FATIGUE_PER_MIN")) / 60.0 * seconds
+	satiety = Survival.drained(data, satiety, seconds)
+	fatigue = Survival.fatigued(data, fatigue, seconds)
 	for h in party:
 		if h.down:
 			continue
@@ -189,7 +188,7 @@ func _walk(seconds: float, st: Dictionary) -> void:
 		if h.uses_pool():
 			h.res = minf(h.pool_max, h.res + float(c("OUT_OF_COMBAT_REGEN")) * h.pool_max * seconds)
 		if satiety <= 0.0:
-			h.hp = maxf(1.0, h.hp - float(c("FAMISHED_HP_LOSS_PER_10S")) * h.max_hp * seconds / 10.0)
+			h.hp = maxf(1.0, h.hp - Survival.famished_loss(data, h.max_hp, seconds))
 	st["time_s"] += seconds
 	if satiety < float(c("HUNGRY_BELOW")):
 		st["hungry_s"] += seconds
@@ -248,12 +247,11 @@ func _rest(st: Dictionary) -> void:
 			h.down = false
 			h.hp = 1.0
 			st["shrine_revives"] += 1
-		var pct: float = float(c("REST_HP_BASE")) + float(c("REST_HP_PER_CON_MOD")) * h.con_mod
-		h.hp = minf(h.max_hp, h.hp + pct * h.max_hp * (0.5 if weak else 1.0))
+		h.hp = minf(h.max_hp, h.hp + Survival.rest_heal(data, h.max_hp, h.con_mod, weak))
 		h.res = h.pool_max
 		h.stamina = h.stamina_max
 	st["fatigue_at_rest"] += fatigue
-	fatigue = 0.0 if full_meal else float(c("SHORT_REST_FATIGUE"))
+	fatigue = Survival.rest_fatigue(data, full_meal, fatigue)
 	st["rests"] += 1
 	st["time_s"] += float(c("REST_DURATION_S"))
 
@@ -272,19 +270,11 @@ func _snack(st: Dictionary) -> void:
 
 
 func _modifiers(ctx: CombatSim.Context) -> void:
-	if satiety < float(c("HUNGRY_BELOW")):
-		ctx.regen_mult = 1.0 - float(c("HUNGRY_REGEN_CUT"))
-	if satiety < float(c("STARVING_BELOW")):
-		ctx.dmg_mult = 1.0 - float(c("STARVING_DAMAGE_CUT"))
-	var pen: Dictionary = c("FATIGUE_COOLDOWN_PENALTY")
-	if fatigue >= float(c("COLLAPSE_AT")):
-		ctx.cd_mult = 1.0 + float(pen["collapsing"])
-		ctx.hit_pen = int(c("EXHAUSTED_HIT_PENALTY"))
-	elif fatigue >= float(c("EXHAUSTED_AT")):
-		ctx.cd_mult = 1.0 + float(pen["exhausted"])
-		ctx.hit_pen = int(c("EXHAUSTED_HIT_PENALTY"))
-	elif fatigue >= float(c("TIRED_AT")):
-		ctx.cd_mult = 1.0 + float(pen["tired"])
+	var mods := Survival.modifiers(data, satiety, fatigue)
+	ctx.regen_mult = float(mods["regen_mult"])
+	ctx.dmg_mult = float(mods["dmg_mult"])
+	ctx.cd_mult = float(mods["cd_mult"])
+	ctx.hit_pen = int(mods["hit_pen"])
 
 
 # ---- fights -----------------------------------------------------------------

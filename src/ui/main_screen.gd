@@ -50,6 +50,8 @@ var cards: Array[PartyCard] = []
 var selected := 0
 var _shown_messages := 0
 var pause_banner: PanelContainer
+var rest_banner: PanelContainer
+var _rest_label: Label
 var menu: GameMenu
 var _paused_before_menu := false
 var _held_blocked := ""   # a held move that just bumped; not repeated until the way clears or the key is let go
@@ -297,6 +299,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			world.interact()
 	elif event.is_action_pressed("pause"):   # CTL-03
 		toggle_pause()
+	elif event.is_action_pressed("rest"):   # SRV-03
+		if movement_allowed:
+			world.rest()
 	elif event.is_action_pressed("full_map"):
 		toggle_full_map()
 	elif event.is_action_pressed("inventory"):   # UI-15
@@ -567,6 +572,7 @@ func _build_overlays() -> void:
 	bar.add_theme_constant_override("separation", 6)
 	var specs := [["Inventory", "Inventory (I)", func(): open_screen("inventory")],
 		["Character", "Character sheet (C)", func(): open_screen("character")],
+		["Rest", "Rest in a safe room (T)", func(): world.rest()],
 		["Pause", "Pause (P)", toggle_pause],
 		["Menu", "Menu (Esc)", open_menu]]
 	for spec in specs:
@@ -599,6 +605,7 @@ func _build_overlays() -> void:
 func _build_party_bar() -> void:
 	for i in world.combat.members.size():
 		var card := PartyCard.new(i, world.combat.members[i])
+		card.balance = world.balance
 		card.name = "Card%d" % (i + 1)
 		for l: Dictionary in dungeon.party.get("looks", []):
 			if String(l["id"]) == world.combat.members[i].looks:
@@ -694,6 +701,17 @@ func _build_pause_banner() -> void:
 	pause_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pause_banner.visible = false
 	add_child(pause_banner)
+	rest_banner = PanelContainer.new()   # SRV-03: a rest in progress
+	rest_banner.name = "RestBanner"
+	rest_banner.add_theme_stylebox_override("panel", HudTheme.box(Color(HudTheme.PANEL, 0.9), HudTheme.ACCENT, HudTheme.PILL_RADIUS))
+	_rest_label = HudTheme.label("", 18, HudTheme.ACCENT)
+	_rest_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rest_banner.add_child(_rest_label)
+	rest_banner.custom_minimum_size = Vector2(300, 0)
+	rest_banner.position = pause_banner.position
+	rest_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rest_banner.visible = false
+	add_child(rest_banner)
 
 
 func _build_screen_panel() -> void:
@@ -759,6 +777,9 @@ func _refresh(delta: float) -> void:
 	compass.text = "%s  ·  %s" % [dir, world.dungeon.floor_name(world.floor_num)]
 	facing_label.text = "Facing %s" % dir.substr(0, 1)
 	pause_banner.visible = world.clock.paused and not menu.visible and not recruit_screen.visible
+	rest_banner.visible = world.resting > 0.0 and not pause_banner.visible
+	if rest_banner.visible:
+		_rest_label.text = "RESTING  ·  %d s" % ceili(world.resting)
 	_screen_paused.visible = world.clock.paused
 	while _shown_messages < world.messages.size():
 		if _shown_messages > 0:

@@ -54,7 +54,36 @@ func _build(floor_num: int) -> FloorMap:
 	_place_doors(m)
 	_place_start_and_stairs(m, floor_num)
 	_place_encounters(m)
+	_place_safe_rooms(m, kind)
 	return m
+
+
+## Safe rooms (DGN-09, GDD §9): SAFE_ROOMS of the rooms with no monsters, not the start's or the stairs',
+## spread evenly along the walk from the start (proposed placement, Q-108). Each has a shrine on its centre
+## tile. No random draws, so the rest of the floor comes out as before.
+func _place_safe_rooms(m: FloorMap, kind: String) -> void:
+	var dist := m.reachable_from(m.start)
+	var taken := {}
+	for s: Dictionary in m.spawns:
+		for i in m.rooms.size():
+			if m.rooms[i].has_point(s["pos"]):
+				taken[i] = true
+	var free: Array[int] = []
+	for i in m.rooms.size():
+		var c := _center(m.rooms[i])
+		if taken.has(i) or m.rooms[i].has_point(m.start) or m.rooms[i].has_point(m.stairs_down) \
+				or not dist.has(c) or m.get_tile(c) != FloorMap.Tile.FLOOR:
+			continue
+		free.append(i)
+	free.sort_custom(func(a: int, b: int) -> bool:
+		var da := int(dist[_center(m.rooms[a])])
+		var db := int(dist[_center(m.rooms[b])])
+		return da < db or (da == db and a < b))
+	var want := mini(int(data.c("SAFE_ROOMS")[kind]), free.size())
+	for k in want:
+		var i: int = free[floori((k + 0.5) * free.size() / want)]
+		m.safe_rooms.append(i)
+		m.set_tile(_center(m.rooms[i]), FloorMap.Tile.SHRINE)
 
 
 ## Each encounter in ENCOUNTERS gets its own room, the free one whose walking distance from the start

@@ -25,6 +25,7 @@ var loot_revision := 0   # goes up whenever a pile changes, for views
 ## Set to +1 or -1 when the party steps onto the stairs down or up (MOV-09); the screen then moves the
 ## campaign to that floor once the step has played (Campaign.travel).
 var travel := 0
+var resting := 0.0   # seconds of rest left (SRV-03); 0 when not resting
 ## Where this floor's survivor waits to join (PTY-04), or (-1, -1). Walking into them sets
 ## `recruit_met`; the screen then asks who they are and calls recruit().
 var recruit_pos := Vector2i(-1, -1)
@@ -352,14 +353,155 @@ func _tick() -> void:
 	combat.tick(clock.tick_s)
 	if fighting and not combat.active:   # the shared slots are usable again: retry a pile left behind
 		pick_up()
+	_tick_survival(clock.tick_s)
 	update_encumbrance()
 	_drain_events()
+
+
+## Hunger and fatigue over unpaused time (SRV-01), the Famished HP loss (SRV-07), and a rest in progress
+## (SRV-03): a fight starting interrupts it.
+func _tick_survival(dt: float) -> void:
+	for h in combat.members:
+		if h.satiety < 0.0:
+			continue
+		h.satiety = Survival.drained(balance, h.satiety, dt)
+		h.fatigue = Survival.fatigued(balance, h.fatigue, dt)
+		if h.satiety <= 0.0 and not h.down:   # Famished: never below 1 HP
+			h.hp = maxf(minf(h.hp, 1.0), h.hp - Survival.famished_loss(balance, h.max_hp, dt))
+	if resting > 0.0:
+		if combat.active:
+			resting = 0.0
+			add_message("The rest is interrupted!")
+		else:
+			resting = maxf(0.0, resting - dt)
+			if resting <= 0.0:
+				_finish_rest()
+
+
+## Why the party can't rest here now, or "" (SRV-03, SRV-08).
+func rest_block() -> String:
+	if combat.active:
+		return "Not during a fight"
+	if resting > 0.0:
+		return "Already resting"
+	if map.safe_room_at(party.pos) < 0:
+		return "Rest in a safe room (one with a shrine)"
+	if combat.alive_members().any(func(h): return h.satiety == 0.0) and _food_left() <= 0.0:
+		return "Too hungry to rest: find food first"
+	return ""
+
+
+## Starts a rest (SRV-03): REST_DURATION_S of game time in which the party stays put; a monster that
+## finds the party interrupts it. Returns why it can't, or "".
+func rest() -> String:
+	var why := rest_block()
+	if why != "":
+		add_message(why + ".")
+		return why
+	resting = float(balance.c("REST_DURATION_S"))
+	add_message("The party settles down to rest.")
+	return ""
+
+
+## The end of a rest (Survival, SRV-03/04/08): each conscious member eats a REST_MEAL_SATIETY meal from the
+## packs (their own first, the least filling food first), then heals by CON, half on a short rest (not
+## enough food) or while Starving; Mana, Faith, Ki and Stamina refill; fatigue clears (to
+## SHORT_REST_FATIGUE on a short rest); Poisoned is cured. First the room's shrine revives each unconscious
+## member at 1 HP for SHRINE_REVIVE_GOLD, while the party can pay (GDD §9, PTY-08), so they eat and heal too.
+func _finish_rest() -> void:
+	for i in combat.members.size():
+		if combat.members[i].down and _shrine_revive(i) != "":
+			break
+	var meal := float(balance.c("REST_MEAL_SATIETY"))
+	var short := 0
+	for i in combat.members.size():
+		var h := combat.members[i]
+		if h.down:
+			continue
+		var eaten := _eat(i, meal)
+		var full := eaten >= meal - 1e-9
+		if not full:
+			short += 1
+		h.satiety = minf(float(balance.c("SATIETY_MAX")), h.satiety + eaten)
+		var weak := not full or h.satiety < float(balance.c("STARVING_BELOW"))
+		h.hp = minf(h.max_hp, h.hp + Survival.rest_heal(balance, h.max_hp, h.con_mod, weak))
+		h.res = h.pool_max
+		h.stamina = h.stamina_max
+		h.fatigue = Survival.rest_fatigue(balance, full, h.fatigue)
+		h.poison_left = 0.0   # SRV-04
+		h.poison_dps = 0.0
+	add_message("The party rests." if short == 0 else "Not enough food: a short rest for %d member%s." % [short, "" if short == 1 else "s"])
+	update_encumbrance()
+
+
+## Member i eats up to `need` satiety of food: from their own pack first, then the others', the least
+## filling item first, a whole item at a time. Returns the satiety eaten.
+func _eat(i: int, need: float) -> float:
+	var eaten := 0.0
+	while eaten < need - 1e-9:
+		var best := {}
+		var best_sat := INF
+		for j in [i] + range(inventory.packs.size()).filter(func(k): return k != i):
+			for slot in inventory.packs[j].size():
+				var s: Inventory.Stack = inventory.packs[j][slot]
+				if s == null or items.kind(s.id) != "food":
+					continue
+				var sat := float(items.item(s.id).get("satiety", 0.0))
+				if sat > 0.0 and sat < best_sat:
+					best_sat = sat
+					best = Inventory.pack_at(j, slot)
+			if not best.is_empty():
+				break   # their own pack has food: eat from it first
+		if best.is_empty():
+			break
+		inventory.take_one(best)
+		eaten += best_sat
+	return eaten
+
+
+## Satiety of all the food in the packs.
+func _food_left() -> float:
+	var total := 0.0
+	for pack: Array in inventory.packs:
+		for s: Inventory.Stack in pack:
+			if s != null and items.kind(s.id) == "food":
+				total += float(items.item(s.id).get("satiety", 0.0)) * s.count
+	return total
+
+
+## The shrine ahead (DGN-09, PTY-08): revives the first unconscious member at 1 HP for
+## SHRINE_REVIVE_GOLD (proposed until floors have a gold budget, Q-19). Returns what happened.
+func use_shrine() -> String:
+	var down := -1
+	for i in combat.members.size():
+		if combat.members[i].down:
+			down = i
+			break
+	if down < 0:
+		add_message("A shrine. The party can rest in this room (T).")
+		return ""
+	return _shrine_revive(down)
+
+
+## The shrine revives member i at 1 HP for SHRINE_REVIVE_GOLD. Returns why it can't, or "".
+func _shrine_revive(i: int) -> String:
+	var cost := int(balance.c("SHRINE_REVIVE_GOLD"))
+	var h := combat.members[i]
+	if inventory.gold < cost:
+		var why := "The shrine asks %d gold to revive %s; the party has %d" % [cost, _who(h), inventory.gold]
+		add_message(why + ".")
+		return why
+	inventory.gold -= cost
+	h.down = false
+	h.hp = 1.0
+	add_message("The shrine revives %s (−%d gold)." % [_who(h), cost])
+	return ""
 
 
 ## A movement command (PartyMover.Move). Ignored while paused: the party doesn't move during a
 ## pause, though orders and menus still work (TIM-02). Returns true if it was taken.
 func move(m: int) -> bool:
-	if clock.paused or combat.game_over:
+	if clock.paused or combat.game_over or resting > 0.0:   # a resting party stays put (SRV-03)
 		return false
 	var started := party.busy <= 0.0
 	var ok := party.command(m, clock.alpha() * clock.tick_s)
@@ -371,8 +513,11 @@ func move(m: int) -> bool:
 
 ## Uses whatever is on the tile ahead (opens or closes a door). Ignored while paused, like moving.
 func interact() -> bool:
-	if clock.paused or combat.game_over:
+	if clock.paused or combat.game_over or resting > 0.0:
 		return false
+	if map.get_tile(party.ahead()) == FloorMap.Tile.SHRINE:
+		use_shrine()
+		return true
 	var ok := party.interact()
 	if ok:
 		automap.reveal(map, party.pos, light_radius)

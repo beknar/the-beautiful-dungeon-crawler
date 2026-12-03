@@ -58,6 +58,8 @@ static func to_dict(w: WorldSim) -> Dictionary:
 				"cd_total": acts.cd_total.duplicate(), "item_choice": acts.item_choice.duplicate()},
 			"checked_pos": w._checked_pos,
 			"travel": w.travel,
+			"resting": w.resting,
+			"fight_kind": w.combat.fight_kind,
 		},
 	}
 
@@ -107,6 +109,7 @@ static func load_world(d: Dictionary, dungeon: DungeonData, balance: BalanceData
 		if not hd.has("dex_mod"):   # saved before ranged attacks: work it out from the class
 			h.dex_mod = CampaignSim.dex_mod_of(balance, h.cls, h.key_mod)
 		Progression.restore(balance, h)   # saved before attributes: the class's scores at its level
+		Survival.restore(balance, h)      # saved before hunger: the starting satiety
 		c.members.append(h)
 	c.orders.assign(d["orders"])
 	c.base.assign(d["base"])
@@ -149,6 +152,8 @@ static func load_world(d: Dictionary, dungeon: DungeonData, balance: BalanceData
 	acts.item_choice = (cb["item_choice"] as Dictionary).duplicate()
 	w._checked_pos = wd["checked_pos"]
 	w.travel = int(wd["travel"])
+	w.resting = float(wd.get("resting", 0.0))
+	w.combat.fight_kind = String(wd.get("fight_kind", "regular" if w.combat.active else ""))
 	w.combat.update_occupancy()
 	w.update_encumbrance()
 	return w

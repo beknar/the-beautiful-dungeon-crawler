@@ -3,7 +3,8 @@ extends RefCounted
 ## One floor's tile grid (DGN-02, GDD §10.3). (0, 0) is the north-west corner; x grows east and
 ## y grows south. Directions are 0 north, 1 east, 2 south, 3 west.
 
-enum Tile { WALL, FLOOR, DOOR_CLOSED, DOOR_OPEN, STAIRS_DOWN, STAIRS_UP }
+## SHRINE: a safe room's shrine (DGN-09), which blocks movement but not sight.
+enum Tile { WALL, FLOOR, DOOR_CLOSED, DOOR_OPEN, STAIRS_DOWN, STAIRS_UP, SHRINE }
 
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 const DIR_NAMES: Array[String] = ["North", "East", "South", "West"]
@@ -16,6 +17,7 @@ var start_facing := 0
 var stairs_down := Vector2i(-1, -1)
 var rooms: Array[Rect2i] = []
 var spawns: Array[Dictionary] = []   # {monster: id in monsters.json, pos: Vector2i}
+var safe_rooms: Array[int] = []      # indexes into rooms: the safe rooms, each with a shrine (DGN-09)
 var revision := 0                    # bumped on every tile change (a door opening), for views to notice
 
 
@@ -27,11 +29,11 @@ func _init(w: int = 1, h: int = 1) -> void:
 
 
 ## Builds a map from text rows, for tests and debugging: '#' wall, '.' floor, '+' closed door,
-## '/' open door, '>' stairs down, '<' stairs up, '@' floor where the party starts.
+## '/' open door, '>' stairs down, '<' stairs up, '@' floor where the party starts, 'S' a shrine.
 static func from_rows(rows: Array) -> FloorMap:
 	var m := FloorMap.new(String(rows[0]).length(), rows.size())
 	var codes := {"#": Tile.WALL, ".": Tile.FLOOR, "+": Tile.DOOR_CLOSED, "/": Tile.DOOR_OPEN,
-		">": Tile.STAIRS_DOWN, "<": Tile.STAIRS_UP, "@": Tile.FLOOR}
+		">": Tile.STAIRS_DOWN, "<": Tile.STAIRS_UP, "@": Tile.FLOOR, "S": Tile.SHRINE}
 	for y in rows.size():
 		var line := String(rows[y])
 		for x in line.length():
@@ -61,7 +63,7 @@ func set_tile(p: Vector2i, t: int) -> void:
 
 
 static func tile_blocks_move(t: int) -> bool:   # MOV-05, GDD §10.3
-	return t == Tile.WALL or t == Tile.DOOR_CLOSED
+	return t == Tile.WALL or t == Tile.DOOR_CLOSED or t == Tile.SHRINE
 
 
 static func tile_blocks_sight(t: int) -> bool:   # GDD §10.3
@@ -87,11 +89,19 @@ func reachable_from(from: Vector2i) -> Dictionary:
 		head += 1
 		for d in DIRS:
 			var q := p + d
-			if dist.has(q) or get_tile(q) == Tile.WALL:
+			if dist.has(q) or get_tile(q) == Tile.WALL or get_tile(q) == Tile.SHRINE:
 				continue
 			dist[q] = dist[p] + 1
 			queue.append(q)
 	return dist
+
+
+## The index of the safe room holding p, or -1 (SRV-03: resting is allowed only there).
+func safe_room_at(p: Vector2i) -> int:
+	for i in safe_rooms:
+		if rooms[i].has_point(p):
+			return i
+	return -1
 
 
 func count_tiles(t: int) -> int:

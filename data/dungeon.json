@@ -16,6 +16,8 @@
   "DOOR_CHANCE": 0.7,
   "LOOP_CHANCE": 0.2,
   "ENCOUNTERS": [{"monster": "gut_crawler", "count": 3}],
+  "_SAFE_ROOMS": "Safe rooms with a shrine (DGN-09): the floor's fights / SAFE_ROOM_EVERY_FIGHTS (balance.json), placed by FloorGenerator._place_safe_rooms (proposed, Q-108)",
+  "SAFE_ROOMS": {"regular": 9, "boss": 9},
   "ALERT_RADIUS": 6,
   "LOSE_TRACK_S": 10.0
 }

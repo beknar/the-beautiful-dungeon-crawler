@@ -15,6 +15,7 @@ const STAIRS_UP := Color("#5d8fe0")
 const ARROW := Color("#f4ecdf")
 const LOOT := Color("#e8c25a")
 const SURVIVOR := Color("#bfe3ef")
+const SHRINE := Color("#8fd19e")   # a safe room's shrine (DGN-09)
 const TITLE_H := 40.0   # full map only
 
 var world: WorldSim
@@ -88,6 +89,9 @@ func _draw() -> void:
 					draw_rect(r, STAIRS_DOWN)
 				FloorMap.Tile.STAIRS_UP:
 					draw_rect(r, STAIRS_UP)
+				FloorMap.Tile.SHRINE:
+					draw_rect(r, FLOOR)
+					draw_circle(r.get_center(), maxf(1.5, _px * 0.4), SHRINE)
 				_:
 					draw_rect(r, FLOOR)
 	for pile in world.loot:   # a dot on each seen tile that still holds loot

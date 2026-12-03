@@ -48,6 +48,9 @@ var inventory: Inventory          # the party's items (Use Item, Flee's weight c
 var blockers: Dictionary = {}     # tile -> name of someone who isn't a monster and blocks it (a survivor, PTY-04)
 var deaths: Array[FloorMonster] = []   # monsters that died since WorldSim last looked, for their drops
 var out_of_ammo: Dictionary = {}       # member index -> told they're out of ammunition (INV-10)
+var fight_kind := ""                   # the toughest kind of fight the current fight is (FATIGUE_PER_FIGHT)
+
+const FIGHT_RANK := {"wanderer": 1, "regular": 2, "elite": 3, "boss": 4}
 
 
 ## The combat actions, made on first use (they read data/actions.json).
@@ -143,12 +146,25 @@ func _tick_member(h: CombatSim.Hero, dt: float) -> void:
 		var step := minf(dt, h.regen_left)
 		h.regen_left -= step
 		h.hp = minf(h.max_hp, h.hp + h.regen_rate * step)
+	var hungry := float(mods(h)["regen_mult"]) if active else 1.0   # Hungry: in-combat regeneration -25% (SRV-07)
 	if h.uses_pool():
 		var rate := float(balance.c("IN_COMBAT_REGEN_BASE")) + float(balance.c("IN_COMBAT_REGEN_PER_MOD")) * h.key_mod \
 			if active else float(balance.c("OUT_OF_COMBAT_REGEN")) * h.pool_max
-		h.res = minf(h.pool_max, h.res + rate * dt)
+		h.res = minf(h.pool_max, h.res + rate * hungry * dt)
 	if h.stamina_max > 0.0:
-		h.stamina = minf(h.stamina_max, h.stamina + CombatSim.stamina_regen(balance, h) * dt)
+		h.stamina = minf(h.stamina_max, h.stamina + CombatSim.stamina_regen(balance, h) * hungry * dt)
+
+
+## Member h's hunger and fatigue penalties (Survival.modifiers): regen_mult, dmg_mult, cd_mult, hit_pen.
+func mods(h: CombatSim.Hero) -> Dictionary:
+	if h.satiety < 0.0:
+		return {"regen_mult": 1.0, "dmg_mult": 1.0, "cd_mult": 1.0, "hit_pen": 0}
+	return Survival.modifiers(balance, h.satiety, h.fatigue)
+
+
+## Member h's action cooldown from their gear, with fatigue's penalty (balance.md §1, SRV-07).
+func action_cd(h: CombatSim.Hero) -> float:
+	return Rules.action_cooldown(h.weapon_cd, float(mods(h)["cd_mult"]), float(balance.c("MIN_ACTION_CD_S")))
 
 
 ## Starts combat with m, if it isn't already in it, and alerts the monsters near it (CMB-02).
@@ -169,6 +185,8 @@ func alert(m: FloorMonster) -> void:
 
 func _wake(m: FloorMonster) -> void:
 	m.alerted = true
+	if FIGHT_RANK.get(m.fight, 0) > FIGHT_RANK.get(fight_kind, 0):
+		fight_kind = m.fight
 	m.lost_s = 0.0
 	m.attack_left = rng.randf_range(0.2, m.stats.attack_cd)
 	m.move_left = rng.randf_range(0.0, m.move_cd_s)
@@ -292,7 +310,7 @@ func _party_act() -> void:
 			target = monster_at(party.ahead())
 		if target == null:
 			continue
-		h.cd = Rules.action_cooldown(h.weapon_cd, 1.0, float(balance.c("MIN_ACTION_CD_S")))
+		h.cd = action_cd(h)
 		get_actions().cd_total[i] = h.cd
 		hero_strike(h, target, 1.0, h.ranged)
 
@@ -347,7 +365,7 @@ func take_ammo(i: int) -> bool:
 func hero_strike(h: CombatSim.Hero, m: FloorMonster, mult: float, shot := false) -> void:
 	alert(m)
 	var lvl := Rules.level_mult(h.level, float(balance.c("DAMAGE_PER_LEVEL")))
-	var dmg := Rules.hero_weapon_attack(rng, h, h.atk, m.stats.ac, h.rarity, lvl, mult,
+	var dmg := Rules.hero_weapon_attack(rng, h, h.atk + int(mods(h)["hit_pen"]), m.stats.ac, h.rarity, lvl, mult * float(mods(h)["dmg_mult"]),
 			float(balance.c("CRIT_CHANCE")), float(balance.c("CRIT_MULT")), bool(balance.c("OFFHAND_ADDS_STAT_MOD")), shot)
 	if dmg <= 0.0:
 		messages.append("The %s misses the %s." % [h.cls, m.name])
@@ -360,11 +378,11 @@ func hero_strike(h: CombatSim.Hero, m: FloorMonster, mult: float, shot := false)
 ## A spell or Ki attack from member h on monster m: a hit roll, then Rules.spell_damage (×2 on a
 ## crit). Returns the damage dealt, 0 on a miss.
 func hero_spell(h: CombatSim.Hero, m: FloorMonster, power: float) -> float:
-	var r := Rules.roll_hit(rng, h.atk, m.stats.ac, float(balance.c("CRIT_CHANCE")))
+	var r := Rules.roll_hit(rng, h.atk + int(mods(h)["hit_pen"]), m.stats.ac, float(balance.c("CRIT_CHANCE")))
 	if r == Rules.Roll.MISS:
 		return 0.0
 	var dmg := Rules.spell_damage(power, float(balance.row(floor_num)["k_factor"])) \
-		* Rules.level_mult(h.level, float(balance.c("DAMAGE_PER_LEVEL")))
+		* Rules.level_mult(h.level, float(balance.c("DAMAGE_PER_LEVEL"))) * float(mods(h)["dmg_mult"])
 	if r == Rules.Roll.CRIT:
 		dmg *= float(balance.c("CRIT_MULT"))
 	m.stats.hp -= dmg
@@ -391,5 +409,16 @@ func _check_end() -> void:
 		messages.append("The whole party has fallen. Game over.")
 		return
 	if active and not monsters.any(func(m): return m.alive() and m.alerted):
-		active = false
+		end_fight()
 		messages.append("The fight is over.")
+
+
+## A fight ends (won, or the party got away): each member's fatigue rises by the fight's kind
+## (FATIGUE_PER_FIGHT, SRV-01), the toughest kind of monster that was in it.
+func end_fight() -> void:
+	active = false
+	var add := float(balance.c("FATIGUE_PER_FIGHT").get(fight_kind, 0.0))
+	for h in members:
+		if h.satiety >= 0.0:
+			h.fatigue += add
+	fight_kind = ""
