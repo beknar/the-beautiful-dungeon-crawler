@@ -44,6 +44,15 @@ func test_floors_1_to_4_have_a_survivor() -> void:   # PTY-04
 		assert_eq(w.map.get_tile(w.recruit_pos), FloorMap.Tile.FLOOR)
 		assert_true(w.map.reachable_from(w.map.start).has(w.recruit_pos), "reachable")
 		assert_eq(w.party.occupied.get(w.recruit_pos), WorldSim.SURVIVOR, "they block the way")
+		for r in w.map.rooms:   # never on a room's edge row: they can't stand in a doorway
+			if r.has_point(w.recruit_pos):
+				assert_true(r.grow(-1).has_point(w.recruit_pos), "floor %d: inside the room" % f)
+	for s in range(20, 32):   # with the survivor standing there, the stairs can still be reached
+		var w := _story(1 + s % 4, s)
+		var tile := w.map.get_tile(w.recruit_pos)
+		w.map.set_tile(w.recruit_pos, FloorMap.Tile.WALL)
+		assert_true(w.map.reachable_from(w.map.start).has(w.map.stairs_down), "seed %d: the way on stays open" % s)
+		w.map.set_tile(w.recruit_pos, tile)
 	assert_eq(_story(5).recruit_pos, Vector2i(-1, -1), "none from floor 5")
 	var full := WorldSim.create(1, 11, dungeon, balance)   # the five-member test party
 	assert_eq(full.recruit_pos, Vector2i(-1, -1), "no recruits once the party is full (PTY-05)")
@@ -100,7 +109,7 @@ func test_names_and_looks_must_differ() -> void:   # PTY-04
 func test_recruit_gear_matches_the_simulation() -> void:
 	var sim := CampaignSim.new(balance, 1, "careful")
 	for f in [2, 3, 4]:
-		for cls in ["Soldier", "Doctor"]:
+		for cls in ["Soldier", "Doctor", "Assassin", "Occultist", "Martial Artist"]:
 			var c := Campaign.new_story(3, dungeon, balance)
 			c.level = f
 			var i := c.add_member(cls, "Rook", "moss", f)
@@ -110,6 +119,8 @@ func test_recruit_gear_matches_the_simulation() -> void:
 			assert_eq(h.die, s.die, "floor %d %s die" % [f, cls])
 			assert_almost_eq(h.armor, s.armor, 0.001, "floor %d %s armor" % [f, cls])
 			assert_almost_eq(h.weapon_cd, s.weapon_cd, 0.001, "floor %d %s cooldown" % [f, cls])
+			assert_eq(h.twin, s.twin, "floor %d %s two blades" % [f, cls])
+			assert_almost_eq(h.flat, s.flat, 0.001, "floor %d %s flat bonus" % [f, cls])
 
 
 func test_recruits_are_saved() -> void:   # SAV-02
@@ -146,3 +157,26 @@ func test_screen_recruits() -> void:   # PTY-04, UI-11
 	assert_eq(screen.cards.size(), 2, "a second card")
 	assert_eq(screen.selected, 1, "the new member is selected")
 	assert_false(screen.world.clock.paused)
+
+
+func test_recruit_screen_keys() -> void:   # review fix: Esc while typing, Enter to join
+	var screen := MainScreen.new()
+	screen.campaign_seed = 11
+	screen.saves_dir = DIR
+	add_child_autofree(screen)
+	screen.world.recruit_met = true
+	screen._process(0.0)
+	screen.recruit_screen.name_edit.grab_focus()
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	screen.recruit_screen._input(esc)
+	assert_false(screen.recruit_screen.visible, "Esc is Not now, even in the name field")
+	assert_eq(screen.cards.size(), 1)
+	screen.world.recruit_met = true
+	screen._process(0.0)
+	screen.recruit_screen.choose_class("Occultist")
+	screen.recruit_screen.name_edit.text = "Nia"
+	screen.recruit_screen._update()
+	screen.recruit_screen.name_edit.text_submitted.emit("Nia")
+	assert_eq(screen.cards.size(), 2, "Enter joins")

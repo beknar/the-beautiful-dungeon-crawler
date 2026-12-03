@@ -66,7 +66,7 @@ func _init(p_index: int, p_hero: CombatSim.Hero) -> void:
 	col.add_child(head)
 	var key := HudTheme.label(str(index + 1), 12, HudTheme.TEXT_MUTED)   # its 1-5 key (CTL-02)
 	head.add_child(key)
-	_name = HudTheme.label(hero.name if hero.name != "" else hero.cls, 13, HudTheme.TEXT_BRIGHT)   # PTY-04
+	_name = HudTheme.label(who(hero), 13, HudTheme.TEXT_BRIGHT)   # PTY-04
 	_name.tooltip_text = hero.cls
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name.clip_text = true
@@ -129,6 +129,11 @@ func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 
 func _drop_data(_at: Vector2, data: Variant) -> void:
 	item_given.emit(data["place"], index)
+
+
+## What to call a member: their name, or their class if they have none (the test party) (PTY-04).
+static func who(h: CombatSim.Hero) -> String:
+	return h.name if h.name != "" else h.cls
 
 
 ## Tints the placeholder portrait in the member's looks colour (PTY-04) until portraits arrive.

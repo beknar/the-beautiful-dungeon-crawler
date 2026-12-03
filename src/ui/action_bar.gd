@@ -66,7 +66,7 @@ func setup(p_world: WorldSim) -> void:
 func refresh(i: int) -> void:
 	var acts := world.combat.get_actions()
 	var h: CombatSim.Hero = world.combat.members[i]
-	title.text = "%s  ·  actions" % h.cls
+	title.text = "%s  ·  actions" % PartyCard.who(h)
 	var waiting: String = world.combat.queued.get(i, "")
 	var n := 0
 	for a: String in acts.order():

@@ -37,8 +37,7 @@ func upgrades_for(cls: String, worn: Dictionary, level: int, max_first: int) -> 
 	var best_id := ""
 	for kind in ["weapon", "unarmed"]:
 		for id: String in first_found(max_first, kind):
-			if bool(db.item(id).get("ranged", false)) or db.equip_block(cls, id, "main_hand", ids) != "" \
-					or (db.two_handed(id) and worn.has("off_hand")):   # a shield or second blade stays
+			if bool(db.item(id).get("ranged", false)) or db.equip_block(cls, id, "main_hand", ids) != "":
 				continue
 			var with_it := worn.duplicate()   # scored as worn, so twin blades keep their off hand (CMB-16)
 			with_it["main_hand"] = Inventory.Stack.new(id)
@@ -62,6 +61,8 @@ func expected(cls: String, f: int, loadout: Dictionary) -> Dictionary:
 		var cut := maxi(1, f - int(data.c("LAG_FLOORS")))
 		for id in upgrades_for(cls, worn, f, cut):
 			worn["body" if db.kind(id) == "armor" else "main_hand"] = Inventory.Stack.new(id)
+			if db.two_handed(id):   # the simulation doesn't count a shield; a two-hander frees the off hand
+				worn.erase("off_hand")
 	var out := {}
 	for slot: String in worn:
 		out[slot] = (worn[slot] as Inventory.Stack).id

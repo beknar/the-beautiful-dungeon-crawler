@@ -73,5 +73,5 @@ func refresh() -> void:
 	var limit := world.inventory.weight_limit()
 	for i in pack_labels.size():
 		var w := world.inventory.weight(i)
-		pack_labels[i].text = "%d  %s  ·  weight %s / %d" % [i + 1, world.combat.members[i].cls, InventoryPanel._num(w), roundi(limit)]
+		pack_labels[i].text = "%d  %s  ·  weight %s / %d" % [i + 1, PartyCard.who(world.combat.members[i]), InventoryPanel._num(w), roundi(limit)]
 		pack_labels[i].add_theme_color_override("font_color", HudTheme.OVER_LIMIT if w > limit else HudTheme.TEXT)

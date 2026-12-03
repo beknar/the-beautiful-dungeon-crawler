@@ -133,7 +133,8 @@ func _arrive_at(p: Vector2i) -> void:
 
 
 ## Puts the floor's survivor (PTY-04) in the free room nearest half the walking distance to the stairs,
-## as encounters are placed (no monsters, not the start or stairs room), on its first free floor tile.
+## as encounters are placed (no monsters, not the start or stairs room). They stand inside the room,
+## off its edge row, so they never block a doorway or the way on: "Not now" leaves the floor passable.
 func _place_recruit() -> void:
 	var dist := map.reachable_from(map.start)
 	var half := float(dist.get(map.stairs_down, 0)) / 2.0
@@ -148,8 +149,9 @@ func _place_recruit() -> void:
 		if r.has_point(map.start) or r.has_point(map.stairs_down) \
 				or map.spawns.any(func(s): return r.has_point(s["pos"])):
 			continue
-		for y in range(r.position.y, r.end.y):
-			for x in range(r.position.x, r.end.x):
+		var inner := r.grow(-1)   # a rectangle of 3 × 3 or more stays connected without one inner tile
+		for y in range(inner.position.y, inner.end.y):
+			for x in range(inner.position.x, inner.end.x):
 				var p := Vector2i(x, y)
 				if map.get_tile(p) != FloorMap.Tile.FLOOR or taken.has(p) or not dist.has(p):
 					continue
@@ -202,7 +204,7 @@ func _clear_arrival() -> void:
 		var best := Vector2i(-1, -1)
 		for p: Vector2i in reach:
 			if p != party.pos and map.get_tile(p) == FloorMap.Tile.FLOOR and combat.monster_at(p) == null \
-					and (best.x < 0 or int(reach[p]) < int(reach[best])):
+					and not combat.blockers.has(p) and (best.x < 0 or int(reach[p]) < int(reach[best])):
 				best = p
 		if best.x >= 0:
 			m.pos = best

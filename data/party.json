@@ -4,6 +4,7 @@
   "level": 1,
   "start": [{"class": "Soldier", "name": "Mara", "looks": "slate"}],
   "members": ["Soldier", "Martial Artist", "Assassin", "Doctor", "Occultist"],
+  "name_max_length": 16,
   "names": ["Mara", "Dex", "Ivo", "Tamsin", "Corwin", "Nia", "Rook", "Juno", "Pell", "Sasha", "Bram", "Lio"],
   "looks": [
     {"id": "slate", "label": "Slate", "color": "#5f6b73"},

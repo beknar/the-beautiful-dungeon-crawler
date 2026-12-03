@@ -737,6 +737,7 @@ func _build_screen_panel() -> void:
 
 func _build_menu() -> void:
 	recruit_screen = RecruitScreen.new()
+	recruit_screen.set_classes((balance.c("CLASSES") as Dictionary).keys(), int(dungeon.party.get("name_max_length", 16)))
 	recruit_screen.set_looks(dungeon.party.get("looks", []))
 	recruit_screen.block = func(n: String, l: String) -> String: return world.campaign.recruit_block(n, l)
 	recruit_screen.joined.connect(_on_recruit_joined)
