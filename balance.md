@@ -581,7 +581,7 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 
     For Q-97 the project lead decided that a recruit arrives wearing the gear expected on their floor, which is what the simulation already did, so nothing in it changed. Floor 1's loot now has to cover only the floor-1 party (ITM-05).
 
-    **Still off target, for the project lead (Q-98):** typical play on boss 15 (46%, target 20–40%); damage on floors 26–30 (36–39%, target 40–50%), kept lower for falls; careful falls on floor 1 (8%), floor 29 (6%) and floors 6 and 24 (5.0–5.1%; floors 22, 25, 28 and 30 are at 4.6–4.9%); the careful fights against bosses 15 and 30 take 246 s (target 2–4 minutes; boss 30's extra HP took it from 205 s, while bosses 5 and 20 came down from 261 s and 258 s). `reports/` holds the final 160-seed run. `reports/boss_grid.md` is the calibration grid, run on the multipliers before this change and marked (✓) with careful's old 75–80% band.
+    **Still off target, accepted by the project lead (Q-98, 2026-12-02):** typical play on boss 15 (46%, target 20–40%); damage on floors 26–30 (36–39%, target 40–50%), kept lower for falls; careful falls on floor 1 (8%), floor 29 (6%) and floors 6 and 24 (5.0–5.1%; floors 22, 25, 28 and 30 are at 4.6–4.9%); the careful fights against bosses 15 and 30 take 246 s (target 2–4 minutes; boss 30's extra HP took it from 205 s, while bosses 5 and 20 came down from 261 s and 258 s). `reports/` holds the final 160-seed run. `reports/boss_grid.md` is the calibration grid, run on the multipliers before this change and marked (✓) with careful's old 75–80% band.
 
 **What the simulation simplifies.** Only the main abilities are modelled:
 - Soldier: Shield Bash.
