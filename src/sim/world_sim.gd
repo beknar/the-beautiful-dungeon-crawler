@@ -1,8 +1,10 @@
 class_name WorldSim
 extends RefCounted
-## One floor being explored: the map, the party's place on it, the auto-map, the game clock, combat and
-## the message log. Views and UI read this state and send commands; they never own game rules.
+## One floor of a Campaign being explored: the map, the party's place on it, the auto-map, the game
+## clock, combat and the loot piles. The party, inventory and message log belong to the campaign and
+## carry over between floors. Views and UI read this state and send commands; they never own game rules.
 
+var campaign: Campaign
 var dungeon: DungeonData
 var balance: BalanceData
 var floor_num: int
@@ -15,42 +17,70 @@ var combat: GridCombat
 var items: ItemDB
 var inventory: Inventory
 var gear: Gear
-var messages: Array[String] = []   # every message, oldest first; the HUD shows the last 10 (UI-04)
+var messages: Array[String] = []   # the campaign's log, oldest first; the HUD shows the last 10 (UI-04)
 ## The floor's loot piles (ITM-05): {"pos": Vector2i, "items": [{"id", "count", "rarity"}]}. A pile
-## the party has emptied stays with no items. Part of the floor's changes until saving exists (SAV-02).
+## the party has emptied stays with no items. Kept with the floor's changes (floor_state, SAV-02).
 var loot: Array[Dictionary] = []
 var loot_revision := 0   # goes up whenever a pile changes, for views
-var _base: Array[Dictionary] = []  # each member's stats before gear (Gear.base_of)
+## Set to +1 or -1 when the party steps onto the stairs down or up (MOV-09); the screen then moves the
+## campaign to that floor once the step has played (Campaign.travel).
+var travel := 0
+var _base: Array[Dictionary] = []  # each member's stats before gear (Gear.base_of); the campaign's
 var _checked_pos := Vector2i(-1, -1)   # the tile last checked for loot, so a pile is picked up once per visit
+var _generated := PackedByteArray()   # the tiles as generated, to tell this floor's changes apart
 
 const COMBAT_SALT := 0x5bd1e995
 const LOOT_SALT := 0x2c1b3c6d
 
 
+## Floor p_floor of a new campaign with the party from data/party.json (tests and tools).
 static func create(p_floor: int, campaign_seed: int, p_dungeon: DungeonData, p_balance: BalanceData) -> WorldSim:
+	return Campaign.new_game(campaign_seed, p_dungeon, p_balance).enter(p_floor)
+
+
+## Floor f of campaign c, arriving at its start ("start") or its stairs down ("stairs_down"). The floor
+## comes back from its seed; on a floor visited before, its changes are put back on top (Q-40), else
+## its loot is rolled for the party now (ITM-05). `resume` (a loaded save) keeps the monsters' alert
+## state as saved; arriving by the stairs, the monsters that chased the party have lost it.
+static func enter(c: Campaign, f: int, arrive := "start", resume := false) -> WorldSim:
 	var w := WorldSim.new()
-	w.dungeon = p_dungeon
-	w.balance = p_balance
-	w.floor_num = p_floor
-	w.map = FloorGenerator.generate(p_floor, FloorGenerator.floor_seed(campaign_seed, p_floor), p_dungeon)
-	w._setup(FloorGenerator.floor_seed(campaign_seed ^ COMBAT_SALT, p_floor))
-	for s in w.map.spawns:
-		w.add_monster(String(s["monster"]), s["pos"])
-	# Loot depends on the party, so it's rolled here with its own RNG, not by the floor generator (ITM-05).
-	var loot_rng := RandomNumberGenerator.new()
-	loot_rng.seed = FloorGenerator.floor_seed(campaign_seed ^ LOOT_SALT, p_floor)
-	w.loot = LootGenerator.generate(w.map, p_floor, p_dungeon.is_boss_floor(p_floor), w.combat.members,
-			w.inventory, w.items, p_balance, loot_rng)
+	w.campaign = c
+	w.dungeon = c.dungeon
+	w.balance = c.balance
+	w.floor_num = f
+	w.map = FloorGenerator.generate(f, FloorGenerator.floor_seed(c.seed, f), c.dungeon)
+	w._generated = w.map.tiles.duplicate()
+	w._setup(FloorGenerator.floor_seed(c.seed ^ COMBAT_SALT, f))
+	w.clock.ticks = c.ticks
+	for i in w.map.spawns.size():
+		var s: Dictionary = w.map.spawns[i]
+		w.add_monster(String(s["monster"]), s["pos"]).spawn = i
+	var state: Dictionary = c.floors.get(f, {})
+	if state.is_empty():   # loot depends on the party, so it's rolled on the first visit (ITM-05)
+		var loot_rng := RandomNumberGenerator.new()
+		loot_rng.seed = FloorGenerator.floor_seed(c.seed ^ LOOT_SALT, f)
+		w.loot = LootGenerator.generate(w.map, f, c.dungeon.is_boss_floor(f), w.combat.members, w.inventory,
+				w.items, c.balance, loot_rng)
+	else:
+		w.apply_floor_state(state, resume)
+	if arrive == "stairs_down":
+		w._arrive_at(w.map.stairs_down)
+	if not resume:
+		w._clear_arrival()
+	w.automap.reveal(w.map, w.party.pos, w.light_radius)
 	return w
 
 
-## A world on a given map, for tests and tools. Monsters are added with add_monster.
+## A world on a given map, for tests and tools, with the party from data/party.json. Monsters are added
+## with add_monster.
 static func on_map(p_map: FloorMap, p_dungeon: DungeonData, p_balance: BalanceData, combat_seed: int = 1) -> WorldSim:
 	var w := WorldSim.new()
+	w.campaign = Campaign.new_game(0, p_dungeon, p_balance)
 	w.dungeon = p_dungeon
 	w.balance = p_balance
 	w.floor_num = 1
 	w.map = p_map
+	w._generated = p_map.tiles.duplicate()
 	w._setup(combat_seed)
 	return w
 
@@ -70,29 +100,46 @@ func _setup(combat_seed: int) -> void:
 	combat.light_radius = light_radius
 	combat.alert_radius = int(dungeon.c("ALERT_RADIUS"))
 	combat.lose_track_s = float(dungeon.c("LOSE_TRACK_S"))
-	combat.level = int(dungeon.party["level"])
-	var maker := CampaignSim.new(balance, 0, "careful")   # one source of hero stats for the game and the sim
-	for cls in dungeon.party["members"]:
-		var h := maker.make_hero(String(cls), combat.level)
-		combat.members.append(h)
-		combat.orders.append(GridCombat.ORDER_ATTACK)
-		_base.append(Gear.base_of(h))
-	items = ItemDB.load_from()
-	inventory = Inventory.new(items, dungeon.party["members"])
-	inventory.gold = int(dungeon.party.get("gold", 0))
-	var loadout: Dictionary = dungeon.party.get("loadout", {})
-	for i in combat.members.size():   # the starting gear and pack (data/party.json)
-		var kit: Dictionary = loadout.get(combat.members[i].cls, {})
-		var worn: Dictionary = kit.get("worn", {})
-		for slot: String in worn:
-			var why := inventory.equip_new(i, String(worn[slot]), slot)
-			if why != "":
-				push_error("party.json: %s can't wear %s: %s" % [combat.members[i].cls, worn[slot], why])
-		for entry: Array in kit.get("pack", []):
-			inventory.add(i, String(entry[0]), int(entry[1]))
+	combat.level = campaign.level
+	combat.members = campaign.members     # shared with the campaign: they carry over between floors
+	combat.orders = campaign.orders
+	_base = campaign.base
+	messages = campaign.messages
+	items = campaign.items
+	inventory = campaign.inventory
 	combat.inventory = inventory
 	gear = Gear.new(items, balance, combat.get_actions().data)
 	refresh_gear()
+
+
+## Puts the party on tile p, facing an open tile (coming up the stairs onto a floor's stairs down).
+func _arrive_at(p: Vector2i) -> void:
+	party.pos = p
+	party.from_pos = p
+	for d in 4:
+		if not map.blocks_move(p + FloorMap.DIRS[d]):
+			party.facing = d
+			break
+	party.from_facing = party.facing
+	_checked_pos = p
+
+
+## A monster left standing where the party arrives (it chased the party onto the stairs) steps aside
+## to the nearest free tile.
+func _clear_arrival() -> void:
+	for m in combat.monsters:
+		if not m.alive() or m.pos != party.pos:
+			continue
+		var reach := map.reachable_from(party.pos)
+		var best := Vector2i(-1, -1)
+		for p: Vector2i in reach:
+			if p != party.pos and map.get_tile(p) == FloorMap.Tile.FLOOR and combat.monster_at(p) == null \
+					and (best.x < 0 or int(reach[p]) < int(reach[best])):
+				best = p
+		if best.x >= 0:
+			m.pos = best
+			m.from_pos = best
+	combat.update_occupancy()
 
 
 ## Sets every member's combat stats from what they wear, and the party's step time from what they
@@ -255,6 +302,9 @@ func recent_messages(n: int = 10) -> Array:
 
 func _after_move() -> void:
 	automap.reveal(map, party.pos, light_radius)
+	var tile := map.get_tile(party.pos)
+	if tile != FloorMap.Tile.STAIRS_DOWN and tile != FloorMap.Tile.STAIRS_UP:
+		travel = 0   # a step buffered on the stairs took the party off them again
 	if party.pos != _checked_pos:
 		_checked_pos = party.pos
 		pick_up()
@@ -321,6 +371,55 @@ func pick_up() -> void:
 		add_message("Left behind (packs full): %s." % ", ".join(left_names))
 
 
+# --- The floor's changes and saved state (Q-40, SAV-01, SAV-02) ------------------------------------
+
+## This floor's changes on top of its seed, for the campaign to keep when the party leaves: tiles that
+## differ from the generated ones (doors), the explored map, each spawned monster (dead, or its
+## state), and the loot piles. Monsters that weren't spawned by the floor (none yet) aren't kept.
+func floor_state() -> Dictionary:
+	var tiles: Array = []
+	if _generated.size() == map.tiles.size():
+		for i in map.tiles.size():
+			if map.tiles[i] != _generated[i]:
+				tiles.append([i, map.tiles[i]])
+	var mons: Array = []
+	for m in combat.monsters:
+		if m.spawn >= 0:
+			mons.append({"spawn": m.spawn, "dead": not m.alive(), "state": SaveGame.monster_to_dict(m)})
+	return {"tiles": tiles, "seen": automap.seen.duplicate(), "monsters": mons, "loot": loot.duplicate(true)}
+
+
+## Puts a floor's kept changes back on the freshly generated floor (floor_state()). Monsters that were
+## chasing the party when it left have lost it, unless `keep_alert` (a loaded save, mid-fight).
+func apply_floor_state(state: Dictionary, keep_alert := false) -> void:
+	for t: Array in state.get("tiles", []):
+		var i := int(t[0])
+		@warning_ignore("integer_division")
+		map.set_tile(Vector2i(i % map.width, i / map.width), int(t[1]))
+	var seen: PackedByteArray = state.get("seen", PackedByteArray())
+	if seen.size() == automap.seen.size():
+		automap.seen = seen.duplicate()
+	var by_spawn := {}
+	for e: Dictionary in state.get("monsters", []):
+		by_spawn[int(e["spawn"])] = e
+	for m in combat.monsters:
+		var e: Dictionary = by_spawn.get(m.spawn, {})
+		if e.is_empty():
+			continue
+		SaveGame.monster_from_dict(m, e["state"])
+		if bool(e["dead"]):
+			m.stats.hp = 0.0
+			m.stats.fled = true   # its death is already counted
+		if not keep_alert:
+			m.alerted = false
+			m.lost_s = 0.0
+	combat.update_occupancy()
+	loot.clear()
+	for pile: Dictionary in state.get("loot", []):
+		loot.append(pile.duplicate(true))
+	loot_revision += 1
+
+
 func _count_name(id: String, rarity: int, n: int) -> String:
 	var name := items.display_name(id, rarity)
 	return name if n == 1 else "%s ×%d" % [name, n]
@@ -329,8 +428,15 @@ func _count_name(id: String, rarity: int, n: int) -> String:
 func _drain_events() -> void:
 	for e in party.events:
 		add_message(String(e["text"]))
-		if e["type"] == "bump_creature":   # bumping into a monster starts combat (CMB-02)
-			combat.alert(combat.monster_at(e["pos"]))
+		match String(e["type"]):
+			"bump_creature":   # bumping into a monster starts combat (CMB-02)
+				combat.alert(combat.monster_at(e["pos"]))
+			"stairs", "stairs_up":   # MOV-09: to the next floor or back, once the step has played
+				var dir := 1 if e["type"] == "stairs" else -1
+				if combat.active:   # no leaving a fight by the stairs (proposed, Q-102)
+					add_message("The stairs can't be taken in a fight.")
+				elif floor_num + dir >= 1 and floor_num + dir <= dungeon.floor_count():
+					travel = dir
 	party.events.clear()
 	for text in combat.messages:
 		add_message(text)

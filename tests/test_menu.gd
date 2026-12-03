@@ -127,16 +127,16 @@ func test_a_test_screen_never_touches_the_real_window() -> void:
 	assert_true(screen.menu.back_button.has_focus(), "focus skips the greyed-out options")
 
 
-func test_the_panel_shrinks_back_after_options() -> void:
+func test_the_panel_fits_each_page() -> void:
 	_press(_key(KEY_ESCAPE))
 	await get_tree().process_frame
 	var main_h := screen.menu.panel.size.y
 	screen.menu.show_options()
 	await get_tree().process_frame
-	assert_gt(screen.menu.panel.size.y, main_h, "the options page is taller")
+	assert_lt(screen.menu.panel.size.y, main_h, "the options page is shorter than the menu: no empty space under Back")
 	screen.menu.back_button.pressed.emit()
 	await get_tree().process_frame
-	assert_eq(screen.menu.panel.size.y, main_h, "no empty space under Quit")
+	assert_eq(screen.menu.panel.size.y, main_h, "the whole menu fits again")
 	assert_true(screen.menu.options_button.has_focus(), "Back returns to Options")
 	var centre := screen.menu.panel.position + screen.menu.panel.size / 2.0
 	assert_almost_eq(centre.x, 720.0, 1.0)

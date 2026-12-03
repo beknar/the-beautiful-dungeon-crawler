@@ -1,10 +1,15 @@
 class_name GameMenu
 extends Control
-## The Esc / Start menu (GDD §14.3, §15; UI-13): Resume, Options and Quit. Options sets the window mode
-## and resolution (NFR-RES-01), applied at once and saved for the next session. The screen that owns
-## the menu pauses the game while it's open.
+## The Esc / Start menu (GDD §14.3, §15; UI-13): Resume, Save game, Load game, New game, Options and
+## Quit. Options sets the window mode and resolution (NFR-RES-01), applied at once and saved for the
+## next session. Save and Load list the three slots (and, for Load, the autosave) (SAV-01, Q-101);
+## loading and a new game ask first. The screen that owns the menu pauses the game while it's open and
+## does the saving and loading (the signals below); the menu never touches the world.
 
 signal closed
+signal save_requested(slot: int)
+signal load_requested(slot: int)   # 0 = the autosave
+signal new_game_requested
 
 const WIDTH := 400.0
 
@@ -12,18 +17,32 @@ var settings_path := DisplaySettings.PATH
 ## Whether Options may change the real window. Off for a screen that isn't the game's own (tests),
 ## and where the platform sizes the window (Web, Android).
 var window_control := false
+## One line about a save slot (SaveGame.describe), set by the owning screen.
+var describe_slot: Callable = func(_slot: int) -> String: return "Empty"
 var settings: DisplaySettings
 var panel: PanelContainer
 var main_page: VBoxContainer
 var options_page: VBoxContainer
+var save_page: VBoxContainer
+var load_page: VBoxContainer
+var confirm_page: VBoxContainer
 var resume_button: Button
+var save_button: Button
+var load_button: Button
+var new_game_button: Button
 var options_button: Button
 var quit_button: Button
 var back_button: Button
+var save_slots: Array[Button] = []   # slots 1-3
+var load_slots: Array[Button] = []   # autosave, then slots 1-3
+var confirm_label: Label
+var confirm_yes: Button
 var mode_select: OptionButton
 var resolution_select: OptionButton
 var note: Label
 var _choices: Array[Vector2i] = []
+var _confirm_action := Callable()
+var _confirm_from: VBoxContainer
 
 
 func _init() -> void:
@@ -49,9 +68,39 @@ func _init() -> void:
 	main_page = _page("MENU")
 	pages.add_child(main_page)
 	resume_button = _button(main_page, "Resume", close)
+	save_button = _button(main_page, "Save game", show_save)
+	load_button = _button(main_page, "Load game", show_load)
+	new_game_button = _button(main_page, "New game", func() -> void:
+		ask("Start a new game? Progress since your last save is lost.", main_page, new_game_requested.emit))
 	options_button = _button(main_page, "Options", show_options)
 	quit_button = _button(main_page, "Quit to desktop", func() -> void: get_tree().quit())
 	quit_button.visible = not OS.has_feature("web")   # a browser tab can't close itself
+	save_page = _page("SAVE GAME")
+	pages.add_child(save_page)
+	for slot in range(1, SaveGame.SLOTS + 1):
+		save_slots.append(_button(save_page, "", func() -> void: save_requested.emit(slot)))
+	_button(save_page, "Back", back)
+	save_page.visible = false
+	load_page = _page("LOAD GAME")
+	pages.add_child(load_page)
+	for slot in range(0, SaveGame.SLOTS + 1):
+		load_slots.append(_button(load_page, "", func() -> void:
+			ask("Load this save? Progress since your last save is lost.", load_page, load_requested.emit.bind(slot))))
+	_button(load_page, "Back", back)
+	load_page.visible = false
+	confirm_page = _page("ARE YOU SURE?")
+	pages.add_child(confirm_page)
+	confirm_label = HudTheme.label("", 14, HudTheme.TEXT)
+	confirm_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	confirm_label.custom_minimum_size = Vector2(WIDTH - 48, 0)
+	confirm_page.add_child(confirm_label)
+	confirm_yes = _button(confirm_page, "Yes", func() -> void:
+		var act := _confirm_action
+		_confirm_action = Callable()
+		if act.is_valid():
+			act.call())
+	_button(confirm_page, "No", back)
+	confirm_page.visible = false
 	options_page = _page("OPTIONS")
 	pages.add_child(options_page)
 	mode_select = _select(options_page, "Display mode")
@@ -88,20 +137,68 @@ func close() -> void:
 	closed.emit()
 
 
-## Esc / Start / B: the options page goes back to the menu; the menu closes.
+## Esc / Start / B: a question goes back to the page that asked it; another page goes back to the
+## menu; the menu closes.
 func back() -> void:
-	if options_page.visible:
+	if confirm_page.visible:
+		_show(_confirm_from)
+	elif options_page.visible:
 		show_main()
 		options_button.grab_focus()
+	elif save_page.visible:
+		show_main()
+		save_button.grab_focus()
+	elif load_page.visible:
+		show_main()
+		load_button.grab_focus()
 	else:
 		close()
 
 
 func show_main() -> void:
-	options_page.visible = false
-	main_page.visible = true
-	_center_panel()
+	_show(main_page)
 	resume_button.grab_focus()
+
+
+## The Save page: the three slots, each saying what's in it now.
+func show_save() -> void:
+	refresh_slots()
+	_show(save_page)
+	save_slots[0].grab_focus()
+
+
+## The Load page: the autosave and the three slots; empty ones can't be chosen.
+func show_load() -> void:
+	refresh_slots()
+	_show(load_page)
+	for b in load_slots:
+		if not b.disabled:
+			b.grab_focus()
+			return
+
+
+func refresh_slots() -> void:
+	for i in save_slots.size():
+		save_slots[i].text = "Slot %d  ·  %s" % [i + 1, describe_slot.call(i + 1)]
+	for i in load_slots.size():
+		var what: String = describe_slot.call(i)
+		load_slots[i].text = "%s  ·  %s" % ["Autosave" if i == 0 else "Slot %d" % i, what]
+		load_slots[i].disabled = what == "Empty"
+
+
+## Asks `question` with Yes and No; Yes runs `action`, No goes back to `from`.
+func ask(question: String, from: VBoxContainer, action: Callable) -> void:
+	confirm_label.text = question
+	_confirm_action = action
+	_confirm_from = from
+	_show(confirm_page)
+	confirm_yes.grab_focus()
+
+
+func _show(page: VBoxContainer) -> void:
+	for p in [main_page, options_page, save_page, load_page, confirm_page]:
+		p.visible = p == page
+	_center_panel()
 
 
 func show_options() -> void:
@@ -112,9 +209,7 @@ func show_options() -> void:
 		if window.mode == Window.MODE_WINDOWED:   # not maximized: keep the saved size for that
 			settings.resolution = window.size
 	_fill_options()
-	main_page.visible = false
-	options_page.visible = true
-	_center_panel()
+	_show(options_page)
 	if mode_select.disabled:
 		back_button.grab_focus()
 	else:

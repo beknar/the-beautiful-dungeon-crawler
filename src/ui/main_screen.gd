@@ -1,7 +1,9 @@
 class_name MainScreen
 extends Control
 ## The main game screen at the 1440 × 900 base resolution (GDD §14.1, UI-01). It owns the WorldSim and
-## advances it every frame; the view and panels only read sim state and send commands.
+## advances it every frame; the view and panels only read sim state and send commands. When the world
+## changes (the stairs, a loaded game, a new game) the screen is rebuilt around the new one (set_world).
+## Floor changes autosave; the Esc menu saves to and loads from three slots (SAV-01, Q-101).
 ##
 ## Layout: 16 px outer padding and gaps. Left: the first-person view (with the compass, message log
 ## and movement pad over it) and the party bar below. Right column, 340 px: minimap, quests (a
@@ -24,8 +26,13 @@ const HUD_BUTTON_H := 40.0                                                    # 
 ## Campaign seed for floor generation (DGN-03). -1 picks a new one; `-- --seed=N` on the command
 ## line overrides it. The seed in use is written to the log so any run can be replayed (NFR-DET-01).
 @export var campaign_seed := -1
+## Where saves go (SaveGame). Tests point it somewhere of their own.
+var saves_dir := SaveGame.DIR
 
 var world: WorldSim
+var dungeon: DungeonData
+var balance: BalanceData
+var _owns_window := false
 var view: DungeonView
 var view_port: SubViewport
 var compass: Label
@@ -61,16 +68,45 @@ func _ready() -> void:
 	Controls.install()
 	RenderingServer.set_default_clear_color(HudTheme.BACKGROUND)   # the bars around a scaled screen
 	# Only the game's own screen sizes the window: not a copy made by a test or a tool.
-	var owns_window := DisplaySettings.can_resize_window() and get_tree().current_scene == self
-	if owns_window:
+	_owns_window = DisplaySettings.can_resize_window() and get_tree().current_scene == self
+	if _owns_window:
 		DisplaySettings.load_from().apply(get_window())
-	var dungeon := DungeonData.load_from()
-	var balance := BalanceData.load_from()
-	var seed_value := _pick_seed()
-	world = WorldSim.create(1, seed_value, dungeon, balance)
-	world.add_message("Campaign seed %d." % seed_value)
+	dungeon = DungeonData.load_from()
+	balance = BalanceData.load_from()
+	world = _new_campaign(_pick_seed())
+	_build_ui()
+	get_viewport().size_changed.connect(_fit_view_to_window)
+
+
+## A new campaign on floor 1.
+func _new_campaign(seed_value: int) -> WorldSim:
+	var w := Campaign.new_game(seed_value, dungeon, balance).enter(1)
+	w.add_message("Campaign seed %d." % seed_value)
 	print("Campaign seed %d" % seed_value)
-	world.add_message("%s. %s." % [dungeon.floor_name(1), dungeon.floor_goal(1)])
+	w.add_message("%s. %s." % [dungeon.floor_name(1), dungeon.floor_goal(1)])
+	return w
+
+
+## Puts another world on the screen (the next floor, a loaded game, a new game): everything built
+## around the old one is thrown away and built again.
+func set_world(w: WorldSim) -> void:
+	world = w
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	cards.clear()
+	hud_buttons.clear()
+	_shown_messages = 0
+	screen_shown = ""
+	_rows_sig = ""
+	_held_blocked = ""
+	_press_order.clear()
+	_pad_blocked = false
+	_trigger_down.clear()
+	_build_ui()
+
+
+func _build_ui() -> void:
 	var bg := ColorRect.new()
 	bg.color = HudTheme.BACKGROUND
 	bg.size = Vector2(1440, 900)
@@ -84,9 +120,8 @@ func _ready() -> void:
 	_build_pause_banner()
 	_build_screen_panel()
 	_build_menu()
-	menu.window_control = owns_window
-	select_member(0)
-	get_viewport().size_changed.connect(_fit_view_to_window)
+	menu.window_control = _owns_window
+	select_member(clampi(selected, 0, cards.size() - 1))
 	_fit_view_to_window()
 
 
@@ -106,8 +141,47 @@ func _pick_seed() -> int:
 
 func _process(delta: float) -> void:
 	world.update(delta)
+	if world.travel != 0 and world.party.busy <= 0.0:   # the step onto the stairs has played (MOV-09)
+		travel()
 	_repeat_held_move()
 	_refresh(delta)
+
+
+## Takes the party to the floor the stairs lead to, then autosaves (Q-101).
+func travel() -> void:
+	set_world(world.campaign.travel(world, world.travel))
+	var err := SaveGame.write(SaveGame.slot_path(saves_dir, 0), SaveGame.to_dict(world))
+	if err != OK:
+		world.add_message("The autosave failed (error %d)." % err)
+
+
+## Saves to slot 1-3 from the menu. The save records the game as it was before the menu paused it.
+func save_to(slot: int) -> void:
+	var paused := world.clock.paused
+	world.clock.paused = _paused_before_menu
+	var d := SaveGame.to_dict(world)
+	world.clock.paused = paused
+	var err := SaveGame.write(SaveGame.slot_path(saves_dir, slot), d)
+	world.add_message("Saved to slot %d." % slot if err == OK else "Saving failed (error %d)." % err)
+	menu.refresh_slots()
+
+
+## Loads slot 0-3 (0 = the autosave) and plays on from there.
+func load_from(slot: int) -> void:
+	var d := SaveGame.read(SaveGame.slot_path(saves_dir, slot))
+	var why := SaveGame.check(d)
+	if why != "":
+		world.add_message(why + ".")
+		menu.show_main()
+		return
+	set_world(SaveGame.load_world(d, dungeon, balance))
+	world.add_message("Loaded %s." % ("the autosave" if slot == 0 else "slot %d" % slot))
+
+
+func new_game() -> void:
+	var rng := RandomNumberGenerator.new()   # only the new campaign's seed is random
+	rng.randomize()
+	set_world(_new_campaign(rng.randi()))
 
 
 ## One key press, one step or turn (buffered during a step, MOV-04). Everything else on the controls
@@ -612,6 +686,10 @@ func _build_screen_panel() -> void:
 func _build_menu() -> void:
 	menu = GameMenu.new()
 	menu.closed.connect(_on_menu_closed)
+	menu.describe_slot = func(slot: int) -> String: return SaveGame.describe(saves_dir, slot)
+	menu.save_requested.connect(save_to)
+	menu.load_requested.connect(load_from)
+	menu.new_game_requested.connect(new_game)
 	add_child(menu)   # last, so it sits over everything
 
 
