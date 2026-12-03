@@ -169,7 +169,7 @@ func test_a_step_buffered_on_the_stairs_cancels_the_trip() -> void:   # review f
 	assert_eq(w.travel, 0, "no trip once the party has walked off the stairs")
 
 
-func test_no_stairs_in_a_fight() -> void:   # proposed, Q-102
+func test_no_stairs_in_a_fight() -> void:   # Q-102
 	var w := WorldSim.on_map(FloorMap.from_rows(["#####", "#@>.#", "#####"]), dungeon, balance)
 	w.move(M.TURN_RIGHT)
 	_run(w, 0.5)
