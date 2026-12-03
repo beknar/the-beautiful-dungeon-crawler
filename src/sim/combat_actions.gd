@@ -209,7 +209,7 @@ func _apply(h: CombatSim.Hero, k: Dictionary) -> void:
 			if dmg <= 0.0:
 				combat.messages.append("The %s's %s misses the %s." % [h.cls, name, target.name])
 				return
-			combat.messages.append("The %s's %s hits the %s for %d." % [h.cls, name, target.name, ceili(dmg)])
+			combat.messages.append("The %s's %s hits the %s for %d." % [h.cls, name, target.name, ceili(combat.last_took)])
 			combat.check_death(target)
 			var splash := float(k.get("splash", 0.0))
 			if splash > 0.0:   # half damage to the monsters beside the target (Fire)
@@ -347,7 +347,7 @@ func _ultimate(h: CombatSim.Hero, k: Dictionary) -> void:
 			Status.apply(h.fx, "guarding", float(k["guard_s"]), 1.0 - float(k["taken"]))   # STS-03: and takes half
 			if rank >= 3:   # the whole party Shielded
 				for x in combat.alive_members():
-					Status.apply(x.fx, "shielded", float(k["shielded_s"]), float(k["shielded"]))
+					Status.apply(x.fx, "shielded", float(k["shielded_s"]), float(combat.balance.c("HOLD_THE_LINE_SHIELDED")))
 		"execution":   # Hidden at once, then x4 (x5), always a crit; a non-boss at or below the threshold dies
 			Status.apply(h.fx, "hidden", float(combat._sd("hidden_s")), float(combat._sd("hidden_hit")))
 			var m := _execution_target(h)
@@ -376,7 +376,7 @@ func _ultimate(h: CombatSim.Hero, k: Dictionary) -> void:
 					Status.apply(m.fx, "burning", float(k["burn_s"]), took * float(combat._sd("burn_share")) / 0.5,
 						m.stats.ab.get("immune", []))
 		"eye_of_the_storm":   # every monster on the 4 sides, hits x Ki-Strike power at no Ki cost; she parries meanwhile
-			Status.apply(h.fx, "warded", float(k["busy_s"]), 99.0)   # Parry: every hit during it (a ward of every hit)
+			Status.apply(h.fx, "parrying", float(k["busy_s"]))   # she parries every hit while it lasts
 			var dmg := rank_value(h, k, "hits", true) * Rules.spell_damage(float(k["power"]), kf) * lvl
 			for m in _adjacent_monsters():
 				combat.alert(m)

@@ -276,6 +276,59 @@ func test_miracle_cleanses() -> void:
 	assert_almost_eq(sol.hp, 0.4 * sol.max_hp, 0.01)
 
 
+func test_review_fixes() -> void:
+	var w := _world()
+	var h: CombatSim.Hero = w.combat.members[SOLDIER]
+	Status.apply(h.fx, "blessed", 5.0)
+	assert_eq(w.combat.hit_bonus(h), h.atk + int(balance.c("STATUS_DEFAULTS")["blessed_hit"]), "a default magnitude")
+	Status.apply(h.fx, "parrying", 2.5)
+	var m := _foe(w)
+	assert_eq(w.combat.hit_member(h, 50.0, 1.0, 0, m, "melee"), -1.0, "parried")
+	h.fx.clear()
+	w.combat.queued[SOLDIER] = "defend"
+	Status.apply(h.fx, "stunned", 0.2)
+	_run(w, 0.1)
+	assert_true(w.combat.queued.has(SOLDIER), "a stun only delays a queued action")
+	var pang := _foe(w, "pangolin", Vector2i(3, 3))
+	pang.stats.curl_left = 3.0
+	pang.stats.ab["timed"] = {"name": "Spin", "every_s": 1.0, "windup_s": 0.0, "mult": 1.0, "target": "party"}
+	pang.stats.timed_cd = 0.0
+	var hp := h.hp
+	w.combat._monster_act(pang, 0.05)
+	assert_eq(h.hp, hp, "curled up: no timed ability")
+	Status.apply(h.fx, "reflecting", 5.0, 1.0)
+	pang.stats.curl_left = 0.0
+	pang.stats.hp = 1000.0
+	pang.stats.max_hp = 1000.0
+	w.combat.hit_member(h, 600.0, 1.0, 0, pang, "melee")
+	assert_gt(pang.stats.curl_left, 0.0, "a reflected blow wounds it like any other")
+
+
+func test_rest_cures_poison() -> void:   # SRV-04 with statuses
+	var map := FloorMap.from_rows(["#######", "#.....#", "#..S..#", "#..@..#", "#######"])
+	map.rooms.append(Rect2i(1, 1, 5, 3))
+	map.safe_rooms.append(0)
+	var w := WorldSim.on_map(map, dungeon, balance)
+	var h: CombatSim.Hero = w.combat.members[SOLDIER]
+	Status.apply(h.fx, "poisoned", 600.0, 0.001)
+	assert_eq(w.rest(), "")
+	_run(w, float(balance.c("REST_DURATION_S")) + 0.1)
+	assert_false(Status.has(h.fx, "poisoned"))
+
+
+func test_fire_splash_ignores_the_targets_defences() -> void:   # review fix
+	var w := _world()
+	var occ: CombatSim.Hero = w.combat.members[OCCULTIST]
+	occ.atk = 100
+	occ.row = "front"
+	var target := _foe(w)
+	target.stats.ab["damage_taken"] = 0.0   # takes nothing
+	var side := _foe(w, "gut_crawler", Vector2i(3, 2))
+	occ.cd = 0.0
+	assert_true(w.combat.get_actions().perform(OCCULTIST, "cast"))
+	assert_lt(side.stats.hp, 1e6, "the neighbour still takes half the spell")
+
+
 func test_statuses_are_saved() -> void:   # SAV-02
 	var w := _world()
 	var m := _foe(w)

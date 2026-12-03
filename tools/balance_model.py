@@ -224,6 +224,7 @@ SHORT_REST_FATIGUE = 25         # a short rest (not enough food) only brings fat
 # set it (like Bleeding's), Second Wind's HP, and how much slower a Prone party walks.
 STATUS_DEFAULTS = {"curse_dealt": 0.15, "blessed_hit": 2, "hidden_hit": 5, "hidden_s": 2.0, "focused_regen": 1.5,
                    "burn_share": 0.05, "second_wind_hp": 0.4, "prone_step_mult": 2.0}
+HOLD_THE_LINE_SHIELDED = 0.25   # Hold the Line III: the party is Shielded, -25% damage, for 8 s (class-abilities.md)
 SHRINE_REVIVE_GOLD = 20         # a shrine revive until floors have a gold budget (PTY-08, Q-19); the simulation revives for free at a rest
 DEFIB_OUT_OF_COMBAT_COST = 30   # Faith for Defibrillate out of combat (half the in-combat cost)
 SIM_EST_FIGHT_S = 35            # the simulation's walking time per floor = floor minutes minus this per fight
@@ -324,7 +325,8 @@ MONSTER_HP_SCALE = [0.52, 0.38, 0.55, 0.65, 0.69, 0.79, 0.88, 0.89, 0.95, 0.96, 
 # HP on floors 5, 20 and 30 were 0.56, 0.48, 0.34, damage on floors 10, 25 and 30 were 1.30, 3.37, 4.91.
 # Floor 30 trades damage for HP, which lifts typical play but keeps careless play down.
 BOSS_HP_MULT = {5: 0.50, 10: 0.46, 15: 0.56, 20: 0.43, 25: 0.40, 30: 0.37}
-BOSS_DMG_MULT = {5: 1.13, 10: 1.24, 15: 1.79, 20: 2.88, 25: 3.30, 30: 4.57}   # floor 15: 1.85 -> 1.79 after the PR #12 review fixes
+BOSS_DMG_MULT = {5: 1.13, 10: 1.24, 15: 1.79, 20: 2.88, 25: 3.30, 30: 4.80}   # floor 15: 1.85 -> 1.79 after the PR #12 review fixes
+# Floor 30: 4.57 -> 4.80 (x1.05, boss grid 2026-12-03) once the simulation modelled the rank III ultimates' status parts (Q-109).
 # How a boss's damage budget is split (Q-88). The shares add up to 1. Mostly burst (Crushing Blow)
 # rather than steady damage, so late healing matters less (Q-90; was 0.4 / 0.3 / 0.3).
 BOSS_DAMAGE_SPLIT = {"basic": 0.3, "area": 0.1, "slam": 0.6}

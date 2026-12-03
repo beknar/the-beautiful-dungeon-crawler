@@ -435,8 +435,7 @@ func _finish_rest() -> void:
 		h.res = h.pool_max
 		h.stamina = h.stamina_max
 		h.fatigue = Survival.rest_fatigue(balance, full, h.fatigue)
-		h.poison_left = 0.0   # SRV-04
-		h.poison_dps = 0.0
+		h.fx.erase("poisoned")   # SRV-04
 	add_message("The party rests." if short == 0 else "Not enough food: a short rest for %d member%s." % [short, "" if short == 1 else "s"])
 	update_encumbrance()
 

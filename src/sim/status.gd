@@ -22,7 +22,8 @@ const NAMES := {"poisoned": "Poisoned", "blessed": "Blessed", "hidden": "Hidden"
 	"focused": "Focused", "shielded": "Shielded", "slowed": "Slowed", "hasted": "Hasted", "grappled": "Grappled",
 	"prone": "Prone", "stunned": "Stunned", "blinded": "Blinded", "burning": "Burning", "bleeding": "Bleeding",
 	"cursed": "Cursed", "warded": "Warded", "barrier": "Barrier", "reflecting": "Reflecting",
-	"invulnerable": "Invulnerable", "wounded": "Wounded", "weakened": "Weakened", "second_wind": "Second Wind"}
+	"invulnerable": "Invulnerable", "wounded": "Wounded", "weakened": "Weakened", "second_wind": "Second Wind",
+	"parrying": "Parrying"}
 const INVULNERABLE_LOCK_S := 10.0
 
 
@@ -30,8 +31,11 @@ static func has(fx: Dictionary, id: String) -> bool:
 	return fx.has(id)
 
 
+## The magnitude of status id, or `default` if it's not on or was applied without one.
 static func amt(fx: Dictionary, id: String, default := 0.0) -> float:
-	return float(fx[id].get("amt", default)) if fx.has(id) else default
+	if not fx.has(id) or float(fx[id].get("amt", 0.0)) == 0.0:
+		return default
+	return float(fx[id]["amt"])
 
 
 ## Applies status `id` for `secs` with magnitude `amount`. Returns false if it didn't take (an immunity,
@@ -125,6 +129,8 @@ static func absorb(fx: Dictionary, dmg: float) -> float:
 static func stop_hit(fx: Dictionary, kind: String, rng: RandomNumberGenerator) -> String:
 	if fx.has("invulnerable"):
 		return "invulnerable"
+	if fx.has("parrying"):   # Eye of the Storm: every hit while it lasts
+		return "parried"
 	if fx.has("reflecting"):
 		var covers := String(fx["reflecting"].get("kind", "all"))
 		if (covers == "all" or covers == kind) and rng.randf() < float(fx["reflecting"]["amt"]):

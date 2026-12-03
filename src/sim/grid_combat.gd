@@ -50,6 +50,7 @@ var deaths: Array[FloorMonster] = []   # monsters that died since WorldSim last 
 var out_of_ammo: Dictionary = {}       # member index -> told they're out of ammunition (INV-10)
 var fight_kind := ""                   # the toughest kind of fight the current fight is (FATIGUE_PER_FIGHT)
 var party_moved := false               # forced movement moved the party; WorldSim checks the tile it's on
+var last_took := 0.0                   # the HP the last hero_spell took off its target, after its defences
 
 const FIGHT_RANK := {"wanderer": 1, "regular": 2, "elite": 3, "boss": 4}
 
@@ -125,7 +126,7 @@ func tick(dt: float) -> void:
 		if reason == "":
 			queued.erase(i)
 			get_actions().perform(i, action)
-		elif reason != "Cooling down":
+		elif reason != "Cooling down" and reason != "Stunned":   # a stun only delays it
 			queued.erase(i)   # no longer possible (nothing ahead, out of Mana, ...)
 			get_actions().item_choice.erase(i)
 	if active:
@@ -157,11 +158,11 @@ func _tick_member(h: CombatSim.Hero, dt: float) -> void:
 		h.regen_left -= step
 		heal(h, h.regen_rate * step, false)
 	var hungry := float(mods(h)["regen_mult"]) if active else 1.0   # Hungry: in-combat regeneration -25% (SRV-07)
-	if Status.has(h.fx, "focused"):   # Focused: regains Mana, Faith and Ki faster (proposed rate, Q-109)
-		hungry *= float(_sd("focused_regen"))
 	if h.uses_pool():
 		var rate := float(balance.c("IN_COMBAT_REGEN_BASE")) + float(balance.c("IN_COMBAT_REGEN_PER_MOD")) * h.key_mod \
 			if active else float(balance.c("OUT_OF_COMBAT_REGEN")) * h.pool_max
+		if Status.has(h.fx, "focused"):   # Focused: regains Mana, Faith and Ki faster (proposed rate, Q-109)
+			rate *= float(_sd("focused_regen"))
 		h.res = minf(h.pool_max, h.res + rate * hungry * dt)
 	if h.stamina_max > 0.0:
 		h.stamina = minf(h.stamina_max, h.stamina + CombatSim.stamina_regen(balance, h) * hungry * dt)
@@ -199,8 +200,9 @@ func damage_member(h: CombatSim.Hero, dmg: float) -> void:
 	h.hp -= dmg
 	if h.hp > 0.0:
 		return
-	if Status.has(h.fx, "second_wind"):
-		h.fx.erase("second_wind")
+	if Status.has(h.fx, "second_wind"):   # one save for the whole party, as in the simulation
+		for x in members:
+			x.fx.erase("second_wind")
 		h.hp = float(_sd("second_wind_hp")) * h.max_hp
 		messages.append("%s gets a second wind!" % who(h))
 		return
@@ -272,6 +274,8 @@ func adjacent_dir(m: FloorMonster) -> int:
 ## doesn't move (Q-45 abilities, data/monsters.json).
 func _monster_act(m: FloorMonster, dt: float) -> void:
 	var ab := m.stats.ab
+	if m.stats.curl_left > 0.0:   # curled up: no attacks or abilities (Q-45)
+		return
 	if ab.has("timed") and _timed_ability(m, dt):
 		return
 	if ab.has("medic") and _medic_heal(m, dt):
@@ -408,12 +412,11 @@ func _monster_attack(m: FloorMonster, world_dir: int, shot := false) -> void:
 func hit_member(h: CombatSim.Hero, raw: float, crit_mult: float, rel: int, from: FloorMonster, kind: String) -> float:
 	var stop := Status.stop_hit(h.fx, kind, rng)
 	if stop == "reflected" and from != null:
-		from.stats.hp -= raw * crit_mult
 		messages.append("%s turns the %s's blow back on it." % [who(h), from.name])
-		check_death(from)
+		damage_monster(from, raw * crit_mult, kind == "melee")
 		return -1.0
 	if stop != "":
-		messages.append("%s is unharmed." % who(h) if stop == "invulnerable" else "%s's ward takes the hit." % who(h))
+		messages.append({"invulnerable": "%s is unharmed.", "parried": "%s parries the blow."}.get(stop, "%s's ward takes the hit.") % who(h))
 		return -1.0
 	var dmg := Rules.monster_damage(rng, raw, h.armor, crit_mult) \
 		* Rules.flank_taken(h.row, rel, float(balance.c("BACK_ROW_FLANK_TAKEN"))) * Status.taken_mult(h.fx)
@@ -730,7 +733,8 @@ func hero_spell(h: CombatSim.Hero, m: FloorMonster, power: float, melee := false
 		* Rules.level_mult(h.level, float(balance.c("DAMAGE_PER_LEVEL"))) * dealt_mult(h)
 	if r == Rules.Roll.CRIT:
 		dmg *= float(balance.c("CRIT_MULT"))
-	return maxf(0.0001, damage_monster(m, dmg, melee))
+	last_took = damage_monster(m, dmg, melee)
+	return dmg
 
 
 ## Stuns m for `secs` (GDD §8.4), half as long on a boss (class-abilities.md); a longer stun already
