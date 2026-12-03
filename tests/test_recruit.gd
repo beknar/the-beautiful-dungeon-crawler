@@ -111,7 +111,8 @@ func test_recruit_gear_matches_the_simulation() -> void:
 	for f in [2, 3, 4]:
 		for cls in ["Soldier", "Doctor", "Assassin", "Occultist", "Martial Artist"]:
 			var c := Campaign.new_story(3, dungeon, balance)
-			c.level = f
+			for m in c.members:   # recruits join at the party's level (its lowest member's)
+				m.level = f
 			var i := c.add_member(cls, "Rook", "moss", f)
 			var w := c.enter(f)
 			var h: CombatSim.Hero = w.combat.members[i]

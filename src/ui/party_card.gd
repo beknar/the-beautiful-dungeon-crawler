@@ -165,6 +165,7 @@ func refresh(dt: float) -> void:
 	_res_bar.value = res
 	_tags.text = "Unconscious" if hero.down else ("Defending" if hero.defending > 0.0 else "")
 	_badge.text = hero.row.to_upper()   # Swap Row changes it
+	_level.text = "Lv %d%s" % [hero.level, "+" if hero.free_points > 0 else ""]   # +: a stat point to place (PRG-02)
 	if _last_hp >= 0.0 and hero.hp < _last_hp:
 		_flash = 0.4
 	_last_hp = hero.hp

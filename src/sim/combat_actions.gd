@@ -5,7 +5,11 @@ extends RefCounted
 ## class-abilities.md. Every action starts the member's action cooldown (TIM-04), whose length comes
 ## from their gear (Hero.weapon_cd, balance.md §1); abilities also have their own cooldowns (Hero.abil)
 ## and pay their Mana, Faith, Ki or Stamina cost. Use Item drinks or eats from the member's own pack
-## (GDD §8.2). Ultimate Moves unlock at level 8 (class-abilities.md), so they're blocked with a reason.
+## (GDD §8.2). Special moves grow with the member's special-move rank (Progression.special_rank): a value
+## given as [rank 1, rank 6] is read in a straight line between them. Ultimate Moves unlock at level 8 and
+## train for 1,500 XP (Progression.ult_rank), cost nothing, and recharge only in combat (CMB-18); their
+## rank I-III values are lists of three (class-abilities.md). Effects that need statuses (Guarding's
+## Shielded, Hidden, Burning, Parry, Haste, Cleanse, Second Wind) and pushes come with status effects.
 
 const PATH := "res://data/actions.json"
 
@@ -35,10 +39,22 @@ func order() -> Array:
 	return data["order"]
 
 
-## The class's ability for `action` ("cast" or "special"), or {} if it has none.
+## The class's ability for `action` ("cast", "special" or "ultimate"), or {} if it has none.
 func kit(h: CombatSim.Hero, action: String) -> Dictionary:
 	var cls: Dictionary = data["classes"].get(h.cls, {})
 	return cls.get(action, {})
+
+
+## A value of an ability at member h's rank: a special move's rank (1-6) or the ultimate's (I-III).
+func rank_value(h: CombatSim.Hero, k: Dictionary, key: String, ultimate := false) -> float:
+	if ultimate:
+		return Progression.at_rank(k[key], maxi(1, Progression.ult_rank(combat.balance, h)), 3)
+	return Progression.at_rank(k[key], Progression.special_rank(combat.balance, h.level))
+
+
+## An ability's own cooldown at h's rank.
+func ability_cd(h: CombatSim.Hero, k: Dictionary) -> float:
+	return rank_value(h, k, "cd")
 
 
 ## What the action's button shows: the action's name, or the ability's ("Fire", "Shield Bash"). Use
@@ -67,10 +83,9 @@ func blocked_reason(i: int, action: String) -> String:
 			if why != "":
 				return why
 		"ultimate":
-			var unlock := int(combat.balance.c("ULTIMATE_LEVEL"))   # shared with the simulation
-			if combat.level < unlock:
-				return "Unlocks at level %d" % unlock
-			return "Comes later"
+			var why := _ultimate_block(h)
+			if why != "":
+				return why
 		"flee":
 			if not combat.active:
 				return "Not in a fight"
@@ -123,7 +138,10 @@ func cooldown(i: int, action: String) -> Vector2:
 		var ab_left := float(h.abil.get(_key(action), 0.0))
 		if not k.is_empty() and ab_left > left:
 			left = ab_left
-			total = float(k["cd"])
+			total = ability_cd(h, k)
+	elif action == "ultimate" and h.ult_cd > left:
+		left = h.ult_cd
+		total = Progression.ult_cooldown(combat.balance, h.cls, Progression.attr_mod(h, "cha"))
 	return Vector2(left, maxf(total, left))
 
 
@@ -160,10 +178,15 @@ func perform(i: int, action: String) -> bool:
 		"cast", "special":
 			var k := kit(h, action)
 			_pay(h, String(k["pool"]), float(k["cost"]))
-			if float(k["cd"]) > 0.0:
-				h.abil[_key(action)] = float(k["cd"])
+			if ability_cd(h, k) > 0.0:
+				h.abil[_key(action)] = ability_cd(h, k)
 			_start_cd(i, base)
 			_apply(h, k)
+		"ultimate":
+			var k := kit(h, action)
+			h.ult_cd = Progression.ult_cooldown(combat.balance, h.cls, Progression.attr_mod(h, "cha"))
+			_start_cd(i, maxf(base, float(k.get("busy_s", 0.0))))
+			_ultimate(h, k)
 	return true
 
 
@@ -178,7 +201,7 @@ func _apply(h: CombatSim.Hero, k: Dictionary) -> void:
 		"spell":
 			var target := combat.monster_at(combat.party.ahead())
 			combat.alert(target)
-			var dmg := combat.hero_spell(h, target, float(k["power"]))
+			var dmg := combat.hero_spell(h, target, rank_value(h, k, "power"))
 			if dmg <= 0.0:
 				combat.messages.append("The %s's %s misses the %s." % [h.cls, name, target.name])
 				return
@@ -200,25 +223,25 @@ func _apply(h: CombatSim.Hero, k: Dictionary) -> void:
 				if target == null:
 					continue
 				combat.alert(target)
-				target.stun_left = maxf(target.stun_left, float(k["stun_s"]))
+				combat.stun(target, rank_value(h, k, "stun_s"))
 				combat.messages.append("The %s's %s stuns the %s." % [h.cls, name, target.name])
 		"strike_side":
 			var target := _side_monster()
 			combat.alert(target)
 			combat.messages.append("The %s uses %s." % [h.cls, name])
-			combat.hero_strike(h, target, float(k["mult"]))
+			combat.hero_strike(h, target, rank_value(h, k, "mult"))
 		"iron_skin":
 			h.abil["iron_skin_left"] = float(k["duration_s"])
-			h.abil["iron_skin_taken"] = float(k["taken"])
+			h.abil["iron_skin_taken"] = rank_value(h, k, "taken")
 			combat.messages.append("The %s's skin turns to iron." % h.cls)
 		"cure":
 			var target := lowest_hp_member()
 			var before := target.hp
-			target.hp = minf(target.max_hp, target.hp + CombatSim.cure_amount(combat.balance, combat.level, target, float(h.key_mod)))
+			target.hp = minf(target.max_hp, target.hp + CombatSim.cure_amount(combat.balance, h.level, target, float(h.key_mod)))
 			combat.messages.append("The %s's Cure heals the %s for %d." % [h.cls, target.cls, roundi(target.hp - before)])
 		"triage":
 			var healed := 0
-			var share := CombatSim.triage_share(combat.balance, int(k.get("rank", 1)))   # one formula with the sim
+			var share := CombatSim.triage_share(combat.balance, Progression.special_rank(combat.balance, h.level))   # one formula with the sim
 			for x in combat.alive_members():
 				if x.hp < float(k["below"]) * x.max_hp:
 					x.hp = minf(x.max_hp, x.hp + share * x.max_hp)
@@ -235,10 +258,24 @@ func lowest_hp_member() -> CombatSim.Hero:
 	return best
 
 
+## Flee's chance (CMB-09): the party's best CHA modifier against the strongest enemy's, the alerted
+## monster of the highest tier (MONSTER_CHA_MOD, proposed).
+func flee_chance() -> float:
+	var best := -99
+	for x in combat.alive_members():
+		best = maxi(best, Progression.attr_mod(x, "cha"))
+	var top := 0
+	for m in combat.monsters:
+		if m.alive() and m.alerted:
+			top = maxi(top, m.stats.tier)
+	var enemy := Progression.monster_cha_mod(combat.balance, top) if top > 0 else 0
+	return Rules.flee_chance(maxi(best, -5), enemy)
+
+
 ## Flee (CMB-09): on a success every monster after the party loses track of it, and none notices it
-## again for flee_grace_s. No attributes yet, so every CHA mod is 0 and the chance is 5%.
+## again for flee_grace_s.
 func _flee() -> void:
-	var chance := Rules.flee_chance(0, 0)
+	var chance := flee_chance()
 	if combat.rng.randf() < chance:
 		for m in combat.monsters:
 			m.alerted = false
@@ -249,6 +286,111 @@ func _flee() -> void:
 		combat.messages.append("The party gets away.")
 	else:
 		combat.messages.append("The party fails to get away (%d%% chance)." % roundi(chance * 100.0))
+
+
+## Why member h can't use their ultimate now (besides the action cooldown), or "".
+func _ultimate_block(h: CombatSim.Hero) -> String:
+	var k := kit(h, "ultimate")
+	if k.is_empty():
+		return "No ultimate"
+	var unlock := int(combat.balance.c("ULTIMATE_LEVEL"))   # shared with the simulation
+	if h.level < unlock:
+		return "Unlocks at level %d" % unlock
+	if Progression.ult_rank(combat.balance, h) == 0:
+		return "Training (%d / %d XP)" % [floori(h.ult_train), ceili(Progression.ult_training_need(combat.balance, h))]
+	if not combat.active:
+		return "Not in a fight"
+	if h.ult_cd > 0.0:
+		return "Recharging"
+	match String(k["effect"]):
+		"execution":
+			if _execution_target(h) == null:
+				return "Nothing ahead"
+		"miracle":
+			if not combat.members.any(func(x): return x.down or x.hp < rank_value(h, k, "heal_to", true) * x.max_hp):
+				return "No one needs it"
+		"hold_the_line", "eye_of_the_storm":
+			if _adjacent_monsters().is_empty():
+				return "Nothing beside the party"
+		"cataclysm":
+			if _visible_monsters().is_empty():
+				return "Nothing in sight"
+	return ""
+
+
+## The ultimate's effect at the member's rank (class-abilities.md, "The five ultimates"). Stuns and
+## holds last half as long on bosses; Execution's kill doesn't work on them.
+func _ultimate(h: CombatSim.Hero, k: Dictionary) -> void:
+	var name := String(k["name"])
+	var lvl := Rules.level_mult(h.level, float(combat.balance.c("DAMAGE_PER_LEVEL")))
+	var kf := float(combat.balance.row(combat.floor_num)["k_factor"])
+	combat.messages.append("The %s uses %s!" % [h.cls, name])
+	match String(k["effect"]):
+		"hold_the_line":   # stun every monster on the 4 sides, then guard the back row (STS-03)
+			for m in _adjacent_monsters():
+				combat.stun(m, rank_value(h, k, "stun_s", true))
+			h.abil["guard_left"] = float(k["guard_s"])
+			h.abil["guard_taken"] = float(k["taken"])
+		"execution":   # x4 (x5) damage, always a crit; a non-boss at or below the threshold dies outright
+			var m := _execution_target(h)
+			combat.alert(m)
+			if not m.stats.boss and m.stats.hp <= rank_value(h, k, "kill_below", true) * m.stats.max_hp:
+				m.stats.hp = 0.0
+				combat.messages.append("The %s executes the %s." % [h.cls, m.name])
+			else:
+				var stat := float(h.dex_mod) if h.ranged else float(h.key_mod)
+				var dmg := Rules.weapon_damage(combat.rng, h.die, stat, h.rarity, h.flat, lvl) \
+					* rank_value(h, k, "mult", true) * float(combat.balance.c("CRIT_MULT"))
+				m.stats.hp -= dmg
+				combat.messages.append("The %s's %s hits the %s for %d." % [h.cls, name, m.name, ceili(dmg)])
+			combat.check_death(m)
+		"cataclysm":   # every visible monster, no roll
+			var dmg := Rules.spell_damage(rank_value(h, k, "power", true), kf) * lvl
+			for m in _visible_monsters():
+				combat.alert(m)
+				m.stats.hp -= dmg
+				combat.messages.append("%s hits the %s for %d." % [name, m.name, ceili(dmg)])
+				combat.check_death(m)
+		"eye_of_the_storm":   # every monster on the 4 sides, hits x Ki-Strike power at no Ki cost
+			var dmg := rank_value(h, k, "hits", true) * Rules.spell_damage(float(k["power"]), kf) * lvl
+			for m in _adjacent_monsters():
+				m.stats.hp -= dmg
+				combat.messages.append("%s hits the %s for %d." % [name, m.name, ceili(dmg)])
+				combat.check_death(m)
+			h.res = minf(h.pool_max, h.res + rank_value(h, k, "ki_refill", true) * h.pool_max)
+		"miracle":   # revive everyone down, heal everyone else to at least the floor
+			var revive := rank_value(h, k, "revive", true)
+			var heal_to := rank_value(h, k, "heal_to", true)
+			for x in combat.members:
+				if x.down:
+					CombatSim.revive_hero(x, revive)
+				elif x.hp < heal_to * x.max_hp:
+					x.hp = heal_to * x.max_hp
+			combat.messages.append("Everyone gets back up.")
+
+
+## Execution's target: the monster ahead, or the first in line for a ranged weapon.
+func _execution_target(h: CombatSim.Hero) -> FloorMonster:
+	return combat.ranged_target() if h.ranged else combat.monster_at(combat.party.ahead())
+
+
+## The living monsters on the party's 4 sides.
+func _adjacent_monsters() -> Array[FloorMonster]:
+	var out: Array[FloorMonster] = []
+	for d in FloorMap.DIRS:
+		var m := combat.monster_at(combat.party.pos + d)
+		if m != null:
+			out.append(m)
+	return out
+
+
+## The living monsters the party can see (light radius, line of sight).
+func _visible_monsters() -> Array[FloorMonster]:
+	var out: Array[FloorMonster] = []
+	for m in combat.monsters:
+		if m.alive() and combat.sees_party(m):
+			out.append(m)
+	return out
 
 
 ## The pack slot Use Item would use for member i: the slot a tap chose, else the smart pick, or -1.

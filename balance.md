@@ -82,6 +82,8 @@ Every number here is a **starting point for the simulation**, not a final value.
 |---|---|
 | HP | **(class HP per level + CON mod) × (level + 1)** |
 | Starting CON / DEX | Soldier 14 / 12. Assassin 12 / key stat. Martial Artist 14 / 14. Doctor 12 / 10. Occultist 10 / 12 |
+| Starting STR / INT / WIS / CHA *(proposed, Q-106)* | Soldier key / 10 / 11 / 11. Assassin 12 / 12 / 10 / 11. Martial Artist 13 / 10 / key / 10. Doctor 10 / 13 / key / 11. Occultist 10 / key / 12 / 11 (`CLASSES`). The key stat starts at 16 and rises on odd levels; even levels give a free point the player places, which the simulation doesn't model |
+| XP per kill | A tier-3 monster gives the floor's `xp_t3` (100 × L² × 80% ÷ 18 fights), a tier its HP weight times that, split among the conscious members (`Progression.kill_xp`). Ultimate cooldowns are cut 4% per CHA mod (no class starts with one) |
 | Mana, Faith, Ki pool | **100 + 15 per level after the first** (100 → 535) |
 | Stamina pool | **100 + 2 per level after the first** (100 → 158). Costs are fixed, so more Stamina means more uses |
 | Regeneration (Q-77, Q-82) | **In combat:** a flat **2 + 0.2 × key-stat mod per second** for Mana, Faith and Ki alike (2.6/s at level 1, 3.4/s at 20, 4.0/s at 30). **Out of combat:** Mana, Faith and Ki trickle back at **0.2% of the pool per second** (about 8 minutes from empty). **Resting** in a safe room refills them fully. HP never regenerates on its own: only resting, food, potions and healing restore it. Stamina regenerates 1.5/s + 0.1/s per CON mod point at all times. "In combat" lasts from the trigger until no hostile monster has been engaged or aware of the party for 5 s |

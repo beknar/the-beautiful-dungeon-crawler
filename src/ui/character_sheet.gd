@@ -3,7 +3,8 @@ extends HBoxContainer
 ## The C screen (UI-15, GDD §14.1): the selected member's bust (96 × 118 placeholder), their 8
 ## equipment slots (INV-03) and what their gear gives them (Gear: damage, action cooldown, armor,
 ## shield, rings). Gear is dragged between these slots and the pack in the right column (INV-04).
-## Attributes and skills come with character attributes.
+## It also shows the six attribute scores with their modifiers, XP toward the next level, and a "+"
+## beside each score while the member has free stat points to place (ATR-01, PRG-01/02).
 
 const SLOT := 56.0
 const BUST := Vector2(96, 118)
@@ -14,6 +15,9 @@ var slots: Dictionary[String, ItemSlot] = {}
 var name_label: Label
 var stats_label: Label
 var detail_label: Label
+var xp_label: Label
+var attr_labels: Dictionary[String, Label] = {}
+var attr_buttons: Dictionary[String, Button] = {}
 var _initial: Label
 
 
@@ -33,6 +37,29 @@ func setup(p_world: WorldSim) -> void:
 	bust.add_child(_initial)
 	name_label = HudTheme.label("", 15, HudTheme.TEXT_BRIGHT)
 	left.add_child(name_label)
+	xp_label = HudTheme.label("", 12, HudTheme.TEXT_MUTED)
+	left.add_child(xp_label)
+	left.add_child(HudTheme.label("ATTRIBUTES", 13, HudTheme.ACCENT))
+	var attrs := GridContainer.new()
+	attrs.name = "Attributes"
+	attrs.columns = 2
+	attrs.add_theme_constant_override("h_separation", 6)
+	attrs.add_theme_constant_override("v_separation", 2)
+	left.add_child(attrs)
+	for a: String in Progression.ATTRS:
+		var l := HudTheme.label("", 13, HudTheme.TEXT)
+		l.custom_minimum_size = Vector2(110, 0)
+		attrs.add_child(l)
+		attr_labels[a] = l
+		var b := Button.new()
+		b.name = "Raise" + Progression.NAMES[a]
+		b.text = "+"
+		b.custom_minimum_size = Vector2(24, 20)
+		b.focus_mode = Control.FOCUS_NONE
+		b.tooltip_text = "Place a stat point in %s" % Progression.NAMES[a]
+		b.pressed.connect(_on_raise.bind(a))
+		attrs.add_child(b)
+		attr_buttons[a] = b
 	var mid := VBoxContainer.new()
 	mid.add_theme_constant_override("separation", 8)
 	add_child(mid)
@@ -66,6 +93,13 @@ func setup(p_world: WorldSim) -> void:
 	show_member(0)
 
 
+func _on_raise(a: String) -> void:
+	var why := world.place_point(member, a)
+	if why != "":
+		world.add_message(why)
+	refresh()
+
+
 func _on_details(text: String) -> void:
 	if text != "":
 		detail_label.text = text
@@ -84,6 +118,15 @@ func refresh() -> void:
 	_initial.text = h.cls.substr(0, 1)
 	var who := h.cls if h.name == "" else "%s, %s" % [h.name, h.cls]   # PTY-04
 	name_label.text = "%s\nLevel %d  ·  %s row" % [who, h.level, h.row.capitalize()]
+	var need := Progression.xp_to_next(world.balance, h.level)
+	xp_label.text = ("XP %d / %d" % [floori(h.xp), roundi(need)] if need > 0.0 else "Highest level") \
+		+ ("\n%d stat point%s to place" % [h.free_points, "" if h.free_points == 1 else "s"] if h.free_points > 0 else "")
+	var key := Progression.key_attr(world.balance, h.cls)
+	for a: String in Progression.ATTRS:
+		var score := int(h.attrs.get(a, 10))
+		attr_labels[a].text = "%s %d (%+d)%s" % [Progression.NAMES[a], score, Rules.mod(score), "  key" if a == key else ""]
+		attr_buttons[a].modulate.a = 1.0 if h.free_points > 0 else 0.0   # keeps its place, so the grid doesn't reflow
+		attr_buttons[a].disabled = Progression.spend_block(world.balance, h, a) != ""
 	var main := inv.at(Inventory.worn_at(member, "main_hand"))
 	var off_lock := "Two-handed weapon: Off Hand is locked" if main != null and db.two_handed(main.id) else ""
 	if slots["off_hand"].locked != off_lock:
@@ -103,14 +146,19 @@ func refresh() -> void:
 		var with_mod := bool(world.balance.c("OFFHAND_ADDS_STAT_MOD"))   # CMB-16, Q-80
 		lines.append("Off-hand blade 1d%d, %s" % [h.off_die if h.off_die > 0 else h.die, "plus the stat bonus" if with_mod else "no stat bonus"])
 	if h.ranged:
-		lines.append("Ranged attacks come later")
+		lines.append("Shoots with DEX (%s)" % db.display_name(h.ammo))
+	lines.append("Attack +%d  ·  AC %d" % [h.atk, roundi(h.ac)])
+	var ult := Progression.ult_rank(world.balance, h)
+	if ult > 0:
+		lines.append("Ultimate rank %s, recharges in %d s of combat" % [["I", "II", "III"][ult - 1],
+			roundi(Progression.ult_cooldown(world.balance, h.cls, Progression.attr_mod(h, "cha")))])
 	lines.append("Action cooldown %.2f s" % h.weapon_cd)
 	lines.append("Armor: takes %d%% less damage" % roundi(h.armor * 100.0))
 	lines.append("Shield: blocks %d%% while Defending" % roundi(h.shield * 100.0) if h.shield > 0.0 else "No shield")
 	for t: String in ["hp", "magic", "dex"]:
 		var b := world.gear.ring_bonus(inv.worn[member], t)
 		if b > 0.0:
-			var what: String = {"hp": "max HP", "magic": "max " + _pool_name(h), "dex": "DEX (comes with attributes)"}[t]
+			var what: String = {"hp": "max HP", "magic": "max " + _pool_name(h), "dex": "DEX"}[t]
 			lines.append("Ring: +%d%% %s" % [roundi(b * 100.0), what])
 	stats_label.text = "\n".join(lines)
 

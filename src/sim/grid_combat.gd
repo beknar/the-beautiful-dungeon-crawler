@@ -22,7 +22,7 @@ extends RefCounted
 ##   Food eaten heals over 10 s (regen_left, SRV-05).
 ## - A member holding a ranged weapon shoots from either row at the first monster in line ahead, within
 ##   the light radius, using one round from their pack a shot, with DEX (INV-10, CMB-07).
-## - Not yet: Guarding (CMB-15's guard clause) and the ultimates' effects.
+## - A Guarding member (Hold the Line, STS-03) takes the hits aimed at the back row, at guard_taken.
 
 const ORDER_ATTACK := "attack"
 const ORDER_HOLD := "hold"
@@ -38,7 +38,6 @@ var rng := RandomNumberGenerator.new()
 var light_radius := 5
 var alert_radius := 6
 var lose_track_s := 10.0
-var level := 1
 var active := false
 var game_over := false
 var messages: Array[String] = []  # drained by WorldSim into its log
@@ -99,7 +98,7 @@ func tick(dt: float) -> void:
 		return
 	flee_grace = maxf(0.0, flee_grace - dt)
 	for m in monsters:
-		if m.alive() and not m.alerted and flee_grace <= 0.0 and _sees_party(m):
+		if m.alive() and not m.alerted and flee_grace <= 0.0 and sees_party(m):
 			alert(m)
 	for m in monsters:
 		if not m.alive():
@@ -132,7 +131,7 @@ func tick(dt: float) -> void:
 func _tick_member(h: CombatSim.Hero, dt: float) -> void:
 	h.cd = maxf(0.0, h.cd - dt)
 	for k in h.abil.keys():
-		if String(k) != "iron_skin_taken":
+		if not String(k).ends_with("_taken"):
 			h.abil[k] = maxf(0.0, float(h.abil[k]) - dt)
 	h.defending = maxf(0.0, h.defending - dt)
 	if active:
@@ -175,7 +174,8 @@ func _wake(m: FloorMonster) -> void:
 	m.move_left = rng.randf_range(0.0, m.move_cd_s)
 
 
-func _sees_party(m: FloorMonster) -> bool:
+## Whether m can see the party: within the light radius and in line of sight.
+func sees_party(m: FloorMonster) -> bool:
 	return Vector2(m.pos - party.pos).length() <= light_radius + 0.5 and AutoMap.line_of_sight(map, m.pos, party.pos)
 
 
@@ -201,7 +201,7 @@ func _monster_act(m: FloorMonster, dt: float) -> void:
 	if m.move_left <= 0.0:
 		m.move_left = m.move_cd_s
 		var next := _step_toward_party(m)
-		if next == m.pos and not _sees_party(m):
+		if next == m.pos and not sees_party(m):
 			m.lost_s += m.move_cd_s   # no way through and no sight of the party
 		else:
 			m.lost_s = 0.0
@@ -249,6 +249,11 @@ func _monster_attack(m: FloorMonster, world_dir: int) -> void:
 	if pool.is_empty():
 		return
 	var target: CombatSim.Hero = pool[rng.randi() % pool.size()]
+	if target.row == "back":   # Guarding (STS-03): a guarding front-row member takes it instead
+		for g in members:
+			if g.alive() and g.row == "front" and float(g.abil.get("guard_left", 0.0)) > 0.0:
+				target = g
+				break
 	var r := Rules.roll_hit(rng, m.stats.atk, roundi(target.ac), float(balance.c("CRIT_CHANCE")))
 	if r == Rules.Roll.MISS:
 		messages.append("The %s misses the %s." % [m.name, target.cls])
@@ -260,6 +265,8 @@ func _monster_attack(m: FloorMonster, world_dir: int) -> void:
 		dmg *= 1.0 - target.shield
 	if float(target.abil.get("iron_skin_left", 0.0)) > 0.0:
 		dmg *= float(target.abil.get("iron_skin_taken", 1.0))
+	if float(target.abil.get("guard_left", 0.0)) > 0.0:   # Hold the Line: the guard takes less
+		dmg *= float(target.abil.get("guard_taken", 1.0))
 	target.hp -= dmg
 	messages.append("The %s %s the %s for %d." % [m.name, "crits" if r == Rules.Roll.CRIT else "hits", target.cls, ceili(dmg)])
 	if target.hp <= 0.0:
@@ -339,7 +346,7 @@ func take_ammo(i: int) -> bool:
 ## `shot`: a ranged weapon's shot, which adds DEX (CMB-07).
 func hero_strike(h: CombatSim.Hero, m: FloorMonster, mult: float, shot := false) -> void:
 	alert(m)
-	var lvl := Rules.level_mult(level, float(balance.c("DAMAGE_PER_LEVEL")))
+	var lvl := Rules.level_mult(h.level, float(balance.c("DAMAGE_PER_LEVEL")))
 	var dmg := Rules.hero_weapon_attack(rng, h, h.atk, m.stats.ac, h.rarity, lvl, mult,
 			float(balance.c("CRIT_CHANCE")), float(balance.c("CRIT_MULT")), bool(balance.c("OFFHAND_ADDS_STAT_MOD")), shot)
 	if dmg <= 0.0:
@@ -357,11 +364,17 @@ func hero_spell(h: CombatSim.Hero, m: FloorMonster, power: float) -> float:
 	if r == Rules.Roll.MISS:
 		return 0.0
 	var dmg := Rules.spell_damage(power, float(balance.row(floor_num)["k_factor"])) \
-		* Rules.level_mult(level, float(balance.c("DAMAGE_PER_LEVEL")))
+		* Rules.level_mult(h.level, float(balance.c("DAMAGE_PER_LEVEL")))
 	if r == Rules.Roll.CRIT:
 		dmg *= float(balance.c("CRIT_MULT"))
 	m.stats.hp -= dmg
 	return dmg
+
+
+## Stuns m for `secs` (GDD §8.4), half as long on a boss (class-abilities.md); a longer stun already
+## running is kept.
+func stun(m: FloorMonster, secs: float) -> void:
+	m.stun_left = maxf(m.stun_left, secs * (0.5 if m.stats.boss else 1.0))
 
 
 func check_death(m: FloorMonster) -> void:

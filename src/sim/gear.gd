@@ -13,7 +13,7 @@ extends RefCounted
 ## - The action cooldown: the main hand's and the armor's cooldown points, summed and clamped
 ##   (balance.md §1, Q-13).
 ## - Rings: HP and Magic Potency raise max HP and max Mana, Faith or Ki; two of the same type count only
-##   the stronger (INV-09). Dexterity rings wait for character attributes.
+##   the stronger (INV-09). A Dexterity ring adds its share to the DEX score (Progression.derive).
 
 var db: ItemDB
 var balance: BalanceData
@@ -74,6 +74,12 @@ func apply(h: CombatSim.Hero, worn: Dictionary, base: Dictionary) -> void:
 		points += float(it.get("speed", 0))
 	h.weapon_cd = Rules.gear_cooldown(float(balance.c("BASE_ACTION_CD_S")), points, float(balance.c("CD_POINT")),
 			balance.c("CD_SUM_CLAMP"))
+	if not h.attrs.is_empty():   # a Dexterity ring raises the DEX score: its modifier, AC and the Assassin's attacks
+		var hp_now := h.hp
+		var res_now := h.res
+		Progression.derive(balance, h, ring_bonus(worn, "dex"))
+		h.hp = hp_now
+		h.res = res_now
 	var hp_bonus := ring_bonus(worn, "hp")
 	var magic_bonus := ring_bonus(worn, "magic")
 	h.max_hp = float(base["max_hp"]) * (1.0 + hp_bonus)

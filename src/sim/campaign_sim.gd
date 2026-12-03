@@ -49,6 +49,7 @@ func make_hero(cls: String, level: int) -> CombatSim.Hero:
 	h.cls = cls
 	h.level = level
 	h.row = str(cdef["row"])
+	h.attrs = Progression.attrs_at(data, cls, level)   # no free points: the simulation doesn't place them (Q-106)
 	h.key_mod = int(row["key_mod"])
 	h.con_mod = BalanceData.mod(int(cdef["con"]))
 	var dex_mod := dex_mod_of(data, cls, h.key_mod)

@@ -106,6 +106,7 @@ static func load_world(d: Dictionary, dungeon: DungeonData, balance: BalanceData
 		apply_props(h, hd)
 		if not hd.has("dex_mod"):   # saved before ranged attacks: work it out from the class
 			h.dex_mod = CampaignSim.dex_mod_of(balance, h.cls, h.key_mod)
+		Progression.restore(balance, h)   # saved before attributes: the class's scores at its level
 		c.members.append(h)
 	c.orders.assign(d["orders"])
 	c.base.assign(d["base"])

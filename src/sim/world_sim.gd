@@ -126,7 +126,6 @@ func _setup(combat_seed: int) -> void:
 	combat.light_radius = light_radius
 	combat.alert_radius = int(dungeon.c("ALERT_RADIUS"))
 	combat.lose_track_s = float(dungeon.c("LOSE_TRACK_S"))
-	combat.level = campaign.level
 	combat.members = campaign.members     # shared with the campaign: they carry over between floors
 	combat.orders = campaign.orders
 	_base = campaign.base
@@ -586,7 +585,57 @@ func _drain_events() -> void:
 ## so no death is saved without its drops.
 func drop_pending() -> void:
 	while not combat.deaths.is_empty():
-		_drop_for(combat.deaths.pop_front())
+		var m: FloorMonster = combat.deaths.pop_front()
+		_award_xp(m)
+		_drop_for(m)
+
+
+## A kill's XP (PRG-01): the monster's (Progression.kill_xp), split among the conscious members. Each one
+## who passes their next level levels up (PRG-02), keeping their share of HP and Mana, Faith or Ki.
+func _award_xp(m: FloorMonster) -> void:
+	var alive := combat.alive_members()
+	if alive.is_empty():
+		return
+	var share := Progression.kill_xp(balance, floor_num, m.stats.tier) / alive.size()
+	for h: CombatSim.Hero in alive:
+		var was_trained := Progression.ult_rank(balance, h) > 0
+		if Progression.gain_xp(balance, h, share) > 0:
+			rederive(combat.members.find(h))
+			add_message("%s reaches level %d." % [_who(h), h.level])
+			if h.free_points > 0:
+				add_message("%s has a stat point to place (C)." % _who(h))
+		if not was_trained and Progression.ult_rank(balance, h) > 0:
+			add_message("%s has mastered %s." % [_who(h), String(combat.get_actions().kit(h, "ultimate").get("name", "an ultimate"))])
+
+
+## Sets member i's stats again from their level and scores (Progression.derive), then their gear, keeping
+## their share of HP, Mana, Faith or Ki and Stamina.
+func rederive(i: int) -> void:
+	var h := combat.members[i]
+	var hp_share := h.hp / h.max_hp if h.max_hp > 0.0 else 1.0
+	var res_share := h.res / h.pool_max if h.pool_max > 0.0 else 1.0
+	var st_share := h.stamina / h.stamina_max if h.stamina_max > 0.0 else 1.0
+	Progression.derive(balance, h)
+	_base[i] = Gear.base_of(h)
+	gear.apply(h, inventory.worn[i], _base[i])
+	h.hp = hp_share * h.max_hp
+	h.res = res_share * h.pool_max
+	h.stamina = st_share * h.stamina_max
+
+
+## Places one of member i's free stat points in attribute `a` (PRG-02). Returns why it can't, or "".
+func place_point(i: int, a: String) -> String:
+	var h := combat.members[i]
+	var why := Progression.spend_block(balance, h, a)
+	if why != "":
+		return why
+	Progression.spend_point(balance, h, a)
+	rederive(i)
+	return ""
+
+
+func _who(h: CombatSim.Hero) -> String:
+	return h.name if h.name != "" else "The " + h.cls
 
 
 ## What a dead monster drops (MON-02, bestiary.md loot, Q-101), in a pile on its tile:
