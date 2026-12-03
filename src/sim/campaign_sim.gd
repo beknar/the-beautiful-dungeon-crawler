@@ -454,32 +454,29 @@ func _play_floor(f: int) -> Dictionary:
 		kinds[i] = kinds[j]
 		kinds[j] = tmp
 	var n := kinds.size()
-	var minutes := float(c("FLOOR_MINUTES")["boss" if boss_floor else "regular"])
+	var minutes := LootBudget.floor_minutes(data, boss_floor)
 	var walk_s := maxf(30.0, (minutes * 60.0 - n * float(c("SIM_EST_FIGHT_S")) - (180.0 if boss_floor else 0.0)) / n)
 	var recruit_floors: Array[int] = []
 	for r in c("RECRUIT_FLOORS"):
 		recruit_floors.append(int(r))
 	var recruits := recruit_floors.has(f) and party.size() < 5
 	var members := mini(5, party.size() + (1 if recruits else 0))
-	var budget := float(c("FOOD_BUDGET_PER_MEMBER")) * members * minutes / 60.0
+	var budget := LootBudget.food_satiety(data, minutes, members)   # the same budget the floor places (ITM-05)
 	var sources: Dictionary = c("FOOD_SOURCES")
 	var expected_t3 := 0.0
 	for kind in kinds:
 		expected_t3 += float(c("SIM_FIGHT_BUDGET_T3")[kind]) * members
 	var kill_rate := budget * float(sources["kills"]) / expected_t3
-	var walk_food := budget * (float(sources["placed"]) + float(sources["grass"])) / n
-	if f >= int(c("LATE_HEAL_POTIONS_FROM")) and not boss_floor:   # fewer healing potions late (Q-87)
-		heal_potions += ceili(float(c("LATE_HEAL_POTIONS_PER_MEMBER")) * members)
-	else:
-		heal_potions += int(c("HEAL_POTIONS_PER_MEMBER")) * members
-	res_potions += int(c("RESOURCE_POTIONS_PER_CASTER")) * party.filter(func(h): return h.uses_pool()).size()
+	var walk_food := budget * LootBudget.placed_food_share(data) / n
+	heal_potions += LootBudget.heal_potions(data, f, members, boss_floor)
+	res_potions += LootBudget.mana_potions(data, party.filter(func(h): return h.uses_pool()).size())
 	var recruit_at := n / 2 if recruits else -1
 	for i in range(n):
 		if i == recruit_at:
 			var h := make_hero(str(c("SIM_CLASS_ORDER")[party.size()]), f)
 			party.append(h)
 			if h.uses_pool():
-				res_potions += int(c("RESOURCE_POTIONS_PER_CASTER"))
+				res_potions += LootBudget.mana_potions(data, 1)
 		_walk(walk_s, st)
 		food += walk_food
 		st["food_found"] += walk_food
