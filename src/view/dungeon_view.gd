@@ -1,8 +1,8 @@
 class_name DungeonView
 extends Node3D
 ## The first-person view of a WorldSim (CMB-01, MOV-06, UI-02). It only reads sim state: walls, floor
-## and ceiling are built once from the FloorMap; doors, monsters and the camera follow the sim every
-## frame. Placeholder geometry and colors until real art arrives (assets/MANIFEST.md).
+## and ceiling are built once from the FloorMap; doors, loot piles, monsters and the camera follow the
+## sim every frame. Placeholder geometry and colors until real art arrives (assets/MANIFEST.md).
 ##
 ## Lighting (Q-04): bright within the party's light radius (dimming a little toward its edge), then
 ## fading to dark so the 10th tile is still faintly visible. Monsters are drawn only within the light
@@ -25,6 +25,8 @@ var world: WorldSim
 var camera: Camera3D
 var _doors: Dictionary[Vector2i, MeshInstance3D] = {}
 var _monsters: Dictionary[FloorMonster, MeshInstance3D] = {}
+var _loot: Dictionary[Vector2i, MeshInstance3D] = {}
+var _loot_applied := -1   # the world's loot_revision the loot boxes last matched
 var _materials: Dictionary[String, ShaderMaterial] = {}
 var _light_applied := -1   # the light radius the materials were last given
 
@@ -36,10 +38,13 @@ func setup(p_world: WorldSim) -> void:
 		c.queue_free()
 	_doors.clear()
 	_monsters.clear()
+	_loot.clear()
+	_loot_applied = -1
 	_materials.clear()
 	_light_applied = world.light_radius
 	_build_static()
 	_build_doors()
+	_build_loot()
 	camera = Camera3D.new()
 	camera.fov = 70.0
 	camera.near = 0.05
@@ -70,6 +75,8 @@ func sync() -> void:
 			m.set_shader_parameter("light_radius", _light_radius())
 	for pos: Vector2i in _doors:
 		_doors[pos].visible = world.map.get_tile(pos) == FloorMap.Tile.DOOR_CLOSED
+	if world.loot_revision != _loot_applied:
+		_sync_loot()
 	_sync_monsters()
 
 
@@ -186,6 +193,40 @@ func _build_doors() -> void:
 			mi.position = tile_center(p) + Vector3(0, HEIGHT * 0.48, 0)
 			add_child(mi)
 			_doors[p] = mi
+
+
+# --- Loot -------------------------------------------------------------------------------------
+
+## A small box on each loot pile's tile (ITM-05), coloured by the rarest item in it (HudTheme.RARITY,
+## INV-05). Placeholder until item art arrives. Adds boxes only for tiles that don't have one yet.
+func _build_loot() -> void:
+	for pile in world.loot:
+		var p: Vector2i = pile["pos"]
+		if _loot.has(p):
+			continue
+		var box := BoxMesh.new()
+		box.size = Vector3(TILE * 0.3, TILE * 0.18, TILE * 0.22)
+		var mi := MeshInstance3D.new()
+		mi.name = "Loot_%d_%d" % [p.x, p.y]
+		mi.mesh = box
+		mi.position = tile_center(p) + Vector3(0, TILE * 0.09, 0)
+		add_child(mi)
+		_loot[p] = mi
+
+
+## Shows the boxes of piles with something in them, each in its rarest item's colour.
+func _sync_loot() -> void:
+	_loot_applied = world.loot_revision
+	_build_loot()   # piles added after setup (tests, tools)
+	for p: Vector2i in _loot:
+		var pile := world.loot_at(p)
+		_loot[p].visible = not pile.is_empty()
+		if pile.is_empty():
+			continue
+		var best := 0
+		for e: Dictionary in pile["items"]:
+			best = maxi(best, int(e["rarity"]))
+		_loot[p].material_override = _material("loot_%d" % best, HudTheme.RARITY[best], false)
 
 
 # --- Monsters ---------------------------------------------------------------------------------

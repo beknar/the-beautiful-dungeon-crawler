@@ -91,6 +91,19 @@ func test_doors_show_only_when_closed() -> void:
 	assert_false(door.visible, "an open door is out of the way")
 
 
+func test_loot_box_shows_until_picked_up() -> void:   # ITM-05, Q-99
+	var v := _setup()
+	var w := v.world
+	w.add_loot(Vector2i(5, 1), [{"id": "dagger", "rarity": 2}])
+	v.sync()
+	var box: MeshInstance3D = v.get_node("Loot_5_1")
+	assert_true(box.visible)
+	assert_eq((box.material_override as ShaderMaterial).get_shader_parameter("base_color"), HudTheme.RARITY[2], "the rarest item's colour")
+	w.move(M.FORWARD)   # onto (5, 1): picked up
+	v.sync()
+	assert_false(box.visible, "an empty pile isn't drawn")
+
+
 func test_monsters_show_only_in_the_light() -> void:   # MOV-06
 	var v := _setup(["###############", "#@............#", "###############"])
 	var w := v.world
