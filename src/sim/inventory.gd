@@ -45,6 +45,16 @@ func _init(p_db: ItemDB, p_classes: Array) -> void:
 	shared.resize(int(db.rules["shared_slots"]))
 
 
+## A new member (a recruit, PTY-04): an empty pack and no gear yet. Returns their index.
+func add_member(cls: String) -> int:
+	classes.append(cls)
+	var pack: Array = []
+	pack.resize(int(db.rules["pack_slots"]))
+	packs.append(pack)
+	worn.append({})
+	return classes.size() - 1
+
+
 static func pack_at(member: int, slot: int) -> Dictionary:
 	return {"where": "pack", "member": member, "slot": slot}
 

@@ -14,6 +14,7 @@ const STAIRS_DOWN := Color("#e8dfcf")
 const STAIRS_UP := Color("#5d8fe0")
 const ARROW := Color("#f4ecdf")
 const LOOT := Color("#e8c25a")
+const SURVIVOR := Color("#bfe3ef")
 const TITLE_H := 40.0   # full map only
 
 var world: WorldSim
@@ -40,7 +41,7 @@ func _process(_delta: float) -> void:
 	if world == null or not is_visible_in_tree():
 		return
 	var key := [world.party.pos, world.party.facing, world.automap.seen_count(), world.map.revision,
-		world.loot_revision, size]
+		world.loot_revision, world.recruit_pos, size]
 	if key != _drawn_key:
 		_drawn_key = key
 		queue_redraw()
@@ -93,6 +94,8 @@ func _draw() -> void:
 		var p: Vector2i = pile["pos"]
 		if auto.is_seen(p) and not (pile["items"] as Array).is_empty():
 			draw_circle(_origin + (Vector2(p) + Vector2(0.5, 0.5)) * _px, maxf(1.5, _px * 0.25), LOOT)
+	if world.recruit_pos.x >= 0 and auto.is_seen(world.recruit_pos):   # a survivor waiting to join (PTY-04)
+		draw_circle(_origin + (Vector2(world.recruit_pos) + Vector2(0.5, 0.5)) * _px, maxf(2.0, _px * 0.35), SURVIVOR)
 	_draw_arrow()
 	if fit_whole_floor:
 		draw_rect(Rect2(Vector2.ZERO, size), HudTheme.BORDER_STRONG, false, 2.0)

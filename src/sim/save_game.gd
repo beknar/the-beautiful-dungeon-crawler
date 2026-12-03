@@ -42,6 +42,7 @@ static func to_dict(w: WorldSim) -> Dictionary:
 		"inventory": inventory_to_dict(c.inventory),
 		"messages": _log(w).slice(maxi(0, _log(w).size() - MESSAGES_KEPT)),
 		"floors": c.floors.duplicate(true),
+		"recruited": c.recruited.duplicate(),
 		"world": {
 			"floor_state": w.floor_state(),
 			"party": {"pos": w.party.pos, "facing": w.party.facing, "busy": w.party.busy,
@@ -107,6 +108,7 @@ static func load_world(d: Dictionary, dungeon: DungeonData, balance: BalanceData
 	c.inventory = inventory_from_dict(d["inventory"], c.items)
 	c.messages.assign(d["messages"])
 	c.floors = (d["floors"] as Dictionary).duplicate(true)
+	c.recruited.assign(d.get("recruited", []))
 	var wd: Dictionary = d["world"]
 	var f := int(d["floor"])
 	c.ticks = int(wd["clock"]["ticks"])

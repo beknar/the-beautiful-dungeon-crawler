@@ -23,6 +23,9 @@ var inventory: Inventory
 var messages: Array[String] = []          # every message, oldest first (UI-04)
 var ticks := 0                            # game time when the current floor was entered
 var floors: Dictionary = {}               # floor number -> its changes (WorldSim.floor_state())
+var recruited: Array[int] = []            # the floors whose survivor has joined (PTY-04)
+
+const MAX_MEMBERS := 5   # PTY-01
 
 
 ## A new campaign: the party from data/party.json (`classes` overrides its members), in its starting
@@ -55,6 +58,59 @@ static func new_game(p_seed: int, p_dungeon: DungeonData, p_balance: BalanceData
 		for entry: Array in kit.get("pack", []):
 			c.inventory.add(i, String(entry[0]), int(entry[1]))
 	return c
+
+
+## A new game (PTY-03): the pre-generated starting character from data/party.json's `start`, who
+## recruits the rest on floors 1-4.
+static func new_story(p_seed: int, p_dungeon: DungeonData, p_balance: BalanceData) -> Campaign:
+	var start: Array = p_dungeon.party["start"]
+	var c := new_game(p_seed, p_dungeon, p_balance, start.map(func(s): return String(s["class"])))
+	for i in start.size():
+		c.members[i].name = String(start[i].get("name", ""))
+		c.members[i].looks = String(start[i].get("looks", ""))
+	return c
+
+
+## Whether floor f still has a survivor waiting to join (PTY-04): a recruit floor whose survivor
+## hasn't joined, while the party has room.
+func has_recruit(f: int) -> bool:
+	return f in balance.c("RECRUIT_FLOORS").map(func(r): return int(r)) and not f in recruited \
+		and members.size() < MAX_MEMBERS
+
+
+## Why a name and looks can't be used for a new member, or "" (PTY-04: no two members share either).
+func recruit_block(p_name: String, p_looks: String) -> String:
+	if p_name.strip_edges() == "":
+		return "Give them a name"
+	for h in members:
+		if h.name.to_lower() == p_name.strip_edges().to_lower():
+			return "%s is already in the party" % h.name
+		if h.looks == p_looks:
+			return "Someone already has those looks"
+	return ""
+
+
+## Floor f's survivor joins as `cls` (PTY-04): at the party's level, in the gear expected on that floor
+## (Q-97: the starting loadout on floor 1, GearPick's pick from floor 2) with their class's starting
+## pack. Returns the new member's index.
+func add_member(cls: String, p_name: String, p_looks: String, f: int) -> int:
+	var h := CampaignSim.new(balance, 0, "careful").make_hero(cls, level)
+	h.name = p_name.strip_edges()
+	h.looks = p_looks
+	members.append(h)
+	orders.append(GridCombat.ORDER_ATTACK)
+	base.append(Gear.base_of(h))
+	var i := inventory.add_member(cls)
+	var kit: Dictionary = dungeon.party.get("loadout", {}).get(cls, {})
+	var gear := GearPick.new(items, balance).expected(cls, f, kit)
+	for slot: String in gear:
+		var why := inventory.equip_new(i, String(gear[slot]), slot)
+		if why != "":
+			push_error("Campaign: %s can't wear %s: %s" % [cls, gear[slot], why])
+	for entry: Array in kit.get("pack", []):
+		inventory.add(i, String(entry[0]), int(entry[1]))
+	recruited.append(f)
+	return i
 
 
 ## The floor f, as the party arrives at its start ("start", coming down) or at its stairs down

@@ -101,7 +101,7 @@ func show_details(text: String) -> void:
 
 
 func refresh() -> void:
-	title.text = "INVENTORY  ·  %s" % world.combat.members[member].cls
+	title.text = "INVENTORY  ·  %s" % PartyCard.who(world.combat.members[member])
 	var w := world.inventory.weight(member)
 	var limit := world.inventory.weight_limit()
 	weight_label.text = "Weight %s / %d" % [_num(w), roundi(limit)]

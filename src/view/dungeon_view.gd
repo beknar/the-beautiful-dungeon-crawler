@@ -20,6 +20,7 @@ const DOOR_COLOR := Color(0.40, 0.26, 0.14)
 const STAIRS_DOWN_COLOR := Color(0.55, 0.45, 0.20)
 const STAIRS_UP_COLOR := Color(0.35, 0.45, 0.50)
 const MONSTER_COLOR := Color(0.55, 0.22, 0.18)
+const SURVIVOR_COLOR := Color(0.72, 0.78, 0.80)
 
 var world: WorldSim
 var camera: Camera3D
@@ -78,6 +79,7 @@ func sync() -> void:
 	if world.loot_revision != _loot_applied:
 		_sync_loot()
 	_sync_monsters()
+	_sync_survivor()
 
 
 static func tile_center(p: Vector2i) -> Vector3:
@@ -227,6 +229,31 @@ func _sync_loot() -> void:
 		for e: Dictionary in pile["items"]:
 			best = maxi(best, int(e["rarity"]))
 		_loot[p].material_override = _material("loot_%d" % best, HudTheme.RARITY[best], false)
+
+
+# --- The survivor -----------------------------------------------------------------------------
+
+## The floor's survivor waiting to be recruited (PTY-04): a pale capsule, drawn like a monster only in
+## the light and in line of sight. Placeholder until character models arrive.
+func _sync_survivor() -> void:
+	var node: MeshInstance3D = get_node_or_null("Survivor")
+	var p := world.recruit_pos
+	if p.x < 0:
+		if node != null:
+			node.visible = false
+		return
+	if node == null:
+		node = MeshInstance3D.new()
+		node.name = "Survivor"
+		var capsule := CapsuleMesh.new()
+		capsule.radius = TILE * 0.2
+		capsule.height = HEIGHT * 0.75
+		node.mesh = capsule
+		node.material_override = _material("survivor", SURVIVOR_COLOR, false)
+		add_child(node)
+	node.position = tile_center(p) + Vector3(0, HEIGHT * 0.375, 0)
+	node.visible = Vector2(p - world.party.pos).length() <= world.light_radius + 0.5 \
+		and AutoMap.line_of_sight(world.map, world.party.pos, p)
 
 
 # --- Monsters ---------------------------------------------------------------------------------

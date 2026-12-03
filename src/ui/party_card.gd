@@ -16,6 +16,7 @@ const LONG_PRESS_S := 0.5
 var index := 0
 var hero: CombatSim.Hero
 var _name: Label
+var _portrait: Panel
 var _level: Label
 var _badge: Label
 var _class: Label
@@ -48,6 +49,7 @@ func _init(p_index: int, p_hero: CombatSim.Hero) -> void:
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE   # clicks and item drops are the card's
 	portrait.add_theme_stylebox_override("panel", HudTheme.box(HudTheme.PANEL_RAISED, HudTheme.BORDER_STRONG, HudTheme.SLOT_RADIUS))
 	body.add_child(portrait)
+	_portrait = portrait
 	_badge = HudTheme.label(hero.row.to_upper(), 9, HudTheme.ACCENT)
 	_badge.position = Vector2(3, 1)
 	portrait.add_child(_badge)
@@ -64,14 +66,15 @@ func _init(p_index: int, p_hero: CombatSim.Hero) -> void:
 	col.add_child(head)
 	var key := HudTheme.label(str(index + 1), 12, HudTheme.TEXT_MUTED)   # its 1-5 key (CTL-02)
 	head.add_child(key)
-	_name = HudTheme.label(hero.cls, 13, HudTheme.TEXT_BRIGHT)
+	_name = HudTheme.label(who(hero), 13, HudTheme.TEXT_BRIGHT)   # PTY-04
+	_name.tooltip_text = hero.cls
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name.clip_text = true
 	_name.custom_minimum_size = Vector2(40, 0)
 	head.add_child(_name)
 	_level = HudTheme.label("Lv %d" % hero.level, 11, HudTheme.ACCENT)
 	head.add_child(_level)
-	_class = _name   # the name is the class until members get names (Vertical Slice)
+	_class = _name   # a member without a name (the test party) shows the class
 	_hp_text = HudTheme.label("", 10)
 	_hp_text.clip_text = true
 	col.add_child(_hp_text)
@@ -126,6 +129,16 @@ func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 
 func _drop_data(_at: Vector2, data: Variant) -> void:
 	item_given.emit(data["place"], index)
+
+
+## What to call a member: their name, or their class if they have none (the test party) (PTY-04).
+static func who(h: CombatSim.Hero) -> String:
+	return h.name if h.name != "" else h.cls
+
+
+## Tints the placeholder portrait in the member's looks colour (PTY-04) until portraits arrive.
+func set_looks_color(c: Color) -> void:
+	_portrait.add_theme_stylebox_override("panel", HudTheme.box(c.darkened(0.35), HudTheme.BORDER_STRONG, HudTheme.SLOT_RADIUS))
 
 
 func set_selected(on: bool) -> void:

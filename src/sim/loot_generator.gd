@@ -125,79 +125,46 @@ func roll_rarity(f: int) -> int:
 	return 0
 
 
-## Member i's floor-1 upgrades (Q-95, Q-99): the armor with the most protection their class can wear
-## from the items first found on floor 1, if it beats what they wear, then the weapon (or unarmed gear)
-## with the best damage per second worn with that armor, scored as the balance simulation does at
-## `level`, if it beats theirs.
+## Member i's floor-1 upgrades (Q-95, Q-99): GearPick's better armor and weapon from the items first
+## found on floor 1, scored at `level`.
 func upgrades_for(cls: String, inv: Inventory, i: int, level: int) -> Array[String]:
-	var out: Array[String] = []
-	var max_first := int(data.c("STARTING_GEAR_FLOORS"))
-	var worn: Dictionary = inv.worn[i]
-	var ids := {}
-	for slot: String in worn:
-		ids[slot] = (worn[slot] as Inventory.Stack).id
-	var body: Inventory.Stack = worn.get("body")
-	var armor_id := body.id if body != null else ""
-	var best_taken := float(db.item(armor_id).get("taken", 0.0)) if armor_id != "" else 0.0
-	for id: String in _first_found(max_first, "armor"):
-		if db.equip_block(cls, id, "body", ids) == "" and float(db.item(id)["taken"]) > best_taken:
-			best_taken = float(db.item(id)["taken"])
-			armor_id = id
-	if (body == null and armor_id != "") or (body != null and armor_id != body.id):
-		out.append(armor_id)
-	var armor_pts := float(db.item(armor_id).get("speed", 0)) if armor_id != "" else 0.0
-	var km := float(data.row(level)["key_mod"])
-	var best_score := _weapon_score(cls, worn, armor_pts, km, level)
-	var best_id := ""
-	for kind in ["weapon", "unarmed"]:
-		for id: String in _first_found(max_first, kind):
-			if bool(db.item(id).get("ranged", false)) or db.equip_block(cls, id, "main_hand", ids) != "":
-				continue
-			var with_it := worn.duplicate()   # scored as worn, so twin blades keep their off hand (CMB-16)
-			with_it["main_hand"] = Inventory.Stack.new(id)
-			var score := _weapon_score(cls, with_it, armor_pts, km, level)
-			if score > best_score + 1e-9:
-				best_score = score
-				best_id = id
-	if best_id != "":
-		out.append(best_id)
-	return out
+	return GearPick.new(db, data).upgrades_for(cls, inv.worn[i], level, int(data.c("STARTING_GEAR_FLOORS")))
 
 
-## Damage per second of what member wears in the main hand (and off hand, for twin blades).
-func _weapon_score(cls: String, worn: Dictionary, armor_pts: float, km: float, level: int) -> float:
-	var main: Inventory.Stack = worn.get("main_hand")
-	if main == null:
-		return ((Rules.unarmed_die(level) + 1) / 2.0 + km) / _cooldown(armor_pts) if cls == "Martial Artist" \
-			else (1.0 + km) / _cooldown(armor_pts)
-	var score := _one_score(main.id, armor_pts, km, level)
-	var off: Inventory.Stack = worn.get("off_hand")
-	if off != null and db.kind(off.id) == "weapon" and db.kind(main.id) == "weapon" \
-			and String(db.item(main.id)["type"]) == "Short Blade":   # twin blades: the off hand adds its die (CMB-16)
-		score += ((int(db.item(off.id)["die"]) + 1) / 2.0) / _cooldown(float(db.item(main.id)["speed"]) + armor_pts)
-	return score
-
-
-func _one_score(id: String, armor_pts: float, km: float, level: int) -> float:
-	var it := db.item(id)
-	var cd := _cooldown(float(it.get("speed", 0)) + armor_pts)
-	if db.kind(id) == "unarmed":
-		return ((Rules.unarmed_die(level) + 1) / 2.0 + km + float(it["flat"])) / cd
-	return ((int(it["die"]) + 1) / 2.0 + km) / cd
-
-
-func _cooldown(points: float) -> float:
-	return Rules.gear_cooldown(float(data.c("BASE_ACTION_CD_S")), points, float(data.c("CD_POINT")), data.c("CD_SUM_CLAMP"))
-
-
-## Items of a kind first found on or before floor `upto`, in a fixed order.
-func _first_found(upto: int, kind: String) -> Array[String]:
-	var out: Array[String] = []
-	var ids: Array = db.items.keys()
-	ids.sort()
-	for id: String in ids:
-		if db.kind(id) == kind and int(db.item(id)["floors"][0]) <= upto:
-			out.append(id)
+## Places extra piles on free reachable floor tiles the party hasn't seen, in rooms it hasn't seen if
+## it can (a recruit's floor-1 upgrades as they join, Q-99), else anywhere free. Returns the piles.
+static func place_extra(m: FloorMap, seen: AutoMap, existing: Array[Dictionary], entries: Array,
+		blocked: Dictionary, p_rng: RandomNumberGenerator) -> Array[Dictionary]:
+	var reach := m.reachable_from(m.start)
+	var taken := blocked.duplicate()
+	taken[m.start] = true
+	taken[m.stairs_down] = true
+	for pile in existing:
+		taken[pile["pos"]] = true
+	var unseen_rooms: Array[Vector2i] = []
+	var unseen: Array[Vector2i] = []
+	for r in m.rooms:
+		var room_seen := false
+		var spots: Array[Vector2i] = []
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				var p := Vector2i(x, y)
+				room_seen = room_seen or seen.is_seen(p)
+				if m.get_tile(p) == FloorMap.Tile.FLOOR and reach.has(p) and not taken.has(p) and not seen.is_seen(p):
+					spots.append(p)
+		if room_seen:
+			unseen.append_array(spots)
+		else:
+			unseen_rooms.append_array(spots)
+	var pool := unseen_rooms if not unseen_rooms.is_empty() else unseen
+	var out: Array[Dictionary] = []
+	for e: Dictionary in entries:
+		if pool.is_empty():
+			push_warning("LootGenerator: no unseen tile left for a pile")
+			break
+		var k := p_rng.randi_range(0, pool.size() - 1)
+		out.append({"pos": pool[k], "items": [e]})
+		pool.remove_at(k)
 	return out
 
 

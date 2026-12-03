@@ -23,6 +23,8 @@ const KI_ATTACKS := [[7, 23.0], [17, 45.0], [27, 63.0], [37, 80.0], [47, 96.0], 
 
 class Hero:
 	var cls: String
+	var name := ""     # live game: the member's name (PTY-04); "" shows the class
+	var looks := ""    # live game: one of data/party.json's looks
 	var row: String
 	var level: int
 	var max_hp: float

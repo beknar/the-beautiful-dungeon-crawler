@@ -28,6 +28,11 @@ const HUD_BUTTON_H := 40.0                                                    # 
 @export var campaign_seed := -1
 ## Where saves go (SaveGame). Tests point it somewhere of their own.
 var saves_dir := SaveGame.DIR
+## Start new games with the five-member test party (data/party.json `members`) instead of the lone
+## starting character (PTY-03). `-- --test-party` on the command line sets it; so do tests.
+@export var test_party := false
+var recruit_screen: RecruitScreen
+var _paused_before_recruit := false
 
 var world: WorldSim
 var dungeon: DungeonData
@@ -73,14 +78,17 @@ func _ready() -> void:
 		DisplaySettings.load_from().apply(get_window())
 	dungeon = DungeonData.load_from()
 	balance = BalanceData.load_from()
+	if "--test-party" in OS.get_cmdline_user_args():
+		test_party = true
 	world = _new_campaign(_pick_seed())
 	_build_ui()
 	get_viewport().size_changed.connect(_fit_view_to_window)
 
 
-## A new campaign on floor 1.
+## A new campaign on floor 1: the lone starting character (PTY-03), or the test party.
 func _new_campaign(seed_value: int) -> WorldSim:
-	var w := Campaign.new_game(seed_value, dungeon, balance).enter(1)
+	var c := Campaign.new_game(seed_value, dungeon, balance) if test_party else Campaign.new_story(seed_value, dungeon, balance)
+	var w := c.enter(1)
 	w.add_message("Campaign seed %d." % seed_value)
 	print("Campaign seed %d" % seed_value)
 	w.add_message("%s. %s." % [dungeon.floor_name(1), dungeon.floor_goal(1)])
@@ -143,6 +151,9 @@ func _process(delta: float) -> void:
 	world.update(delta)
 	if world.travel != 0 and world.party.busy <= 0.0:   # the step onto the stairs has played (MOV-09)
 		travel()
+	if world.recruit_met:   # the party walked into a survivor (PTY-04)
+		world.recruit_met = false
+		open_recruit()
 	_repeat_held_move()
 	_refresh(delta)
 
@@ -178,6 +189,39 @@ func load_from(slot: int) -> void:
 	world.add_message("Loaded %s." % ("the autosave" if slot == 0 else "slot %d" % slot))
 
 
+## Asks who the survivor is (PTY-04). The game is paused while the screen is open.
+func open_recruit() -> void:
+	if recruit_screen.visible or menu.visible:
+		return
+	_paused_before_recruit = world.clock.paused
+	world.clock.set_paused(true)
+	var used: Array = world.combat.members.map(func(h): return String(h.name).to_lower())
+	var suggestion := ""
+	for n: String in dungeon.party.get("names", []):   # the first suggested name nobody has
+		if not n.to_lower() in used:
+			suggestion = n
+			break
+	var taken: Array = world.combat.members.map(func(h): return h.looks)
+	recruit_screen.open(suggestion, taken)
+
+
+func _on_recruit_joined(cls: String, member_name: String, looks: String) -> void:
+	var why := world.recruit(cls, member_name, looks)
+	if why != "":
+		recruit_screen.note.text = why
+		return
+	recruit_screen.close()
+	world.clock.set_paused(_paused_before_recruit)
+	set_world(world)   # the party bar and packs gain the new member
+	select_member(world.combat.members.size() - 1)
+
+
+func _on_recruit_declined() -> void:
+	recruit_screen.close()
+	world.clock.set_paused(_paused_before_recruit)
+	world.add_message("The survivor waits here for now.")
+
+
 func new_game() -> void:
 	var rng := RandomNumberGenerator.new()   # only the new campaign's seed is random
 	rng.randomize()
@@ -188,6 +232,11 @@ func new_game() -> void:
 ## list (GDD §15) is a single press too. The stick sends a stream of motion events, so it isn't
 ## handled here: _repeat_held_move reads it as a held direction instead.
 func _unhandled_input(event: InputEvent) -> void:
+	if recruit_screen.visible:   # the recruitment screen takes every key; Esc, Start or B is "Not now"
+		if event.is_action_pressed("menu") or event.is_action_pressed("ui_cancel"):
+			_on_recruit_declined()
+		get_viewport().set_input_as_handled()
+		return
 	if menu.visible:   # the menu takes every key; Esc, Start or B steps back out of it
 		for action in Controls.MOVES:
 			if event.is_action_released(action):
@@ -281,7 +330,7 @@ func _repeat_held_move() -> void:
 	if _held_blocked != "" and (not Input.is_action_pressed(_held_blocked) or not _still_blocked(_held_blocked)):
 		_held_blocked = ""
 	if world.clock.paused or world.party.busy > 0.0 or full_map.visible or menu.visible or screen_panel.visible \
-			or world.combat.game_over:
+			or recruit_screen.visible or world.combat.game_over:
 		return
 	var best := ""
 	var best_order := -1
@@ -306,7 +355,7 @@ func _repeat_held_move() -> void:
 
 ## A movement-pad button pressed (mouse or touch): one move now, more while it's held.
 func _on_pad_move(m: int) -> void:
-	if full_map.visible or menu.visible or screen_panel.visible:
+	if full_map.visible or menu.visible or screen_panel.visible or recruit_screen.visible:
 		return
 	_pad_blocked = not world.move(m) and world.party.busy <= 0.0 and not world.clock.paused and not world.combat.game_over
 
@@ -317,7 +366,7 @@ func _on_pad_move(m: int) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		return
-	if full_map.visible or menu.visible or screen_panel.visible:
+	if full_map.visible or menu.visible or screen_panel.visible or recruit_screen.visible:
 		return
 	var p: Vector2 = (event as InputEventMouseButton).position
 	for node_name in ["MessageLog", "HudButtons", "ActionBar"]:   # their clicks, including the gaps between buttons
@@ -381,7 +430,7 @@ func open_screen(which: String) -> void:
 	if which == "inventory":
 		_screen_title.text = "INVENTORY  ·  every pack and the shared equipment"
 	else:
-		_screen_title.text = "CHARACTER  ·  %s, level %d" % [hero.cls, hero.level]
+		_screen_title.text = "CHARACTER  ·  %s, level %d" % [hero.cls if hero.name == "" else "%s the %s" % [hero.name, hero.cls], hero.level]
 	inventory_screen.visible = which == "inventory"
 	character_sheet.visible = which == "character"
 	screen_panel.visible = true
@@ -551,6 +600,9 @@ func _build_party_bar() -> void:
 	for i in world.combat.members.size():
 		var card := PartyCard.new(i, world.combat.members[i])
 		card.name = "Card%d" % (i + 1)
+		for l: Dictionary in dungeon.party.get("looks", []):
+			if String(l["id"]) == world.combat.members[i].looks:
+				card.set_looks_color(Color(String(l["color"])))
 		card.selected.connect(select_member)
 		card.sheet_requested.connect(func(i: int):
 			select_member(i)
@@ -684,6 +736,13 @@ func _build_screen_panel() -> void:
 
 
 func _build_menu() -> void:
+	recruit_screen = RecruitScreen.new()
+	recruit_screen.set_classes((balance.c("CLASSES") as Dictionary).keys(), int(dungeon.party.get("name_max_length", 16)))
+	recruit_screen.set_looks(dungeon.party.get("looks", []))
+	recruit_screen.block = func(n: String, l: String) -> String: return world.campaign.recruit_block(n, l)
+	recruit_screen.joined.connect(_on_recruit_joined)
+	recruit_screen.declined.connect(_on_recruit_declined)
+	add_child(recruit_screen)
 	menu = GameMenu.new()
 	menu.closed.connect(_on_menu_closed)
 	menu.describe_slot = func(slot: int) -> String: return SaveGame.describe(saves_dir, slot)
@@ -699,7 +758,7 @@ func _refresh(delta: float) -> void:
 	var dir := FloorMap.DIR_NAMES[world.party.facing]
 	compass.text = "%s  ·  %s" % [dir, world.dungeon.floor_name(world.floor_num)]
 	facing_label.text = "Facing %s" % dir.substr(0, 1)
-	pause_banner.visible = world.clock.paused and not menu.visible
+	pause_banner.visible = world.clock.paused and not menu.visible and not recruit_screen.visible
 	_screen_paused.visible = world.clock.paused
 	while _shown_messages < world.messages.size():
 		if _shown_messages > 0:

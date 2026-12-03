@@ -195,6 +195,7 @@ func test_a_monster_on_the_arrival_tile_steps_aside() -> void:   # review fix
 func test_screen_travels_and_autosaves() -> void:   # Q-101
 	var screen := MainScreen.new()
 	screen.campaign_seed = 4
+	screen.test_party = true
 	screen.saves_dir = DIR
 	add_child_autofree(screen)
 	var before := screen.world
@@ -210,6 +211,7 @@ func test_screen_travels_and_autosaves() -> void:   # Q-101
 func test_screen_saves_and_loads_a_slot() -> void:   # SAV-01, Q-101
 	var screen := MainScreen.new()
 	screen.campaign_seed = 4
+	screen.test_party = true
 	screen.saves_dir = DIR
 	add_child_autofree(screen)
 	screen.world.inventory.gold = 42

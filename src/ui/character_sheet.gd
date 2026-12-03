@@ -82,7 +82,8 @@ func refresh() -> void:
 	var inv := world.inventory
 	var db := world.items
 	_initial.text = h.cls.substr(0, 1)
-	name_label.text = "%s\nLevel %d  ·  %s row" % [h.cls, h.level, h.row.capitalize()]
+	var who := h.cls if h.name == "" else "%s, %s" % [h.name, h.cls]   # PTY-04
+	name_label.text = "%s\nLevel %d  ·  %s row" % [who, h.level, h.row.capitalize()]
 	var main := inv.at(Inventory.worn_at(member, "main_hand"))
 	var off_lock := "Two-handed weapon: Off Hand is locked" if main != null and db.two_handed(main.id) else ""
 	if slots["off_hand"].locked != off_lock:

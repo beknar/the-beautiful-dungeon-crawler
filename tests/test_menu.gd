@@ -9,6 +9,7 @@ var screen: MainScreen
 func before_each() -> void:
 	screen = MainScreen.new()
 	screen.campaign_seed = 4
+	screen.test_party = true
 	add_child_autofree(screen)
 	screen.menu.settings_path = TEST_PATH
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
