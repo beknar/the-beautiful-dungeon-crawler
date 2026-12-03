@@ -30,6 +30,7 @@ const BINDINGS := {
 	"pause": {"labels": [KEY_P], "buttons": [JOY_BUTTON_Y]},   # Q-29
 	"inventory": {"labels": [KEY_I], "buttons": [JOY_BUTTON_X]},   # UI-15
 	"character": {"labels": [KEY_C], "buttons": [JOY_BUTTON_RIGHT_STICK]},   # UI-15
+	"rest": {"labels": [KEY_T]},   # SRV-03: rest in a safe room (proposed key, Q-108)
 	# Combat actions (CTL-04, CMB-05 order): F1-F8. RT and LT are Attack and Defend; the shoulder
 	# combinations (RB + X Cast, ...) are read by MainScreen, since they share the face buttons.
 	"act_attack": {"keys": [KEY_F1], "axis": [JOY_AXIS_TRIGGER_RIGHT, 1.0]},

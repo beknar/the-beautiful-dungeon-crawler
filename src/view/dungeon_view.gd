@@ -19,6 +19,7 @@ const CEILING_COLOR := Color(0.18, 0.17, 0.15)
 const DOOR_COLOR := Color(0.40, 0.26, 0.14)
 const STAIRS_DOWN_COLOR := Color(0.55, 0.45, 0.20)
 const STAIRS_UP_COLOR := Color(0.35, 0.45, 0.50)
+const SHRINE_COLOR := Color(0.45, 0.70, 0.52)   # a safe room's shrine (DGN-09): a placeholder pillar
 const MONSTER_COLOR := Color(0.55, 0.22, 0.18)
 const SURVIVOR_COLOR := Color(0.72, 0.78, 0.80)
 
@@ -158,6 +159,26 @@ func _build_static() -> void:
 	_add_mesh("Ceiling", ceilings, _material("ceiling", CEILING_COLOR, false))
 	_add_mesh("StairsDown", down, _material("stairs_down", STAIRS_DOWN_COLOR, false))
 	_add_mesh("StairsUp", up, _material("stairs_up", STAIRS_UP_COLOR, false))
+	for p in _tiles_of(FloorMap.Tile.SHRINE):
+		var pillar := CylinderMesh.new()
+		pillar.top_radius = TILE * 0.22
+		pillar.bottom_radius = TILE * 0.3
+		pillar.height = HEIGHT * 0.55
+		var mi := MeshInstance3D.new()
+		mi.name = "Shrine_%d_%d" % [p.x, p.y]
+		mi.mesh = pillar
+		mi.material_override = _material("shrine", SHRINE_COLOR, false)
+		mi.position = tile_center(p) + Vector3(0, pillar.height / 2.0, 0)
+		add_child(mi)
+
+
+func _tiles_of(t: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in world.map.height:
+		for x in world.map.width:
+			if world.map.get_tile(Vector2i(x, y)) == t:
+				out.append(Vector2i(x, y))
+	return out
 
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3) -> void:

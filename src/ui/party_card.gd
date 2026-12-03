@@ -15,6 +15,7 @@ const LONG_PRESS_S := 0.5
 
 var index := 0
 var hero: CombatSim.Hero
+var balance: BalanceData   # for the hunger and fatigue tags; null in bare tests
 var _name: Label
 var _portrait: Panel
 var _level: Label
@@ -147,6 +148,24 @@ func set_selected(on: bool) -> void:
 		_style()
 
 
+## The card's tags (UI-06, STS-02): Unconscious or Defending, and hunger and fatigue past Fed and
+## Rested (SRV-07).
+static func tags(h: CombatSim.Hero, p_balance: BalanceData) -> Array[String]:
+	var out: Array[String] = []
+	if h.down:
+		out.append("Unconscious")
+	elif h.defending > 0.0:
+		out.append("Defending")
+	if p_balance != null and h.satiety >= 0.0:
+		var hunger := Survival.hunger_state(p_balance, h.satiety)
+		if hunger != "Fed":
+			out.append(hunger)
+		var tired := Survival.fatigue_state(p_balance, h.fatigue)
+		if tired != "Rested":
+			out.append(tired)
+	return out
+
+
 ## Updates the numbers and bars from the hero. dt drives the damage flash and the long press.
 func refresh(dt: float) -> void:
 	if _press_left >= 0.0:
@@ -163,7 +182,7 @@ func refresh(dt: float) -> void:
 	_res_text.text = "%s %d/%d" % [res_name, roundi(res), roundi(res_max)]
 	_res_bar.max_value = maxf(1.0, res_max)
 	_res_bar.value = res
-	_tags.text = "Unconscious" if hero.down else ("Defending" if hero.defending > 0.0 else "")
+	_tags.text = "  ·  ".join(tags(hero, balance))
 	_badge.text = hero.row.to_upper()   # Swap Row changes it
 	_level.text = "Lv %d%s" % [hero.level, "+" if hero.free_points > 0 else ""]   # +: a stat point to place (PRG-02)
 	if _last_hp >= 0.0 and hero.hp < _last_hp:

@@ -167,6 +167,7 @@ With about 2.75 minutes of exploring between fights, a party reaches Tired after
 | Cost | Each member eats a **meal of 20 satiety** from the party's food. Without enough food, the rest is **short**: the party eats what's left, HP restore is halved, and fatigue only drops to 25 |
 | Effect | HP restored by **60% + 5% per CON mod** of max HP, halved when Starving or short of food. Mana, Faith, Ki and Stamina refill fully, fatigue resets, and unconscious members are revived at the safe room's shrine (Q-19 sets the cost). Takes 20 s of game time |
 | Famished | No rest at all until the party eats |
+| In the game (built 2026-12-03, `Survival`) | The same formulas as the simulation, kept per member. A shrine revive costs `SHRINE_REVIVE_GOLD` (20) until floors have a gold budget; the simulation revives for free. A short rest brings fatigue down to 25, never up to it (the simulation now does the same) *(details proposed, Q-108)* |
 
 ### Treasure: food, potions, equipment
 

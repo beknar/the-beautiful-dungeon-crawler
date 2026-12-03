@@ -90,6 +90,9 @@ func _start(m: int, lead_s: float = 0.0) -> bool:
 		FloorMap.Tile.DOOR_CLOSED:
 			events.append({"type": "bump", "text": "The door is closed."})
 			return false
+		FloorMap.Tile.SHRINE:   # DGN-09: a pillar; face it and press Space to use it
+			events.append({"type": "bump", "text": "A shrine stands here."})
+			return false
 	from_pos = pos
 	from_facing = facing
 	pos = to

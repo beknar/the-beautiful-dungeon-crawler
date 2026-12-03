@@ -69,6 +69,8 @@ class Hero:
 	var xp := 0.0                # live game: XP toward the next level (PRG-01)
 	var free_points := 0         # live game: stat points still to place (PRG-02, Q-42)
 	var ult_train := 0.0         # live game: XP earned toward training the ultimate (class-abilities.md)
+	var satiety := -1.0          # live game: 0-100 (SRV-01, Survival); -1 until set (the simulation keeps the party's)
+	var fatigue := 0.0           # live game: rises over time and with fights (SRV-01)
 
 	func alive() -> bool:
 		return not down

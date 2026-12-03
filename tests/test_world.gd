@@ -79,7 +79,7 @@ func test_generated_floors_can_be_finished() -> void:   # DGN-04
 			var reach := m.reachable_from(m.start)
 			var open := 0
 			for i in m.tiles.size():
-				if m.tiles[i] != T.WALL:
+				if m.tiles[i] != T.WALL and m.tiles[i] != T.SHRINE:   # a shrine stands in the way (DGN-09)
 					open += 1
 			assert_eq(reach.size(), open, tag + ": every open tile is reachable")
 			assert_gte(m.rooms.size(), 10, tag + ": enough rooms")

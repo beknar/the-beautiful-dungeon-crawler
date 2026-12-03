@@ -218,6 +218,7 @@ SIM_POLICIES = {
                  "snack": "any", "rest_before_boss": False, "defib_out": False, "heal_out": None},
 }
 SHORT_REST_FATIGUE = 25         # a short rest (not enough food) only brings fatigue down to this
+SHRINE_REVIVE_GOLD = 20         # a shrine revive until floors have a gold budget (PTY-08, Q-19); the simulation revives for free at a rest
 DEFIB_OUT_OF_COMBAT_COST = 30   # Faith for Defibrillate out of combat (half the in-combat cost)
 SIM_EST_FIGHT_S = 35            # the simulation's walking time per floor = floor minutes minus this per fight
 SIM_FIGHT_BUDGET_T3 = {"regular": 1.0, "elite": 1.5, "wanderer": 0.6}   # tier-3 equivalents per alive member

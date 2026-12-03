@@ -44,6 +44,7 @@ static func new_game(p_seed: int, p_dungeon: DungeonData, p_balance: BalanceData
 	var maker := CampaignSim.new(p_balance, 0, "careful")   # one source of hero stats for the game and the sim
 	for cls in classes:
 		var h := maker.make_hero(String(cls), c.level)
+		h.satiety = float(p_balance.c("SATIETY_START"))   # the party wakes up hungry (SRV-01)
 		c.members.append(h)
 		c.orders.append(GridCombat.ORDER_ATTACK)
 		c.base.append(Gear.base_of(h))
@@ -108,6 +109,7 @@ func add_member(cls: String, p_name: String, p_looks: String, f: int) -> int:
 	var h := CampaignSim.new(balance, 0, "careful").make_hero(cls, party_level())
 	@warning_ignore("integer_division")
 	h.free_points = h.level / 2   # the free points of the even levels they've reached (PRG-02), still to place
+	h.satiety = float(balance.c("SATIETY_START"))   # a survivor is hungry too (proposed, Q-108)
 	h.name = p_name.strip_edges()
 	h.looks = p_looks
 	members.append(h)

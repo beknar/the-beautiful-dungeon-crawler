@@ -104,6 +104,8 @@ func blocked_reason(i: int, action: String) -> String:
 					return "Nothing ahead"
 		"cast", "special":
 			var k := kit(h, action)
+			if action == "special" and Survival.collapsing(combat.balance, h.fatigue):
+				return "Collapsing"   # SRV-07
 			if k.is_empty():
 				return "No spells" if action == "cast" else "No special move"
 			if bool(k.get("needs_shield", false)) and h.shield <= 0.0:
@@ -151,7 +153,7 @@ func perform(i: int, action: String) -> bool:
 		return false
 	var h: CombatSim.Hero = combat.members[i]
 	# Every action's cooldown comes from the member's gear (balance.md §1), as in the simulation.
-	var base := Rules.action_cooldown(h.weapon_cd, 1.0, float(combat.balance.c("MIN_ACTION_CD_S")))
+	var base := combat.action_cd(h)   # fatigue lengthens it (SRV-07)
 	match action:
 		"attack":
 			var target := combat.ranged_target() if h.ranged else combat.monster_at(combat.party.ahead())
@@ -282,7 +284,7 @@ func _flee() -> void:
 		combat.queued.clear()   # a queued attack would only start the fight again
 		item_choice.clear()
 		combat.flee_grace = float(data["flee_grace_s"])
-		combat.active = false
+		combat.end_fight()
 		combat.messages.append("The party gets away.")
 	else:
 		combat.messages.append("The party fails to get away (%d%% chance)." % roundi(chance * 100.0))
@@ -294,6 +296,8 @@ func _ultimate_block(h: CombatSim.Hero) -> String:
 	if k.is_empty():
 		return "No ultimate"
 	var unlock := int(combat.balance.c("ULTIMATE_LEVEL"))   # shared with the simulation
+	if Survival.collapsing(combat.balance, h.fatigue):
+		return "Collapsing"   # SRV-07
 	if h.level < unlock:
 		return "Unlocks at level %d" % unlock
 	if Progression.ult_rank(combat.balance, h) == 0:
@@ -326,7 +330,7 @@ func _ultimate_block(h: CombatSim.Hero) -> String:
 ## holds last half as long on bosses; Execution's kill doesn't work on them.
 func _ultimate(h: CombatSim.Hero, k: Dictionary) -> void:
 	var name := String(k["name"])
-	var lvl := Rules.level_mult(h.level, float(combat.balance.c("DAMAGE_PER_LEVEL")))
+	var lvl := Rules.level_mult(h.level, float(combat.balance.c("DAMAGE_PER_LEVEL"))) * float(combat.mods(h)["dmg_mult"])   # Starving: less (SRV-07)
 	var kf := float(combat.balance.row(combat.floor_num)["k_factor"])
 	combat.messages.append("The %s uses %s!" % [h.cls, name])
 	match String(k["effect"]):
@@ -505,6 +509,9 @@ func _use_block(i: int) -> String:
 			"revive":
 				if _revive_target() < 0:
 					return "No one is down"
+			"food":   # eaten for its satiety too (SRV-01)
+				if h.hp >= h.max_hp and h.satiety >= float(combat.balance.c("SATIETY_MAX")):
+					return "Not hungry"
 			_:
 				if h.hp >= h.max_hp:
 					return "HP is full"
@@ -549,6 +556,8 @@ func _use(h: CombatSim.Hero, i: int, slot: int) -> void:
 			var left := h.regen_left * h.regen_rate
 			h.regen_left = float(it["heal_s"])
 			h.regen_rate = (amt + left) / h.regen_left
+			if h.satiety >= 0.0:   # SRV-01
+				h.satiety = minf(float(combat.balance.c("SATIETY_MAX")), h.satiety + float(it.get("satiety", 0.0)))
 			combat.messages.append("The %s eats %s." % [h.cls, name])
 	combat.inventory.take_one(place)
 

@@ -148,6 +148,9 @@ func refresh() -> void:
 	if h.ranged:
 		lines.append("Shoots with DEX (%s)" % db.display_name(h.ammo))
 	lines.append("Attack +%d  ·  AC %d" % [h.atk, roundi(h.ac)])
+	if h.satiety >= 0.0:   # SRV-01, SRV-07
+		lines.append("Satiety %d / %d (%s)  ·  Fatigue %d (%s)" % [roundi(h.satiety), int(world.balance.c("SATIETY_MAX")),
+			Survival.hunger_state(world.balance, h.satiety), roundi(h.fatigue), Survival.fatigue_state(world.balance, h.fatigue)])
 	var ult := Progression.ult_rank(world.balance, h)
 	if ult > 0:
 		lines.append("Ultimate rank %s, recharges in %d s of combat" % [["I", "II", "III"][ult - 1],
