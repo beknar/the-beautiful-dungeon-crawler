@@ -60,10 +60,10 @@ func make_hero(cls: String, level: int) -> CombatSim.Hero:
 	h.atk = int(row["attack_bonus"])
 	h.armor = float(row["armor_by_class"][cls])
 	h.rarity = float(row["rarity"])
-	if cls in ["Doctor", "Occultist", "Martial Artist"]:
+	if String(cdef["resource"]) == "pool":   # Mana, Faith or Ki (CLS-03)
 		h.pool_max = float(row["pool"])
 		h.res = h.pool_max
-	if cls in ["Soldier", "Assassin"]:
+	else:
 		h.stamina_max = float(row["stamina"])
 		h.stamina = h.stamina_max
 	_setup_weapon(h, level)

@@ -303,9 +303,13 @@ func _ultimate_block(h: CombatSim.Hero) -> String:
 	if h.ult_cd > 0.0:
 		return "Recharging"
 	match String(k["effect"]):
-		"execution":
+		"execution":   # the monster ahead from the front row, or a shot down the line (INV-10)
+			if not h.ranged and h.row != "front":
+				return "Needs the front row"
 			if _execution_target(h) == null:
-				return "Nothing ahead"
+				return "Nothing in range" if h.ranged else "Nothing ahead"
+			if h.ranged and combat.ammo_count(combat.members.find(h)) == 0:
+				return "Out of %s" % (combat.inventory.db.display_name(h.ammo) if combat.inventory != null else "ammunition")
 		"miracle":
 			if not combat.members.any(func(x): return x.down or x.hp < rank_value(h, k, "heal_to", true) * x.max_hp):
 				return "No one needs it"
@@ -328,11 +332,14 @@ func _ultimate(h: CombatSim.Hero, k: Dictionary) -> void:
 	match String(k["effect"]):
 		"hold_the_line":   # stun every monster on the 4 sides, then guard the back row (STS-03)
 			for m in _adjacent_monsters():
+				combat.alert(m)
 				combat.stun(m, rank_value(h, k, "stun_s", true))
 			h.abil["guard_left"] = float(k["guard_s"])
 			h.abil["guard_taken"] = float(k["taken"])
 		"execution":   # x4 (x5) damage, always a crit; a non-boss at or below the threshold dies outright
 			var m := _execution_target(h)
+			if h.ranged:
+				combat.take_ammo(combat.members.find(h))
 			combat.alert(m)
 			if not m.stats.boss and m.stats.hp <= rank_value(h, k, "kill_below", true) * m.stats.max_hp:
 				m.stats.hp = 0.0
@@ -354,6 +361,7 @@ func _ultimate(h: CombatSim.Hero, k: Dictionary) -> void:
 		"eye_of_the_storm":   # every monster on the 4 sides, hits x Ki-Strike power at no Ki cost
 			var dmg := rank_value(h, k, "hits", true) * Rules.spell_damage(float(k["power"]), kf) * lvl
 			for m in _adjacent_monsters():
+				combat.alert(m)
 				m.stats.hp -= dmg
 				combat.messages.append("%s hits the %s for %d." % [name, m.name, ceili(dmg)])
 				combat.check_death(m)

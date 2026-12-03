@@ -49,13 +49,14 @@ def rarity_bonus(f):         # expected rarity bonus added to each weapon hit
 # ---- Item 3: heroes ---------------------------------------------------------
 # hp/level (spec) and the starting attribute scores (ATR-01, balance.md §3); None is the key stat, which
 # starts at KEY_START. CON and DEX are the approved values; STR, INT, WIS and CHA are proposed (Q-106):
-# 10-13, fitting the class, with CHA 10-11 so no class starts with a CHA modifier.
+# 10-13, fitting the class, with CHA 10-11 so no class starts with a CHA modifier. "resource": Stamina, or a
+# pool (Mana, Faith or Ki, CLS-03).
 CLASSES = {
-    "Soldier":        {"hp": 10, "str": None, "dex": 12, "con": 14, "int": 10, "wis": 11, "cha": 11, "key": "STR", "armor": ["light", "medium", "heavy"], "row": "front"},
-    "Assassin":       {"hp": 8,  "str": 12, "dex": None, "con": 12, "int": 12, "wis": 10, "cha": 11, "key": "DEX", "armor": ["light", "medium"], "row": "front"},
-    "Martial Artist": {"hp": 8,  "str": 13, "dex": 14, "con": 14, "int": 10, "wis": None, "cha": 10, "key": "WIS", "armor": ["light"], "row": "front"},
-    "Doctor":         {"hp": 9,  "str": 10, "dex": 10, "con": 12, "int": 13, "wis": None, "cha": 11, "key": "WIS", "armor": ["light", "medium", "heavy"], "row": "back"},
-    "Occultist":      {"hp": 7,  "str": 10, "dex": 12, "con": 10, "int": None, "wis": 12, "cha": 11, "key": "INT", "armor": [], "row": "back"},
+    "Soldier":        {"hp": 10, "str": None, "dex": 12, "con": 14, "int": 10, "wis": 11, "cha": 11, "key": "STR", "resource": "stamina", "armor": ["light", "medium", "heavy"], "row": "front"},
+    "Assassin":       {"hp": 8,  "str": 12, "dex": None, "con": 12, "int": 12, "wis": 10, "cha": 11, "key": "DEX", "resource": "stamina", "armor": ["light", "medium"], "row": "front"},
+    "Martial Artist": {"hp": 8,  "str": 13, "dex": 14, "con": 14, "int": 10, "wis": None, "cha": 10, "key": "WIS", "resource": "pool", "armor": ["light"], "row": "front"},
+    "Doctor":         {"hp": 9,  "str": 10, "dex": 10, "con": 12, "int": 13, "wis": None, "cha": 11, "key": "WIS", "resource": "pool", "armor": ["light", "medium", "heavy"], "row": "back"},
+    "Occultist":      {"hp": 7,  "str": 10, "dex": 12, "con": 10, "int": None, "wis": 12, "cha": 11, "key": "INT", "resource": "pool", "armor": [], "row": "back"},
 }
 ATTRIBUTES = ["str", "dex", "con", "int", "wis", "cha"]
 ATTR_MAX = 30                # scores run 1-30 (ATR-01)

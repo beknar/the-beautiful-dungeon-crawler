@@ -59,9 +59,9 @@ static func derive(balance: BalanceData, h: CombatSim.Hero, dex_bonus := 0.0) ->
 	h.atk = prof + h.key_mod
 	h.ac = 10.0 + h.dex_mod + prof
 	h.max_hp = float((int(cdef["hp"]) + h.con_mod) * (h.level + 1))
-	if h.cls in ["Doctor", "Occultist", "Martial Artist"]:
+	if String(cdef["resource"]) == "pool":   # Mana, Faith or Ki
 		h.pool_max = float(row["pool"])
-	if h.cls in ["Soldier", "Assassin"]:
+	else:
 		h.stamina_max = float(row["stamina"])
 
 
@@ -80,20 +80,19 @@ static func kill_xp(balance: BalanceData, f: int, tier: int) -> float:
 ## Adds XP to h and levels it up as often as it covers (stats aren't re-derived here: the caller does
 ## that, keeping gear and HP shares). Returns how many levels it gained.
 static func gain_xp(balance: BalanceData, h: CombatSim.Hero, amount: float) -> int:
-	var was := h.level
+	var unlock := int(balance.c("ULTIMATE_LEVEL"))
+	if h.level >= unlock:
+		h.ult_train += amount   # training the ultimate (class-abilities.md)
 	var gained := 0
 	h.xp += amount
 	while xp_to_next(balance, h.level) > 0.0 and h.xp >= xp_to_next(balance, h.level):
 		h.xp -= xp_to_next(balance, h.level)
 		level_up(balance, h)
 		gained += 1
+		if h.level == unlock:
+			h.ult_train += h.xp   # everything past the unlock level counts, even what pays for later levels
 	if xp_to_next(balance, h.level) == 0.0:
 		h.xp = 0.0
-	var unlock := int(balance.c("ULTIMATE_LEVEL"))
-	if was >= unlock:
-		h.ult_train += amount   # training the ultimate (class-abilities.md)
-	elif h.level >= unlock:
-		h.ult_train += h.xp     # what was earned since reaching the unlock level
 	return gained
 
 

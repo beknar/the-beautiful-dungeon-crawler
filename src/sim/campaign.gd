@@ -106,6 +106,8 @@ func recruit_block(p_name: String, p_looks: String) -> String:
 ## pack. Returns the new member's index.
 func add_member(cls: String, p_name: String, p_looks: String, f: int) -> int:
 	var h := CampaignSim.new(balance, 0, "careful").make_hero(cls, party_level())
+	@warning_ignore("integer_division")
+	h.free_points = h.level / 2   # the free points of the even levels they've reached (PRG-02), still to place
 	h.name = p_name.strip_edges()
 	h.looks = p_looks
 	members.append(h)

@@ -196,6 +196,43 @@ func test_training_counts_xp_after_the_unlock() -> void:
 	assert_almost_eq(h.ult_train, 300.0, 0.001)
 
 
+func test_training_counts_xp_paying_for_later_levels() -> void:   # review fix
+	var h := CombatSim.Hero.new()
+	h.cls = "Doctor"
+	h.level = 7
+	h.attrs = Progression.attrs_at(balance, "Doctor", 7)
+	h.xp = 4800.0
+	Progression.gain_xp(balance, h, 7000.0)   # 100 to level 8, 6,400 to level 9, 500 over
+	assert_eq(h.level, 9)
+	assert_almost_eq(h.ult_train, 6900.0, 0.001)
+
+
+func test_execution_rules() -> void:   # review fix: the front row for a blade, a round for a shot
+	var w := _world()
+	var h := _at_level(w, ASSASSIN, 8)
+	var m := w.add_monster("gut_crawler", Vector2i(3, 2))
+	m.stats.hp = 1e6
+	w.combat.alert(m)
+	h.cd = 0.0
+	h.row = "back"
+	assert_eq(w.combat.get_actions().blocked_reason(ASSASSIN, "ultimate"), "Needs the front row")
+	w.inventory.worn[ASSASSIN]["main_hand"] = Inventory.Stack.new("shortbow")
+	w.inventory.worn[ASSASSIN].erase("off_hand")
+	w.refresh_gear()
+	assert_eq(w.combat.get_actions().blocked_reason(ASSASSIN, "ultimate"), "Out of Arrows")
+	w.inventory.add(ASSASSIN, "arrows", 2)
+	assert_eq(w.combat.get_actions().blocked_reason(ASSASSIN, "ultimate"), "")
+	assert_true(w.combat.get_actions().perform(ASSASSIN, "ultimate"))
+	assert_eq(w.combat.ammo_count(ASSASSIN), 1, "the shot used a round")
+
+
+func test_recruits_get_their_levels_points() -> void:   # review fix
+	var c := Campaign.new_story(3, dungeon, balance)
+	c.members[0].level = 6
+	var i := c.add_member("Doctor", "Dex", "copper", 2)
+	assert_eq(c.members[i].free_points, 3, "levels 2, 4 and 6")
+
+
 func test_ultimate_cooldown_cut_by_cha() -> void:   # class-abilities.md: -4% per CHA mod, at most halved
 	assert_almost_eq(Progression.ult_cooldown(balance, "Soldier", 0), 156.0, 0.001)
 	assert_almost_eq(Progression.ult_cooldown(balance, "Soldier", 2), 156.0 * 0.92, 0.001)

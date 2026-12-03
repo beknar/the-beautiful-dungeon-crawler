@@ -278,6 +278,7 @@
     "wis": 11,
     "cha": 11,
     "key": "STR",
+    "resource": "stamina",
     "armor": [
      "light",
      "medium",
@@ -294,6 +295,7 @@
     "wis": 10,
     "cha": 11,
     "key": "DEX",
+    "resource": "stamina",
     "armor": [
      "light",
      "medium"
@@ -309,6 +311,7 @@
     "wis": null,
     "cha": 10,
     "key": "WIS",
+    "resource": "pool",
     "armor": [
      "light"
     ],
@@ -323,6 +326,7 @@
     "wis": null,
     "cha": 11,
     "key": "WIS",
+    "resource": "pool",
     "armor": [
      "light",
      "medium",
@@ -339,6 +343,7 @@
     "wis": 12,
     "cha": 11,
     "key": "INT",
+    "resource": "pool",
     "armor": [],
     "row": "back"
    }
