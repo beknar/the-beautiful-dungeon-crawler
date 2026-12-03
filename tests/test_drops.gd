@@ -81,21 +81,50 @@ func test_gold_purses_scale_with_the_floor() -> void:   # Q-101 (proposed values
 func test_kill_food_adds_up() -> void:   # balance.md §5: 40% of the food from kills
 	var w := WorldSim.create(3, 8, dungeon, balance)
 	assert_gt(w.kill_rate, 0.0)
-	var piles_before := w.loot.size()
+	var before := _food(w)
 	var earned := 0.0
-	for m in w.combat.monsters:
-		earned += float(balance.tier(m.stats.tier)["hp"]) * w.kill_rate
-		_kill(w, m)
-	var dropped := 0.0
-	for pile in w.loot.slice(piles_before):
+	var ms := w.combat.monsters.duplicate()
+	for k in ms.size():
+		earned += float(balance.tier(ms[k].stats.tier)["hp"]) * w.kill_rate
+		_kill(w, ms[k])
+		if k < ms.size() - 1:
+			assert_almost_eq(_food(w) - before + w.food_owed, earned, 0.001, "dropped or still owed")
+	var smallest := INF
+	for id in LootGenerator.found_foods(db, balance, 3):
+		smallest = minf(smallest, float(db.item(id)["satiety"]))
+	var dropped := _food(w) - before
+	assert_eq(w.food_owed, 0.0, "the floor's last kill pays what's owed")
+	assert_true(dropped >= earned - 0.001 and dropped < earned + smallest, "%.1f dropped for %.1f earned" % [dropped, earned])
+
+
+## Satiety of all food in the floor's piles.
+func _food(w: WorldSim) -> float:
+	var total := 0.0
+	for pile in w.loot:
 		for e: Dictionary in pile["items"]:
 			if db.kind(String(e["id"])) == "food":
-				dropped += float(db.item(String(e["id"]))["satiety"]) * int(e["count"])
-	assert_almost_eq(dropped + w.food_owed, earned, 0.001, "every bit of kill food is dropped or still owed")
-	var biggest := 0.0
-	for id in LootGenerator.found_foods(db, balance, 3):
-		biggest = maxf(biggest, float(db.item(id)["satiety"]))
-	assert_lt(w.food_owed, biggest + 0.001, "never more owed than one item's worth")
+				total += float(db.item(String(e["id"]))["satiety"]) * int(e["count"])
+	return total
+
+
+func test_a_save_right_after_a_kill_keeps_its_drops() -> void:   # review fix
+	var w := WorldSim.on_map(FloorMap.from_rows(ARENA), dungeon, balance)
+	var m := w.add_monster("monster_underwater_05", Vector2i(1, 1))
+	w.equipment_reserve = [{"id": "dagger", "count": 1, "rarity": 0}]
+	m.stats.hp = 0.0
+	w.combat.check_death(m)   # dead, drops not rolled yet
+	var w2 := SaveGame.load_world(SaveGame.to_dict(w), dungeon, balance)
+	assert_false(w2.loot_at(Vector2i(1, 1)).is_empty(), "the drop was rolled before saving")
+
+
+func test_a_floor_kept_before_drops_starts_them() -> void:   # review fix: older saves
+	var w := WorldSim.create(2, 4, dungeon, balance)
+	var state := w.floor_state()
+	state.erase("kill_rate")
+	state.erase("drop_rng")
+	w.campaign.floors[2] = state
+	var again := w.campaign.enter(2)
+	assert_almost_eq(again.kill_rate, w.kill_rate, 0.0001)
 
 
 func test_drops_are_deterministic() -> void:   # NFR-DET-01

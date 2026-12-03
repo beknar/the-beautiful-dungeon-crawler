@@ -22,8 +22,10 @@ static func slot_path(dir: String, slot: int) -> String:
 	return dir.path_join("autosave.json" if slot == 0 else "slot_%d.json" % slot)
 
 
-## The campaign and its current floor, as plain data.
+## The campaign and its current floor, as plain data. Monsters that died since the world last looked
+## have their drops rolled first, so no death is saved without them.
 static func to_dict(w: WorldSim) -> Dictionary:
+	w.drop_pending()
 	var c := w.campaign
 	var heroes: Array = []
 	for h in c.members:

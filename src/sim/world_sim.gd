@@ -80,11 +80,7 @@ static func enter(c: Campaign, f: int, arrive := "start", resume := false) -> Wo
 					drops += float(e["chance"])
 		w.loot = LootGenerator.generate(w.map, f, c.dungeon.is_boss_floor(f), w.combat.members, w.inventory,
 				w.items, c.balance, loot_rng, drops, w.equipment_reserve)
-		var boss := c.dungeon.is_boss_floor(f)
-		var members := w.combat.members.size()
-		w.kill_rate = LootBudget.kill_food_rate(c.balance, LootBudget.food_satiety(c.balance,
-				LootBudget.floor_minutes(c.balance, boss), members), members, LootBudget.fight_kinds(c.balance, boss))
-		w.drop_rng.seed = FloorGenerator.floor_seed(c.seed ^ DROP_SALT, f)
+		w._start_drops()
 	else:
 		w.apply_floor_state(state, resume)
 	if c.has_recruit(f):
@@ -148,6 +144,15 @@ func _arrive_at(p: Vector2i) -> void:
 			break
 	party.from_facing = party.facing
 	_checked_pos = p
+
+
+## The floor's kill-food rate for the party now (as the simulation sets it) and its drop RNG.
+func _start_drops() -> void:
+	var boss := dungeon.is_boss_floor(floor_num)
+	var members := combat.members.size()
+	kill_rate = LootBudget.kill_food_rate(balance, LootBudget.food_satiety(balance,
+			LootBudget.floor_minutes(balance, boss), members), members, LootBudget.fight_kinds(balance, boss))
+	drop_rng.seed = FloorGenerator.floor_seed(campaign.seed ^ DROP_SALT, floor_num)
 
 
 ## Puts the floor's survivor (PTY-04) in the free room nearest half the walking distance to the stairs,
@@ -514,10 +519,13 @@ func apply_floor_state(state: Dictionary, keep_alert := false) -> void:
 	loot_revision += 1
 	equipment_reserve = (state.get("reserve", []) as Array).duplicate(true)
 	food_owed = float(state.get("food_owed", 0.0))
-	kill_rate = float(state.get("kill_rate", 0.0))
-	var r: Array = state.get("drop_rng", [0, 0])
-	drop_rng.seed = int(r[0])
-	drop_rng.state = int(r[1])
+	if state.has("kill_rate"):
+		kill_rate = float(state["kill_rate"])
+		var r: Array = state.get("drop_rng", [0, 0])
+		drop_rng.seed = int(r[0])
+		drop_rng.state = int(r[1])
+	else:   # a floor kept before monster drops existed: start them now
+		_start_drops()
 
 
 func _count_name(id: String, rarity: int, n: int) -> String:
@@ -545,14 +553,20 @@ func _drain_events() -> void:
 	for text in combat.messages:
 		add_message(text)
 	combat.messages.clear()
-	for m in combat.deaths:
-		_drop_for(m)
-	combat.deaths.clear()
+	drop_pending()
+
+
+## Rolls the drops of monsters that died since the last look (GridCombat.deaths). A save calls it first,
+## so no death is saved without its drops.
+func drop_pending() -> void:
+	while not combat.deaths.is_empty():
+		_drop_for(combat.deaths.pop_front())
 
 
 ## What a dead monster drops (MON-02, bestiary.md loot, Q-101), in a pile on its tile:
-## - its share of the kill food (40% of the floor's food, by tier): the satiety it earns is owed until it
-##   covers a found-food item of the floor, which then drops;
+## - its share of the kill food (40% of the floor's food, by tier): the satiety it earns is owed, and
+##   found food the owed satiety covers drops (a random one each time, while one fits); when the floor's
+##   last monster dies, what's still owed drops as the smallest found food;
 ## - each `loot` entry of its record (data/monsters.json) by its chance: a family part, its act's essence,
 ##   a gold purse (LootBudget.gold_purse); ammunition comes with ranged attacks;
 ## - for a monster with an "equipment" chance, one of the pieces held back for the floor's monsters at
@@ -562,12 +576,21 @@ func _drop_for(m: FloorMonster) -> void:
 	var entries: Array = []
 	food_owed += float(balance.tier(m.stats.tier)["hp"]) * kill_rate
 	var foods := LootGenerator.found_foods(items, balance, floor_num)
-	if not foods.is_empty():
-		var food := foods[drop_rng.randi_range(0, foods.size() - 1)]
-		var sat := float(items.item(food)["satiety"])
-		if sat <= food_owed:
-			food_owed -= sat
-			entries.append({"id": food, "count": 1, "rarity": 0})
+	while true:
+		var fits := foods.filter(func(id: String) -> bool: return float(items.item(id)["satiety"]) <= food_owed + 1e-9)
+		if fits.is_empty():
+			break
+		var food: String = fits[drop_rng.randi_range(0, fits.size() - 1)]
+		food_owed -= float(items.item(food)["satiety"])
+		_add_entry(entries, {"id": food, "count": 1, "rarity": 0})
+	var last := not combat.monsters.any(func(o: FloorMonster) -> bool: return o.alive() or combat.deaths.has(o))
+	if last and food_owed > 1e-9 and not foods.is_empty():   # the floor's last kill pays what's still owed
+		var smallest := foods[0]
+		for id in foods:
+			if float(items.item(id)["satiety"]) < float(items.item(smallest)["satiety"]):
+				smallest = id
+		_add_entry(entries, {"id": smallest, "count": 1, "rarity": 0})
+		food_owed = 0.0
 	var equipment_chance := 0.0
 	for e: Dictionary in rec.get("loot", []):
 		var chance := float(e["chance"])
@@ -585,8 +608,9 @@ func _drop_for(m: FloorMonster) -> void:
 			"equipment":
 				equipment_chance = chance
 	if equipment_chance > 0.0 and not equipment_reserve.is_empty():
-		var others := combat.monsters.any(func(o: FloorMonster) -> bool:
-			return o.alive() and dungeon.monsters.get(o.id, {}).get("loot", []).any(func(e): return e["what"] == "equipment"))
+		var others := combat.monsters.any(func(o: FloorMonster) -> bool:   # still alive, or dead but not yet rolled
+			return (o.alive() or combat.deaths.has(o)) \
+				and dungeon.monsters.get(o.id, {}).get("loot", []).any(func(e): return e["what"] == "equipment"))
 		if not others:
 			entries.append_array(equipment_reserve)
 			equipment_reserve.clear()
@@ -594,6 +618,15 @@ func _drop_for(m: FloorMonster) -> void:
 			entries.append(equipment_reserve.pop_front())
 	if not entries.is_empty():
 		_drop_pile(m.pos, entries)
+
+
+## Adds an entry to a drop, joining one of the same item and rarity.
+static func _add_entry(entries: Array, e: Dictionary) -> void:
+	for have: Dictionary in entries:
+		if have["id"] == e["id"] and have["rarity"] == e["rarity"]:
+			have["count"] = int(have["count"]) + int(e["count"])
+			return
+	entries.append(e)
 
 
 ## The essence a tier-4 monster of an act drops (data/items.json essences list their acts).

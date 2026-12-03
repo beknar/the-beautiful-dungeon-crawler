@@ -442,12 +442,7 @@ func _play_floor(f: int) -> Dictionary:
 	var st := _new_stats(f)
 	var boss_floor := f % 5 == 0
 	_level_up(f)
-	var kinds: Array = []
-	var mix: Dictionary = c("FIGHT_MIX")
-	var scale := float(c("BOSS_FLOOR_FIGHT_SCALE")) if boss_floor else 1.0
-	for kind in mix.keys():
-		for i in range(int(round(float(mix[kind]) * scale))):
-			kinds.append(kind)
+	var kinds: Array = LootBudget.fight_kinds(data, boss_floor)   # the same fights the live floor's kill food expects
 	for i in range(kinds.size() - 1, 0, -1):   # deterministic shuffle
 		var j := rng.randi_range(0, i)
 		var tmp = kinds[i]

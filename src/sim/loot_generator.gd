@@ -2,7 +2,8 @@ class_name LootGenerator
 extends RefCounted
 ## Rolls a floor's placed loot and lays it out in piles (ITM-05, balance.md §5): the food, healing and
 ## mana potions, revive scroll and equipment the floor's budget (LootBudget) allows for this party.
-## Monster drops, gold and ammunition aren't placed yet.
+## The floor's monsters' expected share of the equipment is held back in `reserve` for them to drop
+## (WorldSim, MON-02), so fewer than 6 pieces may be placed. Ammunition isn't placed yet.
 ##
 ## - Potions are the best tier found LAG_FLOORS floors after it starts dropping (mana potions too,
 ##   Q-100). Food is random found food until the placed share of the food budget is met.
