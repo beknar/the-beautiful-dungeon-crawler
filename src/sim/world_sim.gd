@@ -571,7 +571,7 @@ func _drain_events() -> void:
 				combat.alert(combat.monster_at(e["pos"]))
 			"stairs", "stairs_up":   # MOV-09: to the next floor or back, once the step has played
 				var dir := 1 if e["type"] == "stairs" else -1
-				if combat.active:   # no leaving a fight by the stairs (proposed, Q-102)
+				if combat.active:   # no leaving a fight by the stairs (Q-102)
 					add_message("The stairs can't be taken in a fight.")
 				elif floor_num + dir >= 1 and floor_num + dir <= dungeon.floor_count():
 					travel = dir

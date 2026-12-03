@@ -227,7 +227,7 @@ GOLD_PURSE_MULT = {"small": 1, "medium": 3, "large": 10}
 
 # ---- Item 4: fight targets --------------------------------------------------
 REGULAR_FIGHT_S = 30         # unpaused seconds, full-strength encounter
-# Ammunition (INV-10, GDD §11.2b; proposed values, Q-105). A ranged user shoots once per base action
+# Ammunition (INV-10, GDD §11.2b; Q-105). A ranged user shoots once per base action
 # cooldown through the floor's fights at their target lengths (regular 30 s, elite 45-60 s, wanderer
 # 15-25 s), and the floor holds AMMO_SHARE of those shots: AMMO_CACHE_SHARE of them in placed caches,
 # the rest dropped by its monsters, plus AMMO_WITH_WEAPON rounds with each ranged weapon found.

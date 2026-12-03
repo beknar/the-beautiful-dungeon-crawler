@@ -20,7 +20,7 @@ OUT = ROOT / "data" / "items.json"
 
 SATIETY_PER_FOOD_WEIGHT = 10   # balance.md §5 (tools/balance_model.py)
 AMMO_WEIGHT = 0.1              # GDD §11.2b
-MATERIAL_VALUE = 1             # family parts and essences (proposed, Q-104)
+MATERIAL_VALUE = 1             # family parts and essences (Q-104)
 
 RULES = {
     "pack_slots": 25,
@@ -170,7 +170,7 @@ def build() -> dict:
                  "value": num(row["Value"]), "floors": [int(num(row["Floor"])), 29]})
 
     # Monster drops (MON-02, Q-101): the family parts and essences of the crafting design (GDD §11.9,
-    # data/recipes.json). Common materials come with crafting. Value 1 is proposed (Q-104).
+    # data/recipes.json). Common materials come with crafting. Value 1 (Q-104).
     recipes = json.loads((ROOT / "data" / "recipes.json").read_text(encoding="utf-8"))
     for mid, m in recipes["materials"].items():
         if m["kind"] in ("family", "essence"):
