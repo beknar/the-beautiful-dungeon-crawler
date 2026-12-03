@@ -58,10 +58,10 @@ static func new_game(p_seed: int, p_dungeon: DungeonData, p_balance: BalanceData
 
 
 ## The floor f, as the party arrives at its start ("start", coming down) or at its stairs down
-## ("stairs_down", coming up).
-func enter(f: int, arrive := "start") -> WorldSim:
+## ("stairs_down", coming up). `resume`: a loaded save, where everything stays as it was saved.
+func enter(f: int, arrive := "start", resume := false) -> WorldSim:
 	floor_num = f
-	return WorldSim.enter(self, f, arrive)
+	return WorldSim.enter(self, f, arrive, resume)
 
 
 ## Leaves `world`'s floor, keeping its changes and the game time, and enters the floor above (dir -1)

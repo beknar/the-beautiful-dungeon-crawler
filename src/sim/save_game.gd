@@ -7,8 +7,9 @@ extends RefCounted
 ## saved one would have (NFR-DET-01). Floors themselves come back from their seeds.
 ##
 ## Files are JSON in user://saves: three manual slots and an autosave written on every floor change.
-## They're written with JSON.from_native, which keeps whole numbers, vectors and byte arrays as they
-## were, and read without allowing objects. `version` lets older saves be recognised (SAV-03).
+## Each holds a readable header and the save itself in Godot's binary variant format (base64), which
+## keeps whole numbers, floats, vectors and byte arrays exactly, read without allowing objects.
+## `version` lets older saves be recognised (SAV-03).
 
 const VERSION := 1
 const DIR := "user://saves"
@@ -65,12 +66,25 @@ static func _log(w: WorldSim) -> Array[String]:
 	return out
 
 
+const _KEYS := {"floor": TYPE_INT, "seed": TYPE_INT, "level": TYPE_INT, "heroes": TYPE_ARRAY,
+	"orders": TYPE_ARRAY, "base": TYPE_ARRAY, "inventory": TYPE_DICTIONARY, "messages": TYPE_ARRAY,
+	"floors": TYPE_DICTIONARY, "world": TYPE_DICTIONARY}
+const _WORLD_KEYS := {"floor_state": TYPE_DICTIONARY, "party": TYPE_DICTIONARY, "clock": TYPE_DICTIONARY,
+	"combat": TYPE_DICTIONARY, "light_radius": TYPE_INT, "checked_pos": TYPE_VECTOR2I, "travel": TYPE_INT}
+
+
 ## Why a save can't be loaded, or "".
 static func check(d: Dictionary) -> String:
 	if d.is_empty():
 		return "No saved game there"
-	if int(d.get("version", 0)) != VERSION:
+	if not d.get("version") is int or int(d["version"]) != VERSION:
 		return "That save is from another version of the game (%s)" % str(d.get("version", "?"))
+	for k: String in _KEYS:
+		if typeof(d.get(k)) != _KEYS[k]:
+			return "That save is damaged (%s)" % k
+	for k: String in _WORLD_KEYS:
+		if typeof(d["world"].get(k)) != _WORLD_KEYS[k]:
+			return "That save is damaged (world/%s)" % k
 	return ""
 
 
@@ -98,7 +112,7 @@ static func load_world(d: Dictionary, dungeon: DungeonData, balance: BalanceData
 	c.ticks = int(wd["clock"]["ticks"])
 	var kept: Variant = c.floors.get(f)   # what the campaign kept of this floor from an earlier visit
 	c.floors[f] = wd["floor_state"]        # entered with its changes as saved
-	var w := c.enter(f)
+	var w := c.enter(f, "start", true)
 	if kept == null:
 		c.floors.erase(f)
 	else:
@@ -135,34 +149,49 @@ static func load_world(d: Dictionary, dungeon: DungeonData, balance: BalanceData
 
 # --- Files -----------------------------------------------------------------------------------
 
+## Writes a save to a temporary file and then moves it over the slot, so a save cut short leaves the
+## old one as it was. The file is JSON: a readable header (version, floor, play time, date) and the
+## whole save as `data`, Godot's binary variant format in base64, which keeps every number exactly.
 static func write(path: String, d: Dictionary) -> Error:
 	var err := DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if err != OK:
 		return err
-	var f := FileAccess.open(path, FileAccess.WRITE)
+	var file := {"version": d.get("version"), "floor": d.get("floor"), "play_s": d.get("play_s"),
+		"saved_at": d.get("saved_at"), "data": Marshalls.raw_to_base64(var_to_bytes(d))}
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return FileAccess.get_open_error()
-	f.store_string(JSON.stringify(JSON.from_native(d), "\t"))
+	f.store_string(JSON.stringify(file, "\t"))
 	f.close()
-	return OK
+	err = f.get_error()
+	if err != OK:
+		return err
+	return DirAccess.rename_absolute(tmp, path)
 
 
 ## The save at path, or {} if there's none or it can't be read.
 static func read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if parsed == null:
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:   # cut short or not a save
 		return {}
-	var native: Variant = JSON.to_native(parsed)   # objects aren't allowed
-	return native if native is Dictionary else {}
+	var data: Variant = (json.data as Dictionary).get("data")
+	if not data is String:
+		return {}
+	var raw := Marshalls.base64_to_raw(data)
+	if raw.is_empty():
+		return {}
+	var d: Variant = bytes_to_var(raw)   # objects aren't allowed
+	return d if d is Dictionary else {}
 
 
 ## One line about a slot for the Save and Load lists: "Floor 3 · 12:05 · 2026-12-02 14:31", or "Empty".
 static func describe(dir: String, slot: int) -> String:
-	var d := read(slot_path(dir, slot))
-	if d.is_empty():
+	if not FileAccess.file_exists(slot_path(dir, slot)):
 		return "Empty"
+	var d := read(slot_path(dir, slot))
 	if check(d) != "":
 		return "Unreadable save"
 	var s := int(float(d.get("play_s", 0.0)))

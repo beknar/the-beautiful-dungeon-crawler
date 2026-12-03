@@ -31,7 +31,6 @@ var _generated := PackedByteArray()   # the tiles as generated, to tell this flo
 
 const COMBAT_SALT := 0x5bd1e995
 const LOOT_SALT := 0x2c1b3c6d
-const LAST_FLOOR := 30
 
 
 ## Floor p_floor of a new campaign with the party from data/party.json (tests and tools).
@@ -41,8 +40,9 @@ static func create(p_floor: int, campaign_seed: int, p_dungeon: DungeonData, p_b
 
 ## Floor f of campaign c, arriving at its start ("start") or its stairs down ("stairs_down"). The floor
 ## comes back from its seed; on a floor visited before, its changes are put back on top (Q-40), else
-## its loot is rolled for the party now (ITM-05).
-static func enter(c: Campaign, f: int, arrive := "start") -> WorldSim:
+## its loot is rolled for the party now (ITM-05). `resume` (a loaded save) keeps the monsters' alert
+## state as saved; arriving by the stairs, the monsters that chased the party have lost it.
+static func enter(c: Campaign, f: int, arrive := "start", resume := false) -> WorldSim:
 	var w := WorldSim.new()
 	w.campaign = c
 	w.dungeon = c.dungeon
@@ -62,9 +62,11 @@ static func enter(c: Campaign, f: int, arrive := "start") -> WorldSim:
 		w.loot = LootGenerator.generate(w.map, f, c.dungeon.is_boss_floor(f), w.combat.members, w.inventory,
 				w.items, c.balance, loot_rng)
 	else:
-		w.apply_floor_state(state)
+		w.apply_floor_state(state, resume)
 	if arrive == "stairs_down":
 		w._arrive_at(w.map.stairs_down)
+	if not resume:
+		w._clear_arrival()
 	w.automap.reveal(w.map, w.party.pos, w.light_radius)
 	return w
 
@@ -120,6 +122,24 @@ func _arrive_at(p: Vector2i) -> void:
 			break
 	party.from_facing = party.facing
 	_checked_pos = p
+
+
+## A monster left standing where the party arrives (it chased the party onto the stairs) steps aside
+## to the nearest free tile.
+func _clear_arrival() -> void:
+	for m in combat.monsters:
+		if not m.alive() or m.pos != party.pos:
+			continue
+		var reach := map.reachable_from(party.pos)
+		var best := Vector2i(-1, -1)
+		for p: Vector2i in reach:
+			if p != party.pos and map.get_tile(p) == FloorMap.Tile.FLOOR and combat.monster_at(p) == null \
+					and (best.x < 0 or int(reach[p]) < int(reach[best])):
+				best = p
+		if best.x >= 0:
+			m.pos = best
+			m.from_pos = best
+	combat.update_occupancy()
 
 
 ## Sets every member's combat stats from what they wear, and the party's step time from what they
@@ -282,6 +302,9 @@ func recent_messages(n: int = 10) -> Array:
 
 func _after_move() -> void:
 	automap.reveal(map, party.pos, light_radius)
+	var tile := map.get_tile(party.pos)
+	if tile != FloorMap.Tile.STAIRS_DOWN and tile != FloorMap.Tile.STAIRS_UP:
+		travel = 0   # a step buffered on the stairs took the party off them again
 	if party.pos != _checked_pos:
 		_checked_pos = party.pos
 		pick_up()
@@ -367,8 +390,8 @@ func floor_state() -> Dictionary:
 
 
 ## Puts a floor's kept changes back on the freshly generated floor (floor_state()). Monsters that were
-## chasing the party when it left have lost it.
-func apply_floor_state(state: Dictionary) -> void:
+## chasing the party when it left have lost it, unless `keep_alert` (a loaded save, mid-fight).
+func apply_floor_state(state: Dictionary, keep_alert := false) -> void:
 	for t: Array in state.get("tiles", []):
 		var i := int(t[0])
 		@warning_ignore("integer_division")
@@ -387,7 +410,9 @@ func apply_floor_state(state: Dictionary) -> void:
 		if bool(e["dead"]):
 			m.stats.hp = 0.0
 			m.stats.fled = true   # its death is already counted
-		m.alerted = false
+		if not keep_alert:
+			m.alerted = false
+			m.lost_s = 0.0
 	combat.update_occupancy()
 	loot.clear()
 	for pile: Dictionary in state.get("loot", []):
@@ -406,12 +431,12 @@ func _drain_events() -> void:
 		match String(e["type"]):
 			"bump_creature":   # bumping into a monster starts combat (CMB-02)
 				combat.alert(combat.monster_at(e["pos"]))
-			"stairs":   # MOV-09: down to the next floor, once the step has played
-				if floor_num < LAST_FLOOR:
-					travel = 1
-			"stairs_up":
-				if floor_num > 1:
-					travel = -1
+			"stairs", "stairs_up":   # MOV-09: to the next floor or back, once the step has played
+				var dir := 1 if e["type"] == "stairs" else -1
+				if combat.active:   # no leaving a fight by the stairs (proposed, Q-102)
+					add_message("The stairs can't be taken in a fight.")
+				elif floor_num + dir >= 1 and floor_num + dir <= dungeon.floor_count():
+					travel = dir
 	party.events.clear()
 	for text in combat.messages:
 		add_message(text)

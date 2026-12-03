@@ -77,7 +77,11 @@ func _played_world() -> WorldSim:
 
 func test_save_and_load_give_the_same_game() -> void:   # SAV-01, SAV-02, NFR-DET-01
 	var w := _played_world()
+	w.combat.alert(w.combat.monsters[1])   # saved mid-fight
+	_run(w, 0.3)
+	assert_true(w.combat.active)
 	assert_eq(SaveGame.write(SaveGame.slot_path(DIR, 1), SaveGame.to_dict(w)), OK)
+	assert_eq(SaveGame.write(SaveGame.slot_path(DIR, 1), SaveGame.to_dict(w)), OK, "saving over a slot")
 	var d := SaveGame.read(SaveGame.slot_path(DIR, 1))
 	assert_eq(SaveGame.check(d), "")
 	var w2 := SaveGame.load_world(d, dungeon, balance)
@@ -87,11 +91,25 @@ func test_save_and_load_give_the_same_game() -> void:   # SAV-01, SAV-02, NFR-DE
 	assert_eq(w2.inventory.gold, 17)
 	assert_false(w2.combat.monsters[0].alive(), "the dead monster stays dead")
 	assert_true((w2.loot[0]["items"] as Array).is_empty(), "the emptied pile stays empty")
+	assert_true(w2.combat.active and w2.combat.monsters[1].alerted, "the fight goes on after loading")
 	for x in [w, w2]:   # the same moves from here give the same game
 		x.move(M.FORWARD)
-		x.combat.alert(x.combat.monsters[1])
 		_run(x, 10.0)
 	assert_eq(_diff(_state(w2), _state(w)), [], "and they play on the same")
+
+
+func test_a_damaged_save_is_refused_not_crashed_on() -> void:   # review fix
+	var d := SaveGame.to_dict(WorldSim.create(1, 2, dungeon, balance))
+	d.erase("world")
+	assert_string_contains(SaveGame.check(d), "damaged")
+	assert_null(SaveGame.load_world(d, dungeon, balance))
+	assert_eq(SaveGame.write(SaveGame.slot_path(DIR, 2), d), OK)
+	assert_eq(SaveGame.describe(DIR, 2), "Unreadable save")
+	var f := FileAccess.open(SaveGame.slot_path(DIR, 3), FileAccess.WRITE)
+	f.store_string("{\"version\": 1, \"floo")   # cut short
+	f.close()
+	assert_eq(SaveGame.describe(DIR, 3), "Unreadable save", "not shown as empty")
+	assert_eq(SaveGame.describe(DIR, 1), "Empty")
 
 
 func test_a_save_from_another_version_is_refused() -> void:   # SAV-03
@@ -138,6 +156,40 @@ func test_stepping_onto_stairs_asks_to_travel() -> void:   # MOV-09
 	_run(top, 0.5)
 	top.move(M.FORWARD)
 	assert_eq(top.travel, 0, "floor 1 has no floor above")
+
+
+func test_a_step_buffered_on_the_stairs_cancels_the_trip() -> void:   # review fix
+	var w := WorldSim.on_map(FloorMap.from_rows(["######", "#@>..#", "######"]), dungeon, balance)
+	w.move(M.TURN_RIGHT)
+	_run(w, 0.5)
+	w.move(M.FORWARD)   # onto the stairs
+	w.move(M.FORWARD)   # buffered: on past them
+	_run(w, 1.0)
+	assert_eq(w.party.pos, Vector2i(3, 1))
+	assert_eq(w.travel, 0, "no trip once the party has walked off the stairs")
+
+
+func test_no_stairs_in_a_fight() -> void:   # proposed, Q-102
+	var w := WorldSim.on_map(FloorMap.from_rows(["#####", "#@>.#", "#####"]), dungeon, balance)
+	w.move(M.TURN_RIGHT)
+	_run(w, 0.5)
+	w.combat.active = true
+	w.move(M.FORWARD)
+	assert_eq(w.travel, 0)
+	assert_string_contains(w.messages[-1], "can't be taken in a fight")
+
+
+func test_a_monster_on_the_arrival_tile_steps_aside() -> void:   # review fix
+	var w := WorldSim.create(1, 31, dungeon, balance)
+	var c := w.campaign
+	var down := c.travel(w, 1)
+	var m: FloorMonster = down.combat.monsters[0]
+	m.pos = down.map.start   # it chased the party onto the stairs up
+	var up := c.travel(down, -1)
+	var again := c.travel(up, 1)
+	assert_eq(again.party.pos, again.map.start)
+	assert_null(again.combat.monster_at(again.party.pos), "the party doesn't share its tile")
+	assert_true(again.combat.monsters[0].alive())
 
 
 func test_screen_travels_and_autosaves() -> void:   # Q-101

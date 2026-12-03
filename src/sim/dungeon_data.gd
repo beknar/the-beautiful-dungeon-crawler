@@ -39,6 +39,11 @@ func floor_name(floor_num: int) -> String:   # GDD §10.2
 	return String(_per_floor("FLOOR_NAMES", floor_num))
 
 
+## How many floors the dungeon has: one name per floor (GDD §10.2).
+func floor_count() -> int:
+	return (c("FLOOR_NAMES") as Array).size()
+
+
 ## The floor's goal (GDD §10.2), for example "Find the stairs down".
 func floor_goal(floor_num: int) -> String:
 	return String(_per_floor("FLOOR_GOALS", floor_num))
