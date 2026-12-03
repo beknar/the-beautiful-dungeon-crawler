@@ -200,7 +200,10 @@ func _tick() -> void:
 	if party.tick(clock.tick_s):
 		_after_move()
 	_drain_events()
+	var fighting := combat.active
 	combat.tick(clock.tick_s)
+	if fighting and not combat.active:   # the shared slots are usable again: retry a pile left behind
+		pick_up()
 	update_encumbrance()
 	_drain_events()
 
@@ -275,8 +278,9 @@ func loot_at(p: Vector2i) -> Dictionary:
 
 
 ## Picks up the pile on the party's tile, if any (walking over it, Q-99): each item goes to the first
-## pack in party order with room for it, stacks first; equipment no pack can take goes to the shared
-## slots out of combat (INV-01). Whatever doesn't fit stays in the pile.
+## pack in party order with room for it that stays within the weight limit, stacks first, else the
+## first pack with room (MOV-11); equipment no pack can take goes to the shared slots out of combat
+## (INV-01). Whatever doesn't fit stays in the pile.
 func pick_up() -> void:
 	var pile := loot_at(party.pos)
 	if pile.is_empty():
@@ -284,11 +288,19 @@ func pick_up() -> void:
 	var found: Array[String] = []
 	var left_names: Array[String] = []
 	var left: Array = []
+	var limit := inventory.weight_limit()
 	for e: Dictionary in pile["items"]:
 		var id := String(e["id"])
 		var rarity := int(e["rarity"])
 		var rest := int(e["count"])
-		for i in inventory.packs.size():
+		var w := items.weight(id)
+		for i in inventory.packs.size():   # first, packs that stay within the weight limit
+			if rest <= 0:
+				break
+			var fits := rest if w <= 0.0 else mini(rest, floori((limit - inventory.weight(i)) / w + 1e-9))
+			if fits > 0:
+				rest -= fits - inventory.add(i, id, fits, rarity)
+		for i in inventory.packs.size():   # then any pack with room
 			if rest <= 0:
 				break
 			rest = inventory.add(i, id, rest, rarity)

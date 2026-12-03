@@ -249,6 +249,61 @@ func test_no_shared_slots_in_combat() -> void:   # INV-01
 	assert_false(w.loot_at(ahead).is_empty(), "the dagger stays on the floor")
 
 
+func test_pickup_keeps_packs_within_the_weight_limit() -> void:   # MOV-11, review fix
+	var w := _world()
+	w.inventory.add(SOLDIER, "hp_ring_1")
+	var heavy := ""
+	for id: String in db.items:   # the heaviest armor
+		if db.kind(id) == "armor" and (heavy == "" or db.weight(id) > db.weight(heavy)):
+			heavy = id
+	while w.inventory.weight(SOLDIER) + db.weight(heavy) <= w.inventory.weight_limit():
+		assert_eq(w.inventory.add(SOLDIER, "bread", 30), 0)   # fill the Soldier's pack up to near the limit
+	var ahead := w.party.ahead()
+	w.add_loot(ahead, [{"id": heavy}])
+	w.move(PartyMover.Move.FORWARD)
+	assert_eq(_slot_of(w, SOLDIER, heavy), -1, "not in the Soldier's pack: it would go over the limit")
+	assert_ne(_slot_of(w, MARTIAL_ARTIST, heavy), -1, "the next member takes it")
+	assert_false(w.inventory.encumbered())
+
+
+func test_pile_left_in_a_fight_is_picked_up_after_it() -> void:   # INV-01, review fix
+	var w := _world()
+	for i in w.inventory.packs.size():
+		for slot in w.inventory.packs[i].size():
+			if w.inventory.packs[i][slot] == null:
+				w.inventory.packs[i][slot] = Inventory.Stack.new("hp_ring_1")
+	w.combat.active = true
+	var ahead := w.party.ahead()
+	w.add_loot(ahead, [{"id": "dagger"}])
+	w.move(PartyMover.Move.FORWARD)
+	assert_false(w.loot_at(ahead).is_empty(), "left behind in the fight")
+	w.combat.active = true   # still fighting until no monster is alerted: there are none, so it ends now
+	_run(w, 0.1)
+	assert_false(w.combat.active)
+	assert_true(w.loot_at(ahead).is_empty(), "picked up when the fight ends")
+	assert_eq(w.inventory.at(Inventory.shared_at(0)).id, "dagger")
+
+
+func test_every_member_with_an_upgrade_gets_one_on_floor_1() -> void:   # Q-95, Q-99, review fix
+	var w := WorldSim.create(1, 5, dungeon, balance)
+	var placed: Array = _equipment(w).map(func(e): return String(e["id"]))
+	var g := LootGenerator.new()
+	g.db = db
+	g.data = balance
+	for i in w.combat.members.size():
+		var ups := g.upgrades_for(w.combat.members[i].cls, w.inventory, i, 2)
+		if not ups.is_empty():
+			assert_true(ups[0] in placed, "%s's first upgrade %s is placed" % [w.combat.members[i].cls, ups[0]])
+
+
+func test_a_scroll_alone_is_nothing_to_use() -> void:   # review fix
+	var w := _world()
+	for slot in w.inventory.packs[SOLDIER].size():
+		w.inventory.packs[SOLDIER][slot] = null
+	w.inventory.add(SOLDIER, "revive_scroll")
+	assert_eq(w.combat.get_actions().blocked_reason(SOLDIER, "use_item"), "Nothing to use")
+
+
 func test_a_pile_is_picked_up_once_per_visit() -> void:
 	var w := _world()
 	var ahead := w.party.ahead()

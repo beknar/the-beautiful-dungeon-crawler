@@ -355,8 +355,8 @@ func _use_block(i: int) -> String:
 		return ""
 	if item_slot(i) >= 0:
 		return ""
-	for s: Inventory.Stack in combat.inventory.packs[i]:
-		if s != null and _kind_of(s.id) != "":
+	for s: Inventory.Stack in combat.inventory.packs[i]:   # a scroll is never the smart pick
+		if s != null and not _kind_of(s.id) in ["", "revive"]:
 			return "HP and %s are full" % _pool_name(h, "pool") if h.uses_pool() else "HP is full"
 	return "Nothing to use"
 

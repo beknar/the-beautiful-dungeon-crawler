@@ -218,6 +218,7 @@ RARITY_WEIGHTS = {  # floor band -> weights for Common, Uncommon, Rare, Very Rar
 LOOT_NEW_ITEM_FLOORS = 5
 LOOT_NEW_ITEM_WEIGHT = 3
 LOOT_PILE_MAX = 3               # potions and food lie in piles of 1 to this many items
+LOOT_LAST_ITEM_FLOOR = 29       # no item range reaches floor 30, so it uses this floor's items (until Q-32's boss loot)
 
 # ---- Item 4: fight targets --------------------------------------------------
 REGULAR_FIGHT_S = 30         # unpaused seconds, full-strength encounter

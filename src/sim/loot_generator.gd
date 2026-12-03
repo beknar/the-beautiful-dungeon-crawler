@@ -9,13 +9,14 @@ extends RefCounted
 ## - Equipment: on floor 1 (STARTING_GEAR_FLOORS) first a weapon and an armor upgrade for each member
 ##   whose class has one among the floor-1 items (Q-95, Q-99), then random pieces whose floors include
 ##   this one, the newest items weighted up (LOOT_NEW_ITEM_*). Rarity is rolled from RARITY_WEIGHTS.
-##   Floor 30 has no item ranges, so it uses floor 29's (proposed, Q-100).
+##   Floor 30 has no item ranges, so it uses LOOT_LAST_ITEM_FLOOR's (proposed, Q-100).
 ## - Each equipment piece and scroll is a pile of its own; potions and food lie in piles of 1 to
 ##   LOOT_PILE_MAX. Piles go to the rooms other than the start room in turn, on free reachable tiles.
 ##
+## The loot depends on the party when the floor is first entered, so it isn't part of the floor's
+## seed: it's rolled once, on the first visit, and a save keeps it with the floor's changes (SAV-02).
 ## A pile is {"pos": Vector2i, "items": [{"id", "count", "rarity"}]}. All randomness uses `rng`.
 
-const LAST_ITEM_FLOOR := 29
 const EQUIPMENT_KINDS := ["weapon", "unarmed", "armor", "shield", "ring"]
 
 var db: ItemDB
@@ -60,15 +61,21 @@ func _roll(f: int, boss: bool, heroes: Array, inv: Inventory) -> Array:
 		k += n
 	for i in LootBudget.revive_scrolls(f):
 		piles.append([_entry("revive_scroll")])
+	var count := LootBudget.equipment_pieces(data)
 	var pieces: Array[String] = []
 	if f <= int(data.c("STARTING_GEAR_FLOORS")):
+		# Each member's first upgrade, then each one's second, so a party with more upgrades than
+		# pieces (only a test party of more than three on floor 1) loses second upgrades first.
+		var per: Array = []
 		for i in members:
-			pieces.append_array(upgrades_for(heroes[i].cls, inv, i, f + 1))
-	var count := LootBudget.equipment_pieces(data)
-	pieces = pieces.slice(0, count)
+			per.append(upgrades_for(heroes[i].cls, inv, i, f + 1))
+		for nth in 2:
+			for ups: Array in per:
+				if nth < ups.size() and pieces.size() < count:
+					pieces.append(ups[nth])
 	var pool := _pool(f, func(id: String): return db.kind(id) in EQUIPMENT_KINDS)
 	var weights: Array[float] = []
-	var newest := mini(f, LAST_ITEM_FLOOR) - int(data.c("LOOT_NEW_ITEM_FLOORS")) + 1
+	var newest := mini(f, int(data.c("LOOT_LAST_ITEM_FLOOR"))) - int(data.c("LOOT_NEW_ITEM_FLOORS")) + 1
 	for id: String in pool:
 		weights.append(float(data.c("LOOT_NEW_ITEM_WEIGHT")) if int(db.item(id)["floors"][0]) >= newest else 1.0)
 	while pieces.size() < count and not pool.is_empty():
@@ -78,9 +85,9 @@ func _roll(f: int, boss: bool, heroes: Array, inv: Inventory) -> Array:
 	return piles
 
 
-## Items available on floor f (floor 29's on floor 30) that pass `want`, in a fixed order.
+## Items available on floor f (LOOT_LAST_ITEM_FLOOR's past it) that pass `want`, in a fixed order.
 func _pool(f: int, want: Callable) -> Array[String]:
-	var pf := mini(f, LAST_ITEM_FLOOR)
+	var pf := mini(f, int(data.c("LOOT_LAST_ITEM_FLOOR")))
 	var out: Array[String] = []
 	var ids: Array = db.items.keys()
 	ids.sort()
@@ -145,7 +152,9 @@ func upgrades_for(cls: String, inv: Inventory, i: int, level: int) -> Array[Stri
 		for id: String in _first_found(max_first, kind):
 			if bool(db.item(id).get("ranged", false)) or db.equip_block(cls, id, "main_hand", ids) != "":
 				continue
-			var score := _one_score(id, armor_pts, km, level)
+			var with_it := worn.duplicate()   # scored as worn, so twin blades keep their off hand (CMB-16)
+			with_it["main_hand"] = Inventory.Stack.new(id)
+			var score := _weapon_score(cls, with_it, armor_pts, km, level)
 			if score > best_score + 1e-9:
 				best_score = score
 				best_id = id
@@ -241,9 +250,12 @@ func _place(m: FloorMap, piles: Array) -> Array[Dictionary]:
 				pos = spots[rng.randi_range(0, spots.size() - 1)]
 				next = (next + tries + 1) % rooms.size()
 				break
-		if pos.x < 0:
-			push_warning("LootGenerator: no free tile for a pile")
-			continue
+		if pos.x < 0:   # every room is full: any free reachable floor tile, so the budget is kept
+			var spots := _free_spots(m, Rect2i(0, 0, m.width, m.height), reach, taken)
+			if spots.is_empty():
+				push_error("LootGenerator: no free tile left for a pile")
+				continue
+			pos = spots[rng.randi_range(0, spots.size() - 1)]
 		taken[pos] = true
 		out.append({"pos": pos, "items": items})
 	return out
