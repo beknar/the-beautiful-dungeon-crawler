@@ -564,6 +564,14 @@ All potions weigh 1. Healing and mana potions restore a percentage of the maximu
 
 A **mana potion restores whichever of Mana, Faith or Ki the drinker uses** (Q-48). Stamina isn't covered, since it regenerates at all times. Speed potions need a duration (TBD).
 
+### 11.5a Scrolls (Q-99)
+
+Scrolls stack to 30, like potions. Using one in combat costs the user's action (Use Item, CMB-05); out of combat it works at once.
+
+| Item | Effect | Revive HP | Wt | Value | Floors |
+|---|---|---|---|---|---|
+| Revive Scroll | Brings an unconscious member back: the first one in party order | 25% | 0.1 | 50 *(proposed, Q-100)* | 1–29 (placed on odd floors only, Q-71) |
+
 ### 11.6 Food
 
 Each food heals a percentage of max HP over 10 s.

@@ -386,10 +386,17 @@ func _strip_bleed(target: Hero) -> void:
 
 
 func _revive(target: Hero, pct: float) -> void:
+	revive_hero(target, pct)
+
+
+## Brings an unconscious member back with pct of max HP (Defibrillate, shrines, the revive scroll).
+## Returns false if they weren't down.
+static func revive_hero(target: Hero, pct: float) -> bool:
 	if not target.down:
-		return
+		return false
 	target.down = false
 	target.hp = pct * target.max_hp
+	return true
 
 
 func _roll_hit(atk: int, ac: int) -> int:   # Rules.Roll: 0 miss, 1 hit, 2 crit

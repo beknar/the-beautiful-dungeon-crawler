@@ -52,7 +52,7 @@ func weight(id: String) -> float:
 	return float(item(id).get("weight", 0.0))
 
 
-## How many fit in one slot (INV-02): 30 potions, food or ammunition; 60 crafting materials; else 1.
+## How many fit in one slot (INV-02): 30 potions, food, ammunition or scrolls; 60 crafting materials; else 1.
 func stack_max(id: String) -> int:
 	return int(rules["stack"].get(kind(id), 1))
 
@@ -133,6 +133,8 @@ func describe(id: String, rarity: int = 0) -> String:
 			parts.append("restores %d%% of %s" % [roundi(float(it["amount"]) * 100.0), "HP" if it["restores"] == "hp" else "Mana, Faith or Ki"])
 		"food":
 			parts.append("heals %d%% of HP over %d s" % [roundi(float(it["heal"]) * 100.0), roundi(float(it["heal_s"]))])
+		"scroll":
+			parts.append("brings an unconscious member back with %d%% HP" % roundi(float(it["revive_hp"]) * 100.0))
 		"ring":
 			parts.append("+%d%% %s" % [roundi(float(it["bonus"]) * 100.0), {"hp": "max HP", "magic": "max Mana, Faith or Ki", "dex": "DEX"}[it["ring_type"]]])
 		"quest":
