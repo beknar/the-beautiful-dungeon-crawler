@@ -35,6 +35,10 @@ var equipment_reserve: Array = []
 var food_owed := 0.0
 var kill_rate := 0.0
 var drop_rng := RandomNumberGenerator.new()
+## Ammunition the floor's kills drop for the party's ranged users (INV-10): rounds per tier-3 kill, and
+## rounds owed so far, by ammunition id.
+var ammo_rates: Dictionary = {}
+var ammo_owed: Dictionary = {}
 var _base: Array[Dictionary] = []  # each member's stats before gear (Gear.base_of); the campaign's
 var _checked_pos := Vector2i(-1, -1)   # the tile last checked for loot, so a pile is picked up once per visit
 var _generated := PackedByteArray()   # the tiles as generated, to tell this floor's changes apart
@@ -150,9 +154,14 @@ func _arrive_at(p: Vector2i) -> void:
 func _start_drops() -> void:
 	var boss := dungeon.is_boss_floor(floor_num)
 	var members := combat.members.size()
+	var kinds := LootBudget.fight_kinds(balance, boss)
 	kill_rate = LootBudget.kill_food_rate(balance, LootBudget.food_satiety(balance,
-			LootBudget.floor_minutes(balance, boss), members), members, LootBudget.fight_kinds(balance, boss))
+			LootBudget.floor_minutes(balance, boss), members), members, kinds)
 	drop_rng.seed = FloorGenerator.floor_seed(campaign.seed ^ DROP_SALT, floor_num)
+	ammo_rates.clear()
+	for h in combat.members:   # the ranged users on arrival (INV-10)
+		if h.ammo != "":
+			ammo_rates[h.ammo] = float(ammo_rates.get(h.ammo, 0.0)) + LootBudget.kill_ammo_rate(balance, members, kinds)
 
 
 ## Puts the floor's survivor (PTY-04) in the free room nearest half the walking distance to the stairs,
@@ -441,13 +450,19 @@ func pick_up() -> void:
 			found.append("%d gold" % rest)
 			continue
 		var w := items.weight(id)
-		for i in inventory.packs.size():   # first, packs that stay within the weight limit
+		var order: Array = range(inventory.packs.size())
+		if items.kind(id) == "ammo":   # ammunition goes to whoever shoots it first (INV-10)
+			order.sort_custom(func(a: int, b: int) -> bool:
+				var ua := combat.members[a].ammo == id
+				var ub := combat.members[b].ammo == id
+				return ua and not ub or (ua == ub and a < b))
+		for i: int in order:   # first, packs that stay within the weight limit
 			if rest <= 0:
 				break
 			var fits := rest if w <= 0.0 else mini(rest, floori((limit - inventory.weight(i)) / w + 1e-9))
 			if fits > 0:
 				rest -= fits - inventory.add(i, id, fits, rarity)
-		for i in inventory.packs.size():   # then any pack with room
+		for i: int in order:   # then any pack with room
 			if rest <= 0:
 				break
 			rest = inventory.add(i, id, rest, rarity)
@@ -485,7 +500,8 @@ func floor_state() -> Dictionary:
 			mons.append({"spawn": m.spawn, "dead": not m.alive(), "state": SaveGame.monster_to_dict(m)})
 	return {"tiles": tiles, "seen": automap.seen.duplicate(), "monsters": mons, "loot": loot.duplicate(true),
 		"reserve": equipment_reserve.duplicate(true), "food_owed": food_owed, "kill_rate": kill_rate,
-		"drop_rng": [drop_rng.seed, drop_rng.state]}
+		"drop_rng": [drop_rng.seed, drop_rng.state], "ammo_rates": ammo_rates.duplicate(),
+		"ammo_owed": ammo_owed.duplicate()}
 
 
 ## Puts a floor's kept changes back on the freshly generated floor (floor_state()). Monsters that were
@@ -524,8 +540,10 @@ func apply_floor_state(state: Dictionary, keep_alert := false) -> void:
 		var r: Array = state.get("drop_rng", [0, 0])
 		drop_rng.seed = int(r[0])
 		drop_rng.state = int(r[1])
+		ammo_rates = (state.get("ammo_rates", {}) as Dictionary).duplicate()
 	else:   # a floor kept before monster drops existed: start them now
 		_start_drops()
+	ammo_owed = (state.get("ammo_owed", {}) as Dictionary).duplicate()
 
 
 func _count_name(id: String, rarity: int, n: int) -> String:
@@ -591,6 +609,12 @@ func _drop_for(m: FloorMonster) -> void:
 				smallest = id
 		_add_entry(entries, {"id": smallest, "count": 1, "rarity": 0})
 		food_owed = 0.0
+	for ammo: String in ammo_rates:   # the ranged users' rounds (INV-10): whole rounds as they're owed
+		var owed := float(ammo_owed.get(ammo, 0.0)) + float(balance.tier(m.stats.tier)["hp"]) * float(ammo_rates[ammo])
+		var n := ceili(owed - 1e-9) if last else floori(owed + 1e-9)
+		if n > 0:
+			_add_entry(entries, {"id": ammo, "count": n, "rarity": 0})
+		ammo_owed[ammo] = maxf(0.0, owed - n)
 	var equipment_chance := 0.0
 	for e: Dictionary in rec.get("loot", []):
 		var chance := float(e["chance"])
@@ -607,15 +631,33 @@ func _drop_for(m: FloorMonster) -> void:
 					entries.append({"id": GOLD, "count": LootBudget.gold_purse(balance, String(e["size"]), floor_num), "rarity": 0})
 			"equipment":
 				equipment_chance = chance
+			"ammo":   # bestiary: "5-10 Nails or Arrows": what the party shoots, else Arrows
+				if drop_rng.randf() < chance:
+					var kind := "arrows"
+					for h in combat.members:
+						if h.ammo in ["nails", "arrows"]:
+							kind = h.ammo
+							break
+					var rr: Array = e["rounds"]
+					_add_entry(entries, {"id": kind, "count": drop_rng.randi_range(int(rr[0]), int(rr[1])), "rarity": 0})
+	var pieces: Array = []
 	if equipment_chance > 0.0 and not equipment_reserve.is_empty():
 		var others := combat.monsters.any(func(o: FloorMonster) -> bool:   # still alive, or dead but not yet rolled
 			return (o.alive() or combat.deaths.has(o)) \
 				and dungeon.monsters.get(o.id, {}).get("loot", []).any(func(e): return e["what"] == "equipment"))
 		if not others:
-			entries.append_array(equipment_reserve)
+			pieces.append_array(equipment_reserve)
 			equipment_reserve.clear()
 		elif drop_rng.randf() < equipment_chance:
-			entries.append(equipment_reserve.pop_front())
+			pieces.append(equipment_reserve.pop_front())
+	var gen := LootGenerator.new()
+	gen.db = items
+	gen.data = balance
+	for piece: Dictionary in pieces:   # a ranged weapon comes with its rounds (GDD §11.2b)
+		entries.append(piece)
+		var rounds := gen.weapon_rounds(String(piece["id"]), drop_rng)
+		if not rounds.is_empty():
+			_add_entry(entries, rounds)
 	if not entries.is_empty():
 		_drop_pile(m.pos, entries)
 

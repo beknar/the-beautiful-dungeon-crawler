@@ -42,6 +42,7 @@ func apply(h: CombatSim.Hero, worn: Dictionary, base: Dictionary) -> void:
 	h.rarity = 0.0
 	h.twin = false
 	h.ranged = false
+	h.ammo = ""
 	h.off_die = 0
 	h.off_rarity = -1.0
 	h.die = Rules.unarmed_die(h.level) if h.cls == "Martial Artist" else 1
@@ -54,6 +55,7 @@ func apply(h: CombatSim.Hero, worn: Dictionary, base: Dictionary) -> void:
 		else:
 			h.die = int(it["die"])
 			h.ranged = bool(it.get("ranged", false))
+			h.ammo = String(it.get("ammo", ""))
 	h.shield = 0.0
 	if off != null:
 		var it := db.item(off.id)

@@ -67,7 +67,8 @@ static func hero_weapon_attack(rng: RandomNumberGenerator, h: CombatSim.Hero, at
 	var r := roll_hit(rng, attack_bonus, ac, crit_chance)
 	if r == Roll.MISS:
 		return 0.0
-	var dmg: float = weapon_damage(rng, h.die, float(h.key_mod), rarity, h.flat, lvl_mult) * mult \
+	var stat := float(h.dex_mod) if h.ranged else float(h.key_mod)   # CMB-07: + DEX mod for ranged weapons
+	var dmg: float = weapon_damage(rng, h.die, stat, rarity, h.flat, lvl_mult) * mult \
 			* (crit_mult if r == Roll.CRIT else 1.0)
 	if h.twin:
 		var r2 := roll_hit(rng, attack_bonus, ac, crit_chance)

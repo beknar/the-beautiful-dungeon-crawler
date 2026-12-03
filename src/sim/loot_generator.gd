@@ -3,7 +3,9 @@ extends RefCounted
 ## Rolls a floor's placed loot and lays it out in piles (ITM-05, balance.md §5): the food, healing and
 ## mana potions, revive scroll and equipment the floor's budget (LootBudget) allows for this party.
 ## The floor's monsters' expected share of the equipment is held back in `reserve` for them to drop
-## (WorldSim, MON-02), so fewer than 6 pieces may be placed. Ammunition isn't placed yet.
+## (WorldSim, MON-02), so fewer than 6 pieces may be placed. Ammunition (INV-10): a ranged weapon lies
+## with AMMO_WITH_WEAPON rounds, and each member holding a ranged weapon gets AMMO_CACHE_SHARE of
+## AMMO_SHOTS_PER_FLOOR in caches; the floor's monsters drop the rest (WorldSim).
 ##
 ## - Potions are the best tier found LAG_FLOORS floors after it starts dropping (mana potions too,
 ##   Q-100). Food is random found food until the placed share of the food budget is met.
@@ -100,8 +102,33 @@ func _roll(f: int, boss: bool, heroes: Array, inv: Inventory, equipment_drops :=
 		if p >= pieces.size() - held:
 			reserve.append(e)
 		else:
-			piles.append([e])
+			var pile: Array = [e]
+			var rounds := weapon_rounds(pieces[p], rng)
+			if not rounds.is_empty():
+				pile.append(rounds)
+			piles.append(pile)
+	# Ammunition caches (INV-10, GDD §11.2b): AMMO_CACHE_SHARE of each ranged user's shots, in stacks.
+	for i in inv.worn.size():
+		var main: Inventory.Stack = inv.worn[i].get("main_hand")
+		var ammo := String(db.item(main.id).get("ammo", "")) if main != null else ""
+		if ammo == "":
+			continue
+		var left := roundi(float(data.c("AMMO_SHOTS_PER_FLOOR")) * float(data.c("AMMO_CACHE_SHARE")))
+		while left > 0:
+			var n := mini(left, db.stack_max(ammo))
+			piles.append([{"id": ammo, "count": n, "rarity": 0}])
+			left -= n
 	return piles
+
+
+## The rounds found with a ranged weapon (AMMO_WITH_WEAPON, GDD §11.2b): an entry of its ammunition, or
+## {} for any other item.
+func weapon_rounds(id: String, p_rng: RandomNumberGenerator) -> Dictionary:
+	var ammo := String(db.item(id).get("ammo", ""))
+	if ammo == "":
+		return {}
+	var range_: Array = data.c("AMMO_WITH_WEAPON")
+	return {"id": ammo, "count": p_rng.randi_range(int(range_[0]), int(range_[1])), "rarity": 0}
 
 
 ## Items available on floor f (LOOT_LAST_ITEM_FLOOR's past it) that pass `want`, in a fixed order.

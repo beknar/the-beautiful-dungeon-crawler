@@ -45,10 +45,23 @@ static func fight_kinds(data: BalanceData, boss: bool) -> Array:
 ## budget (FOOD_SOURCES, 40%) spread over the tier-3 equivalents the floor's fights hold
 ## (SIM_FIGHT_BUDGET_T3 per member) (balance.md §5).
 static func kill_food_rate(data: BalanceData, budget: float, members: int, kinds: Array) -> float:
-	var expected_t3 := 0.0
+	return budget * float(data.c("FOOD_SOURCES")["kills"]) / expected_t3(data, members, kinds)
+
+
+## The tier-3 equivalents the floor's fights hold (SIM_FIGHT_BUDGET_T3 per member), over which the
+## kills' share of a budget is spread.
+static func expected_t3(data: BalanceData, members: int, kinds: Array) -> float:
+	var total := 0.0
 	for kind in kinds:
-		expected_t3 += float(data.c("SIM_FIGHT_BUDGET_T3")[kind]) * members
-	return budget * float(data.c("FOOD_SOURCES")["kills"]) / expected_t3
+		total += float(data.c("SIM_FIGHT_BUDGET_T3")[kind]) * members
+	return total
+
+
+## Rounds of one ranged user's ammunition a kill drops per tier-3 equivalent: the shots the caches
+## don't hold (1 − AMMO_CACHE_SHARE of AMMO_SHOTS_PER_FLOOR) spread over the floor's kills (INV-10).
+static func kill_ammo_rate(data: BalanceData, members: int, kinds: Array) -> float:
+	var dropped := float(data.c("AMMO_SHOTS_PER_FLOOR")) * (1.0 - float(data.c("AMMO_CACHE_SHARE")))
+	return dropped / expected_t3(data, members, kinds)
 
 
 ## Gold in a purse (Q-101, proposed values): small = GOLD_PURSE_BASE + GOLD_PURSE_PER_FLOOR × floor,

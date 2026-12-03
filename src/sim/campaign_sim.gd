@@ -52,6 +52,7 @@ func make_hero(cls: String, level: int) -> CombatSim.Hero:
 	h.key_mod = int(row["key_mod"])
 	h.con_mod = BalanceData.mod(int(cdef["con"]))
 	var dex_mod := h.key_mod if cdef["dex"] == null else BalanceData.mod(int(cdef["dex"]))
+	h.dex_mod = dex_mod
 	h.max_hp = float(row["hp"][cls])
 	h.hp = h.max_hp
 	h.ac = 10.0 + dex_mod + int(row["prof"])

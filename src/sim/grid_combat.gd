@@ -20,8 +20,9 @@ extends RefCounted
 ##   "attack" order still swing at the faced monster on their own between actions.
 ## - Gear sets each member's weapon die, rarity, armor, shield and cooldown (Gear, from the Inventory).
 ##   Food eaten heals over 10 s (regen_left, SRV-05).
-## - Not yet: Guarding (CMB-15's guard clause), ranged attacks (a member holding a ranged weapon doesn't
-##   swing; INV-10) and the ultimates' effects.
+## - A member holding a ranged weapon shoots from either row at the first monster in line ahead, within
+##   the light radius, using one round from their pack a shot, with DEX (INV-10, CMB-07).
+## - Not yet: Guarding (CMB-15's guard clause) and the ultimates' effects.
 
 const ORDER_ATTACK := "attack"
 const ORDER_HOLD := "hold"
@@ -47,6 +48,7 @@ var flee_grace := 0.0             # seconds after a successful Flee in which no 
 var inventory: Inventory          # the party's items (Use Item, Flee's weight check); null in bare tests
 var blockers: Dictionary = {}     # tile -> name of someone who isn't a monster and blocks it (a survivor, PTY-04)
 var deaths: Array[FloorMonster] = []   # monsters that died since WorldSim last looked, for their drops
+var out_of_ammo: Dictionary = {}       # member index -> told they're out of ammunition (INV-10)
 
 
 ## The combat actions, made on first use (they read data/actions.json).
@@ -266,21 +268,71 @@ func _monster_attack(m: FloorMonster, world_dir: int) -> void:
 		messages.append("The %s falls unconscious." % target.cls)
 
 
-## Front-row members with the "attack" order swing at the faced monster when their cooldown is over,
-## unless they have an action waiting (queue()).
+## Members with the "attack" order attack when their cooldown is over, unless they have an action
+## waiting (queue()): front-row members swing at the faced monster; members holding a ranged weapon,
+## from either row, shoot the first monster in line ahead, one round a shot (INV-10).
 func _party_act() -> void:
 	for i in members.size():
 		var h := members[i]
-		if not h.alive() or queued.has(i):
+		if not h.alive() or queued.has(i) or h.cd > 0.0 or orders[i] != ORDER_ATTACK:
 			continue
-		if h.cd > 0.0 or orders[i] != ORDER_ATTACK or h.row != "front" or h.ranged:
-			continue
-		var target := monster_at(party.ahead())
+		var target: FloorMonster
+		if h.ranged:
+			target = ranged_target()
+			if target == null or not take_ammo(i):
+				continue
+		elif h.row == "front":
+			target = monster_at(party.ahead())
 		if target == null:
 			continue
 		h.cd = Rules.action_cooldown(h.weapon_cd, 1.0, float(balance.c("MIN_ACTION_CD_S")))
 		get_actions().cd_total[i] = h.cd
 		hero_strike(h, target, 1.0)
+
+
+## The monster a ranged attack hits (Q-38, PTY-02): the first living one in the faced direction, in
+## line within the light radius; walls and closed doors stop the shot. null if there's none.
+func ranged_target() -> FloorMonster:
+	var d: Vector2i = FloorMap.DIRS[party.facing]
+	for k in range(1, light_radius + 1):
+		var p := party.pos + d * k
+		if map.blocks_sight(p):
+			return null
+		var m := monster_at(p)
+		if m != null:
+			return m
+	return null
+
+
+## Rounds of member i's ammunition in their pack (INV-10).
+func ammo_count(i: int) -> int:
+	var h := members[i]
+	if inventory == null or h.ammo == "":
+		return 0
+	var n := 0
+	for s: Inventory.Stack in inventory.packs[i]:
+		if s != null and s.id == h.ammo:
+			n += s.count
+	return n
+
+
+## Takes one round of member i's ammunition from their pack for a shot. False if they have none: the
+## log says so once, until they have some again (INV-10).
+func take_ammo(i: int) -> bool:
+	var h := members[i]
+	if inventory == null or h.ammo == "":
+		return false
+	var pack: Array = inventory.packs[i]
+	for slot in range(pack.size() - 1, -1, -1):   # the last stack first, so a full stack stays whole
+		var s: Inventory.Stack = pack[slot]
+		if s != null and s.id == h.ammo:
+			inventory.take_one(Inventory.pack_at(i, slot))
+			out_of_ammo.erase(i)
+			return true
+	if not out_of_ammo.has(i):
+		out_of_ammo[i] = true
+		messages.append("The %s is out of %s." % [h.cls, inventory.db.display_name(h.ammo)])
+	return false
 
 
 ## A member's weapon attack on monster m (CMB-06..08), with a damage multiplier (Shadowstep's +25%).
