@@ -127,6 +127,10 @@ func test_ammunition_budget() -> void:   # GDD §11.2b: caches and drops for eac
 	c.inventory.worn[SOLDIER]["main_hand"] = Inventory.Stack.new("shortbow")
 	c.inventory.worn[SOLDIER].erase("off_hand")
 	var w := c.enter(3)
+	var spots: Array = w.combat.monsters.map(func(m): return m.pos)
+	w.combat.monsters.clear()   # monsters with no bestiary ammunition of their own, so only the budget drops
+	for p: Vector2i in spots.slice(0, 8):
+		w.add_monster("gut_crawler", p)
 	var placed := 0
 	for pile in w.loot:
 		for e: Dictionary in pile["items"]:

@@ -296,23 +296,7 @@ func _make_monsters(f: int, kind: String, alive_n: int) -> Array:
 		b.ac = int(row["t3_ac"]) + 2
 		list.append(b)
 		return list
-	var budget: float = float(c("SIM_FIGHT_BUDGET_T3")[kind]) * alive_n
-	var total := 0.0
-	if kind == "elite":
-		list.append(CombatSim.make_for_floor(data, row, f, 4, rng))
-		total += float(data.tier(4)["hp"])
-	while total < budget - 0.15 and list.size() < 10:
-		var roll := rng.randf()
-		var t := 1 if roll < 0.30 else (2 if roll < 0.65 else 3)
-		if total + float(data.tier(t)["hp"]) > budget + 0.3:
-			t = 1
-		list.append(CombatSim.make_for_floor(data, row, f, t, rng))   # an act's monster types, if it has any (Q-45)
-		total += float(data.tier(t)["hp"])
-	if kind == "elite":   # Q-91: tougher elite fights (ELITE_HP_SCALE)
-		var hp_scale := float(row.get("elite_hp_scale", 1.0))
-		for m in list:
-			m.max_hp *= hp_scale
-			m.hp = m.max_hp
+	list = Encounters.compose(data, f, kind, alive_n, rng)   # the same fights the live floors hold (DGN-08)
 	var counts := [0, 0, 0, 0]
 	for m in list:
 		m.dir = _attack_dir(m, counts)
@@ -431,7 +415,7 @@ func _new_stats(f: int) -> Dictionary:
 	for kind in ["regular", "elite", "wanderer", "boss"]:
 		fights[kind] = {"n": 0, "dur": 0.0, "gross_pct": 0.0, "net_pct": 0.0, "fallen_fights": 0, "won": 0}
 	return {"floor": f, "fights": fights, "wipes": 0, "rests": 0, "short_rests": 0, "rest_blocked": 0,
-		"shrine_revives": 0, "potions_used": 0, "food_found": 0.0, "food_eaten": 0.0,
+		"shrine_revives": 0, "potions_used": 0, "food_found": 0.0, "food_eaten": 0.0, "trap_hp": 0.0,
 		"satiety_min": 100.0, "satiety_end": 0.0, "food_end": 0.0, "fatigue_at_rest": 0.0,
 		"time_s": 0.0, "hungry_s": 0.0, "starving_s": 0.0, "spent": {}, "spent_n": {}, "rest_reasons": {}}
 
@@ -460,7 +444,14 @@ func _play_floor(f: int) -> Dictionary:
 	heal_potions += LootBudget.heal_potions(data, f, members, boss_floor)
 	res_potions += LootBudget.mana_potions(data, party.filter(func(h): return h.uses_pool()).size())
 	var recruit_at := n / 2 if recruits else -1
+	var traps_at := {}   # walk index -> traps the party walks into on it (TIL-04, Traps)
+	for k in int(c("TRAPS_PER_FLOOR")):
+		if rng.randf() < float(c("TRAP_ON_PATH")) and rng.randf() >= Traps.chance(int(c("TRAP_SPOT_DC")), Traps.best_dex(party)):
+			var at := rng.randi_range(0, n - 1)
+			traps_at[at] = int(traps_at.get(at, 0)) + 1
 	for i in range(n):
+		for k in int(traps_at.get(i, 0)):
+			st["trap_hp"] += Traps.spring(data, rng, party)
 		if i == recruit_at:
 			var h := make_hero(str(c("SIM_CLASS_ORDER")[party.size()]), f)
 			party.append(h)

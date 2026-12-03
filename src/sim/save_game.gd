@@ -45,6 +45,7 @@ static func to_dict(w: WorldSim) -> Dictionary:
 		"messages": _log(w).slice(maxi(0, _log(w).size() - MESSAGES_KEPT)),
 		"floors": c.floors.duplicate(true),
 		"recruited": c.recruited.duplicate(),
+		"torch_left": c.torch_left,
 		"world": {
 			"floor_state": w.floor_state(),
 			"party": {"pos": w.party.pos, "facing": w.party.facing, "busy": w.party.busy,
@@ -117,6 +118,7 @@ static func load_world(d: Dictionary, dungeon: DungeonData, balance: BalanceData
 	c.messages.assign(d["messages"])
 	c.floors = (d["floors"] as Dictionary).duplicate(true)
 	c.recruited.assign(d.get("recruited", []))
+	c.torch_left = float(d.get("torch_left", c.items.item("torch")["burn_s"]))   # older saves: a fresh torch
 	var wd: Dictionary = d["world"]
 	var f := int(d["floor"])
 	c.ticks = int(wd["clock"]["ticks"])

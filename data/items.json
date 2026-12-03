@@ -9,6 +9,7 @@
 			"food": 30,
 			"ammo": 30,
 			"scroll": 30,
+			"light": 30,
 			"material": 60
 		},
 		"rarity_names": [
@@ -1843,6 +1844,19 @@
 			"revive_hp": 0.25,
 			"weight": 0.1,
 			"value": 50.0,
+			"floors": [
+				1,
+				29
+			]
+		},
+		"torch": {
+			"name": "Torch",
+			"kind": "light",
+			"slot": "",
+			"burn_s": 1800.0,
+			"radius": 5,
+			"weight": 1.0,
+			"value": 2.0,
 			"floors": [
 				1,
 				29

@@ -51,6 +51,7 @@ var out_of_ammo: Dictionary = {}       # member index -> told they're out of amm
 var fight_kind := ""                   # the toughest kind of fight the current fight is (FATIGUE_PER_FIGHT)
 var party_moved := false               # forced movement moved the party; WorldSim checks the tile it's on
 var last_took := 0.0                   # the HP the last hero_spell took off its target, after its defences
+var patrol_goals: Array[Vector2i] = [] # where wanderers walk to (DGN-08): the floor's rooms but its safe rooms
 
 const FIGHT_RANK := {"wanderer": 1, "regular": 2, "elite": 3, "boss": 4}
 
@@ -118,6 +119,8 @@ func tick(dt: float) -> void:
 			continue
 		if m.alerted:
 			_monster_act(m, dt * Status.cd_speed(m.fx))   # Slowed: everything it does takes twice as long
+		elif m.wander and not Status.has(m.fx, "grappled"):
+			_patrol(m, dt * Status.cd_speed(m.fx))
 	for h in members:   # cooldowns run in real time, in or out of a fight (TIM-04)
 		_tick_member(h, dt)
 	for i in queued.keys():   # chosen actions waiting for their cooldowns
@@ -306,6 +309,52 @@ func _monster_act(m: FloorMonster, dt: float) -> void:
 			m.alerted = false
 			m.lost_s = 0.0
 			messages.append("The %s loses track of you." % m.name)
+
+
+## A wanderer that hasn't found the party walks from room to room (DGN-08, proposed patrol rule Q-110): a
+## step every move_cd_s along a shortest path to its goal, a random room centre that isn't a safe room;
+## at the goal, or with no way there, it picks another. It never walks into the party.
+func _patrol(m: FloorMonster, dt: float) -> void:
+	m.move_left -= dt
+	if m.move_left > 0.0 or patrol_goals.is_empty():
+		return
+	m.move_left = m.move_cd_s
+	if m.goal.x < 0 or m.goal == m.pos:
+		m.goal = patrol_goals[rng.randi() % patrol_goals.size()]
+	var next := _step_toward({m.goal: true}, m, true)
+	if next == m.pos:
+		m.goal = Vector2i(-1, -1)
+		return
+	if map.get_tile(next) == FloorMap.Tile.DOOR_CLOSED:   # it opens the door and goes through next time
+		map.set_tile(next, FloorMap.Tile.DOOR_OPEN)
+		return
+	m.from_pos = m.pos
+	m.pos = next
+
+
+## The first step of a shortest walk from m to any of `goals` (tile -> true), around walls, closed doors,
+## other monsters, the party and those who aren't monsters. m.pos if there's no way.
+func _step_toward(goals: Dictionary, m: FloorMonster, through_doors := false) -> Vector2i:
+	var came := {m.pos: m.pos}
+	var queue: Array[Vector2i] = [m.pos]
+	var head := 0
+	while head < queue.size():
+		var p := queue[head]
+		head += 1
+		if goals.has(p) and p != m.pos:
+			var step := p
+			while came[step] != m.pos:
+				step = came[step]
+			return step
+		for d in FloorMap.DIRS:
+			var q := p + d
+			var door := through_doors and map.get_tile(q) == FloorMap.Tile.DOOR_CLOSED \
+				and String(map.door_state.get(q, {}).get("lock", "")) == ""   # an unlocked door it can open
+			if came.has(q) or q == party.pos or (map.blocks_move(q) and not door) or monster_at(q) != null or blockers.has(q):
+				continue
+			came[q] = p
+			queue.append(q)
+	return m.pos
 
 
 ## The first step of a shortest walk from m to any free tile beside the party (not diagonal), going

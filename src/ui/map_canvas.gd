@@ -16,6 +16,8 @@ const ARROW := Color("#f4ecdf")
 const LOOT := Color("#e8c25a")
 const SURVIVOR := Color("#bfe3ef")
 const SHRINE := Color("#8fd19e")   # a safe room's shrine (DGN-09)
+const LOCKED := Color("#8a8f99")   # a locked or barred door (TIL-03)
+const TRAP := Color("#e0503a")     # a found trap (TIL-04)
 const TITLE_H := 40.0   # full map only
 
 var world: WorldSim
@@ -77,11 +79,12 @@ func _draw() -> void:
 				continue
 			var r := Rect2(_origin + Vector2(p) * _px, Vector2(_px, _px))
 			match map.get_tile(p):
-				FloorMap.Tile.WALL:
+				FloorMap.Tile.WALL, FloorMap.Tile.SECRET:   # a hidden secret door looks like wall (TIL-02)
 					draw_rect(r, WALL)
 				FloorMap.Tile.DOOR_CLOSED:
 					draw_rect(r, FLOOR)
-					draw_rect(r.grow(-_px * 0.2), DOOR)
+					var lock := String(map.door_state.get(p, {}).get("lock", ""))
+					draw_rect(r.grow(-_px * 0.2), LOCKED if lock != "" else DOOR)   # TIL-03: locked or barred
 				FloorMap.Tile.DOOR_OPEN:
 					draw_rect(r, FLOOR)
 					draw_rect(r.grow(-_px * 0.2), DOOR, false, maxf(1.0, _px * 0.12))
@@ -94,6 +97,12 @@ func _draw() -> void:
 					draw_circle(r.get_center(), maxf(1.5, _px * 0.4), SHRINE)
 				_:
 					draw_rect(r, FLOOR)
+	for p: Vector2i in map.traps:   # a cross on each trap the party has found and not dealt with
+		var tr: Dictionary = map.traps[p]
+		if bool(tr["found"]) and bool(tr["armed"]) and auto.is_seen(p):
+			var r := Rect2(_origin + Vector2(p) * _px, Vector2(_px, _px)).grow(-_px * 0.2)
+			draw_line(r.position, r.end, TRAP, maxf(1.0, _px * 0.15))
+			draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), TRAP, maxf(1.0, _px * 0.15))
 	for pile in world.loot:   # a dot on each seen tile that still holds loot
 		var p: Vector2i = pile["pos"]
 		if auto.is_seen(p) and not (pile["items"] as Array).is_empty():

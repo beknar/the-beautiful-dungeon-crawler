@@ -365,18 +365,27 @@ func test_cooldowns_run_between_fights() -> void:   # TIM-04
 
 # --- Generated floor --------------------------------------------------------------------------
 
-func test_generated_floor_has_its_encounter() -> void:
+func test_generated_floor_has_its_fights() -> void:   # DGN-08, CMB-10: the simulation's fight mix
 	for s in 10:
 		var w := WorldSim.create(1, s, dungeon, balance)
-		assert_eq(w.combat.monsters.size(), 3, "seed %d" % s)
+		var groups := {}
 		var seen := {}
 		for m in w.combat.monsters:
-			assert_eq(m.name, "Gut Crawler")
+			assert_eq(String(dungeon.monsters[m.id]["act"]), "I", "Act I's roster on floor 1")
 			assert_eq(w.map.get_tile(m.pos), FloorMap.Tile.FLOOR)
-			assert_ne(m.pos, w.party.pos)
 			assert_false(seen.has(m.pos), "distinct tiles")
 			seen[m.pos] = true
 			assert_gt(Vector2(m.pos - w.party.pos).length(), 5.5, "out of sight at the start")
+			var g: Dictionary = groups.get(int(w.map.spawns[m.spawn]["group"]), {"kind": m.fight, "n": 0})
+			g["n"] += 1
+			groups[int(w.map.spawns[m.spawn]["group"])] = g
+		var kinds := {}
+		for g: Dictionary in groups.values():
+			kinds[g["kind"]] = int(kinds.get(g["kind"], 0)) + 1
+			assert_lte(int(g["n"]), Encounters.MAX_ENEMIES, "at most 10 a fight (CMB-10)")
+		for k: String in balance.c("FIGHT_MIX"):
+			assert_eq(int(kinds.get(k, 0)), int(balance.c("FIGHT_MIX")[k]), "seed %d: %s fights" % [s, k])
+		assert_true(w.combat.monsters.any(func(m): return m.wander), "wanderers")
 
 
 func test_combat_is_deterministic() -> void:   # NFR-DET-01
