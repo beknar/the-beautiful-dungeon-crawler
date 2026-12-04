@@ -187,6 +187,22 @@ func test_the_sword_hits_better() -> void:   # GDD §11.7a
 	assert_eq(h.die, 9)
 
 
+func test_review_fixes() -> void:
+	var w := _world(["#######", "#.....#", "#..@..#", "#.....#", "#######"])
+	_object(w, Vector2i(3, 1), "old_man", "drowned_bell", "npc")
+	assert_false(w.move(M.FORWARD), "an NPC stands in the way")
+	w.inventory.add(SOLDIER, "pump_house_key", 1)   # found before the quest
+	w.interact()
+	assert_eq(w.campaign.quests.step("drowned_bell")["object"], "pilot_flame", "the key already carried counts")
+	_object(w, Vector2i(3, 3), "clue", "missing_patrol", "mark")
+	w.move(M.BACK)
+	_run(w, 0.5)
+	assert_false(bool(w.map.objects[Vector2i(3, 3)].get("done", false)), "read, but kept for the quest")
+	var q := Quests.new(dungeon.quests)
+	assert_eq(q.xp_quests_on(1, ["Doctor"]), 2, "no Soldier: the class quest's share isn't counted")
+	assert_eq(q.xp_quests_on(1, ["Soldier"]), 3)
+
+
 func test_quests_are_saved() -> void:   # SAV-02
 	var w := WorldSim.create(1, 31, dungeon, balance)
 	w.campaign.quests.start("missing_patrol")

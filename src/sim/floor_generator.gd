@@ -200,7 +200,7 @@ func _place_quests(m: FloorMap, floor_num: int) -> void:
 				continue   # trails come last, once the rooms are known
 			var r: int = by_room.get(where, -1)
 			if r < 0:
-				r = _quest_room(m, where, String(o.get("key", "")))
+				r = _quest_room(m, where, String(o.get("key", "")), _needs_tiles(floor_num, where))
 				if r < 0:
 					push_warning("FloorGenerator: no room for quest %s's %s" % [qid, o["id"]])
 					continue
@@ -210,6 +210,7 @@ func _place_quests(m: FloorMap, floor_num: int) -> void:
 			for k in int(o.get("count", 1)):
 				var spot := _free_inner_tile(m, m.rooms[r])
 				if spot.x < 0:
+					push_warning("FloorGenerator: no tile for quest %s's %s" % [qid, o["id"]])
 					break
 				var obj := {"id": String(o["id"]), "quest": qid, "kind": String(o["kind"]), "name": String(o.get("name", "")),
 					"key": "%s#%d" % [o["id"], k], "talk": String(o.get("talk", ""))}
@@ -235,12 +236,31 @@ func _place_quests(m: FloorMap, floor_num: int) -> void:
 ## A room for quest objects: "near_start", "far", "any", "locked" (its doorways become doors only `key`
 ## opens) or "hidden" (a dead end whose way in becomes a secret door). The floor stays passable from the
 ## start to the stairs without going in. -1 if there's none.
-func _quest_room(m: FloorMap, where: String, key: String) -> int:
+## How many objects floor f's quests put in rooms of kind `where` (so the room picked has the tiles).
+func _needs_tiles(f: int, where: String) -> int:
+	var n := 0
+	for qid: String in data.quests:
+		var q: Dictionary = data.quests[qid]
+		if int(q.get("floor", 0)) != f:
+			continue
+		for o: Dictionary in q.get("objects", []):
+			if String(o.get("room", "any")) == where and String(o["kind"]) != "mark":
+				n += int(o.get("count", 1))
+	return n
+
+
+## The free inner tiles of room r (off its edge row, not its centre).
+func _inner_count(r: Rect2i) -> int:
+	var inner := r.grow(-1)
+	return maxi(0, inner.size.x * inner.size.y - (1 if inner.has_point(_center(r)) else 0))
+
+
+func _quest_room(m: FloorMap, where: String, key: String, need := 1) -> int:
 	var dist := m.reachable_from(m.start)
 	var order: Array[int] = []
 	for i in m.rooms.size():
 		if i in m.quest_rooms or m.rooms[i].has_point(m.start) or m.rooms[i].has_point(m.stairs_down) \
-				or not dist.has(_center(m.rooms[i])):
+				or not dist.has(_center(m.rooms[i])) or _inner_count(m.rooms[i]) < need:   # room for its objects
 			continue
 		order.append(i)
 	order.sort_custom(func(a: int, b: int) -> bool:
@@ -372,7 +392,8 @@ func _path(m: FloorMap, a: Vector2i, b: Vector2i) -> Array[Vector2i]:
 		for d in FloorMap.DIRS:
 			var q: Vector2i = p + d
 			if came.has(q) or FloorMap.tile_solid(m.get_tile(q)) or m.get_tile(q) == FloorMap.Tile.SHRINE \
-					or (m.get_tile(q) == FloorMap.Tile.OBJECT and q != b):
+					or (m.get_tile(q) == FloorMap.Tile.OBJECT and q != b) \
+					or String(m.door_state.get(q, {}).get("key", "")) != "":   # not through a quest's locked door
 				continue
 			came[q] = p
 			queue.append(q)

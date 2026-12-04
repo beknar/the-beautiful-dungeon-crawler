@@ -332,7 +332,7 @@ func monster_level() -> int:
 func _patrol_goals() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for i in map.rooms.size():
-		if not i in map.safe_rooms:
+		if not i in map.safe_rooms and not i in map.quest_rooms:   # quest rooms are locked or hidden
 			out.append(map.rooms[i].get_center())
 	return out
 
@@ -644,9 +644,9 @@ func _inspect_mark() -> void:
 	var obj: Dictionary = map.objects.get(party.pos, {})
 	if obj.is_empty() or String(obj["kind"]) != "mark" or bool(obj.get("done", false)):
 		return
-	obj["done"] = true
 	add_message(String(obj["talk"]))
-	campaign.quests.event("inspect", String(obj["id"]), String(obj["key"]))
+	if campaign.quests.event("inspect", String(obj["id"]), String(obj["key"])):
+		obj["done"] = true   # counted only once its quest is on that step: earlier, it's just read
 	_quest_news()
 
 
@@ -655,13 +655,20 @@ func _inspect_mark() -> void:
 ## split Q-111), and gold.
 func _quest_news() -> void:
 	var q := campaign.quests
+	var again := true
+	while again:   # a collect step for an item already in a pack is done at once
+		again = false
+		for id: String in q.state.keys():
+			var s := q.step(id)
+			if not s.is_empty() and String(s["type"]) == "collect" and not inventory.find_first(String(s["item"])).is_empty():
+				again = q.event("collect", String(s["item"])) or again
 	for text in q.messages:
 		add_message(text)
 	q.messages.clear()
 	while not q.rewards.is_empty():
 		var r: Dictionary = q.rewards.pop_front()
 		if bool(r["xp"]):
-			var n := maxi(1, q.xp_quests_on(floor_num))
+			var n := maxi(1, q.xp_quests_on(floor_num, campaign.members.map(func(h): return h.cls)))
 			var xp := (1.0 - float(balance.c("XP_FROM_FIGHTS"))) * float(balance.c("XP_LEVEL_BASE")) * floor_num * floor_num / n
 			for h in combat.alive_members():
 				if Progression.gain_xp(balance, h, xp) > 0:

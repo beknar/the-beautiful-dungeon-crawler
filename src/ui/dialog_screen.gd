@@ -63,11 +63,12 @@ func open(d: Dictionary) -> void:
 		b.name = "Option_" + (key if key != "" else "close")
 		b.text = String(options[key])
 		b.custom_minimum_size = Vector2(0, 40)
-		b.focus_mode = Control.FOCUS_NONE
+		b.focus_mode = Control.FOCUS_ALL   # a gamepad moves between the options and presses one (ui_accept)
 		HudTheme.style_button(b, 15)
 		b.pressed.connect(func() -> void: answered.emit(key))
 		options_box.add_child(b)
 	visible = true
+	(options_box.get_child(0) as Button).grab_focus.call_deferred()
 
 
 func close() -> void:
@@ -76,13 +77,15 @@ func close() -> void:
 
 ## Esc closes a dialogue with no choice to make; 1-9 pick an option.
 func _input(event: InputEvent) -> void:
-	if not visible or not event is InputEventKey or not event.pressed or event.echo:
+	if not visible or not event.is_pressed() or event.is_echo():
 		return
 	var keys := options_box.get_children()
 	if (event.is_action_pressed("menu") or event.is_action_pressed("ui_cancel")) and keys.size() == 1 \
-			and String(keys[0].name) == "Option_close":
+			and String(keys[0].name) == "Option_close":   # Esc, or a gamepad's B or Start
 		answered.emit("")
 		get_viewport().set_input_as_handled()
+		return
+	if not event is InputEventKey:
 		return
 	var k: int = (event as InputEventKey).keycode - KEY_1
 	if k >= 0 and k < keys.size():

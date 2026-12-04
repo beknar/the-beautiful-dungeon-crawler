@@ -133,12 +133,17 @@ func _next(id: String) -> void:
 		messages.append("%s: %s." % [data[id]["name"], steps[int(st["step"])]["text"]])
 
 
-## The quests on floor f that give XP (their share of the 20% of a level quests give, balance.md §3).
-func xp_quests_on(f: int) -> int:
+## The quests on floor f that give XP and the party can do (their share of the 20% of a level quests
+## give, balance.md §3): a class quest counts only when it started or the class is in the party.
+func xp_quests_on(f: int, classes: Array = []) -> int:
 	var n := 0
 	for id: String in data:
-		if int(data[id]["floor"]) == f and bool(data[id]["reward"].get("xp", false)):
-			n += 1
+		var q: Dictionary = data[id]
+		if int(q["floor"]) != f or not bool(q["reward"].get("xp", false)):
+			continue
+		if q["type"] == "class" and not state.has(id) and not String(q["class"]) in classes:
+			continue
+		n += 1
 	return n
 
 

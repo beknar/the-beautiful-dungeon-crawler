@@ -11,7 +11,7 @@ extends RefCounted
 ## keeps whole numbers, floats, vectors and byte arrays exactly, read without allowing objects.
 ## `version` lets older saves be recognised (SAV-03).
 
-const VERSION := 2   # 2: floors hold the simulation's fights, doors and traps (2026-12-03); older floors would regenerate differently
+const VERSION := 3   # 3: floors hold quest rooms (2026-12-03); 2: the simulation's fights, doors and traps. Older floors would regenerate differently
 const DIR := "user://saves"
 const SLOTS := 3   # manual slots 1-3; slot 0 is the autosave
 const MESSAGES_KEPT := 200

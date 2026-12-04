@@ -93,6 +93,9 @@ func _start(m: int, lead_s: float = 0.0) -> bool:
 		FloorMap.Tile.SHRINE:   # DGN-09: a pillar; face it and press Space to use it
 			events.append({"type": "bump", "text": "A shrine stands here."})
 			return false
+		FloorMap.Tile.OBJECT:   # a quest NPC or thing: face it and press Space (QST-01)
+			events.append({"type": "bump", "text": "Someone or something is in the way."})
+			return false
 	from_pos = pos
 	from_facing = facing
 	pos = to

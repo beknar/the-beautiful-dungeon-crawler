@@ -46,7 +46,7 @@ func _process(_delta: float) -> void:
 	if world == null or not is_visible_in_tree():
 		return
 	var key := [world.party.pos, world.party.facing, world.automap.seen_count(), world.map.revision,
-		world.loot_revision, world.recruit_pos, size, str(world.campaign.quests.state) if world.campaign != null else ""]
+		world.loot_revision, world.recruit_pos, size, str(world.campaign.quests.state) + world.campaign.quests.tracked if world.campaign != null else ""]
 	if key != _drawn_key:
 		_drawn_key = key
 		queue_redraw()
