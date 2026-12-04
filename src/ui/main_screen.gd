@@ -51,6 +51,7 @@ var selected := 0
 var _shown_messages := 0
 var pause_banner: PanelContainer
 var quest_panel: QuestPanel
+var audio: AudioDirector
 var dialog_screen: DialogScreen
 var _paused_before_dialog := false
 var rest_banner: PanelContainer
@@ -80,7 +81,9 @@ func _ready() -> void:
 	# Only the game's own screen sizes the window: not a copy made by a test or a tool.
 	_owns_window = DisplaySettings.can_resize_window() and get_tree().current_scene == self
 	if _owns_window:
-		DisplaySettings.load_from().apply(get_window())
+		var settings := DisplaySettings.load_from()
+		settings.apply(get_window())
+		settings.apply_audio()   # AUD-02: the saved volumes
 	dungeon = DungeonData.load_from()
 	balance = BalanceData.load_from()
 	if "--test-party" in OS.get_cmdline_user_args():
@@ -132,6 +135,10 @@ func _build_ui() -> void:
 	_build_full_map()
 	_build_pause_banner()
 	_build_screen_panel()
+	audio = AudioDirector.new()   # AUD-02, CMB-14
+	audio.name = "Audio"
+	add_child(audio)
+	audio.setup(world)
 	_build_menu()
 	menu.window_control = _owns_window
 	select_member(clampi(selected, 0, cards.size() - 1))

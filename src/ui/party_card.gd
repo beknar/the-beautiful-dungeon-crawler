@@ -19,6 +19,8 @@ var hero: CombatSim.Hero
 var balance: BalanceData   # for the hunger and fatigue tags; null in bare tests
 var _name: Label
 var _portrait: Panel
+var _bust: TextureRect
+var _anim_t := 0.0   # drives the bust's idle breathing
 var _level: Label
 var _badge: Label
 var _class: Label
@@ -29,6 +31,7 @@ var _res_bar: ProgressBar
 var _tags: Label
 var _last_hp := -1.0
 var _flash := 0.0
+var _looks := Color.WHITE   # the bust's tint
 var _is_selected := false
 var _style_state := ""
 var _styles: Dictionary[String, StyleBoxFlat] = {}   # built once: normal, selected, flash
@@ -55,9 +58,21 @@ func _init(p_index: int, p_hero: CombatSim.Hero) -> void:
 	_badge = HudTheme.label(hero.row.to_upper(), 9, HudTheme.ACCENT)
 	_badge.position = Vector2(3, 1)
 	portrait.add_child(_badge)
-	var initial := HudTheme.label(hero.cls.substr(0, 1), 32, HudTheme.BORDER_STRONG)
-	initial.position = Vector2(22, 22)
-	portrait.add_child(initial)
+	_bust = TextureRect.new()   # ART-03: the class's stand-in bust, tinted by the member's looks
+	_bust.name = "Bust"
+	_bust.texture = bust_texture(hero.cls)
+	_bust.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_bust.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_bust.size = PORTRAIT
+	_bust.clip_contents = true
+	_bust.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait.clip_contents = true
+	portrait.add_child(_bust)
+	portrait.move_child(_bust, 0)
+	if _bust.texture == null:   # no bust: the class's initial
+		var initial := HudTheme.label(hero.cls.substr(0, 1), 32, HudTheme.BORDER_STRONG)
+		initial.position = Vector2(22, 22)
+		portrait.add_child(initial)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.custom_minimum_size = Vector2(60, 0)
@@ -154,6 +169,13 @@ static func who(h: CombatSim.Hero) -> String:
 ## Tints the placeholder portrait in the member's looks colour (PTY-04) until portraits arrive.
 func set_looks_color(c: Color) -> void:
 	_portrait.add_theme_stylebox_override("panel", HudTheme.box(c.darkened(0.35), HudTheme.BORDER_STRONG, HudTheme.SLOT_RADIUS))
+	_looks = Color.WHITE.lerp(c, 0.3)
+
+
+## The class's stand-in bust (assets/portraits, ART-03, Q-113), or null.
+static func bust_texture(cls: String) -> Texture2D:
+	var path := "res://assets/portraits/%s.png" % cls.to_lower().replace(" ", "_")
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
 func set_selected(on: bool) -> void:
@@ -205,6 +227,7 @@ func refresh(dt: float) -> void:
 	_last_hp = hero.hp
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - dt)
+	_animate_bust(dt)
 	_style()
 	modulate = Color(1, 1, 1, 0.55) if hero.down else Color.WHITE
 
@@ -221,6 +244,24 @@ func _resource_name() -> String:   # CLS-03; short forms fit the card's narrow c
 
 
 ## Applies the border for the current state; does nothing unless the state changed.
+## The bust's animation (ART-03, UI-07; placeholder until animated busts arrive): a slow breath while
+## well; when hit, a grimace: a shake and a red wash for as long as the card flashes; still when down.
+func _animate_bust(dt: float) -> void:
+	if _bust == null:
+		return
+	_anim_t += dt
+	var off := Vector2(0, roundf(sin(_anim_t * 1.6) * 1.0))
+	var tint := _looks
+	if _flash > 0.0:
+		off += Vector2(sin(_anim_t * 70.0) * 2.0, 0)
+		tint = tint.lerp(HudTheme.DAMAGE_FLASH, 0.5)
+	if hero.down:
+		off = Vector2.ZERO
+		tint = tint.darkened(0.5)
+	_bust.position = off
+	_bust.modulate = tint
+
+
 func _style() -> void:
 	if _styles.is_empty():
 		_styles["normal"] = HudTheme.box(HudTheme.PANEL, HudTheme.BORDER, HudTheme.PANEL_RADIUS, 1)

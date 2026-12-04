@@ -41,6 +41,7 @@ var lose_track_s := 10.0
 var active := false
 var game_over := false
 var messages: Array[String] = []  # drained by WorldSim into its log
+var sounds: Array[String] = []    # sound cues (AUD-02), drained by WorldSim into its own
 var actions: CombatActions        # the combat actions (CMB-05); made on first use
 var queued: Dictionary = {}       # member index -> an action waiting for its cooldown (TIM-02)
 var flee_grace := 0.0             # seconds after a successful Flee in which no monster notices the party
@@ -245,6 +246,7 @@ func alert(m: FloorMonster) -> void:
 		return
 	if not active:
 		active = true
+		sounds.append("growl")
 		messages.append("A %s attacks!" % m.name)
 		for h in members:   # a moment to react, never shorter than a cooldown already running
 			h.cd = maxf(h.cd, rng.randf_range(0.0, 0.6))
@@ -486,6 +488,7 @@ func hit_member(h: CombatSim.Hero, raw: float, crit_mult: float, rel: int, from:
 		Status.apply(h.fx, "wounded", 6.0, float(balance.c("WOUNDED_HEALING_CUT")))
 	dmg = Status.absorb(h.fx, dmg)
 	damage_member(h, dmg)
+	sounds.append("hit")
 	return dmg
 
 
@@ -721,8 +724,10 @@ func hero_strike(h: CombatSim.Hero, m: FloorMonster, mult: float, shot := false)
 			crit_chance, float(balance.c("CRIT_MULT")), bool(balance.c("OFFHAND_ADDS_STAT_MOD")), shot)
 	h.fx.erase("hidden")
 	if dmg <= 0.0:
+		sounds.append("swing")
 		messages.append("The %s misses the %s." % [h.cls, m.name])
 		return
+	sounds.append("hit")
 	if not shot and rng.randf() < float(m.stats.ab.get("reflect_melee", 0.0)):   # Reflecting: the blow comes back
 		messages.append("The %s turns the blow back on the %s!" % [m.name, h.cls])
 		damage_member(h, Status.absorb(h.fx, dmg))
@@ -792,6 +797,7 @@ func _after_wound(m: FloorMonster) -> void:
 ## A spell or Ki attack from member h on monster m: a hit roll, then Rules.spell_damage (×2 on a
 ## crit). Returns the damage dealt, 0 on a miss.
 func hero_spell(h: CombatSim.Hero, m: FloorMonster, power: float, melee := false) -> float:
+	sounds.append("spell")
 	var r := Rules.roll_hit(rng, hit_bonus(h), m.stats.ac, float(balance.c("CRIT_CHANCE")))
 	if r == Rules.Roll.MISS:
 		return 0.0
