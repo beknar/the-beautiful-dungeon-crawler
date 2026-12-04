@@ -46,6 +46,7 @@ static func to_dict(w: WorldSim) -> Dictionary:
 		"floors": c.floors.duplicate(true),
 		"recruited": c.recruited.duplicate(),
 		"torch_left": c.torch_left,
+		"quests": c.quests.to_dict(),
 		"world": {
 			"floor_state": w.floor_state(),
 			"party": {"pos": w.party.pos, "facing": w.party.facing, "busy": w.party.busy,
@@ -61,6 +62,7 @@ static func to_dict(w: WorldSim) -> Dictionary:
 			"travel": w.travel,
 			"resting": w.resting,
 			"fight_kind": w.combat.fight_kind,
+			"dialog": w.dialog.duplicate(true),
 		},
 	}
 
@@ -119,6 +121,8 @@ static func load_world(d: Dictionary, dungeon: DungeonData, balance: BalanceData
 	c.floors = (d["floors"] as Dictionary).duplicate(true)
 	c.recruited.assign(d.get("recruited", []))
 	c.torch_left = float(d.get("torch_left", c.items.item("torch")["burn_s"]))   # older saves: a fresh torch
+	c.quests = Quests.new(dungeon.quests)
+	c.quests.from_dict(d.get("quests", {}))
 	var wd: Dictionary = d["world"]
 	var f := int(d["floor"])
 	c.ticks = int(wd["clock"]["ticks"])
@@ -155,6 +159,7 @@ static func load_world(d: Dictionary, dungeon: DungeonData, balance: BalanceData
 	w._checked_pos = wd["checked_pos"]
 	w.travel = int(wd["travel"])
 	w.resting = float(wd.get("resting", 0.0))
+	w.dialog = (wd.get("dialog", {}) as Dictionary).duplicate(true)
 	w.combat.fight_kind = String(wd.get("fight_kind", "regular" if w.combat.active else ""))
 	w.combat.update_occupancy()
 	w.update_encumbrance()

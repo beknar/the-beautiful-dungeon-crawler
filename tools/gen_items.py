@@ -167,6 +167,14 @@ def build() -> dict:
         add({"name": row["Item"], "kind": "quest", "slot": "", "weight": 0.0, "value": 0,
              "floor": int(num(row["Floor"])), "purpose": row["Purpose"]})
 
+    for row in tables(text, "11.7a Quest rewards")[0]:   # QST-08: fixed items, never found at random
+        wtype = row["Type"]
+        add({"name": row["Item"], "kind": "weapon", "slot": "main_hand", "type": wtype,
+             "weight": num(row["Wt"]), "value": num(row["Value"]), "speed": int(num(row["Speed"])),
+             "die": int(num(row["Damage"])), "floors": [0, 0], "quest_reward": True,
+             "rarity": RULES["rarity_names"].index(row["Rarity"]), "hit_bonus": int(num(row["Hit bonus"])),
+             "hands": 2 if wtype in RULES["two_handed_types"] else 1, "ranged": False, "ammo": ""})
+
     for row in tables(text, "11.8 Magic rings")[0]:
         tier = int(num(row["Tier"]))
         for (rtype, rname), col in zip(RING_TYPES, ("HP Potency", "Magic Potency", "Dexterity")):

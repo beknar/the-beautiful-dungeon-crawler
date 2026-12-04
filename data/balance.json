@@ -590,7 +590,17 @@
    "regular": 2.0,
    "wanderer": 1.0,
    "elite": 5.0,
+   "miniboss": 5.0,
    "boss": 15.0
+  },
+  "SIM_MINIBOSSES": {
+   "1": "the_commander"
+  },
+  "MINIBOSS_HP_MULT": {
+   "1": 0.6
+  },
+  "MINIBOSS_DMG_MULT": {
+   "1": 0.9
   },
   "TIRED_AT": 50,
   "EXHAUSTED_AT": 75,

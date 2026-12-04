@@ -25,6 +25,7 @@ var ticks := 0                            # game time when the current floor was
 var floors: Dictionary = {}               # floor number -> its changes (WorldSim.floor_state())
 var recruited: Array[int] = []            # the floors whose survivor has joined (PTY-04)
 var torch_left := 0.0                     # seconds the lit torch has left (MOV-07); 0: no torch burning
+var quests: Quests                        # the quest log (QST-01)
 
 const MAX_MEMBERS := 5   # PTY-01
 
@@ -43,6 +44,7 @@ static func new_game(p_seed: int, p_dungeon: DungeonData, p_balance: BalanceData
 	c.inventory = Inventory.new(c.items, classes)
 	c.inventory.gold = int(p_dungeon.party.get("gold", 0))
 	c.torch_left = float(c.items.item("torch")["burn_s"])   # the party sets out with a torch lit (MOV-07)
+	c.quests = Quests.new(p_dungeon.quests)
 	var maker := CampaignSim.new(p_balance, 0, "careful")   # one source of hero stats for the game and the sim
 	for cls in classes:
 		var h := maker.make_hero(String(cls), c.level)

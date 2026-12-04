@@ -49,11 +49,12 @@ static func kill_food_rate(data: BalanceData, budget: float, members: int, kinds
 
 
 ## The tier-3 equivalents the floor's fights hold (SIM_FIGHT_BUDGET_T3 per member), over which the
-## kills' share of a budget is spread.
+## kills' share of a budget is spread. A quest miniboss isn't one of them: its kill pays its tier's share
+## on top (QST-08).
 static func expected_t3(data: BalanceData, members: int, kinds: Array) -> float:
 	var total := 0.0
 	for kind in kinds:
-		total += float(data.c("SIM_FIGHT_BUDGET_T3")[kind]) * members
+		total += float((data.c("SIM_FIGHT_BUDGET_T3") as Dictionary).get(kind, 0.0)) * members
 	return total
 
 

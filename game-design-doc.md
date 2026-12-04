@@ -637,6 +637,14 @@ Quest items weigh 0, have no value and can't be sold.
 | Black ICE Virus | 26 | Defeats the door encryption |
 | Virtual Cyberdeck | 27 | Points the party to Mr Johnson |
 
+### 11.7a Quest rewards (QST-08)
+
+Items a quest gives. They never drop at random, and come at the rarity listed. *Hit bonus* adds to the wielder's attack bonus.
+
+| Item | Type | Wt | Value | Speed | Damage | Rarity | Hit bonus | Quest |
+|---|---|---|---|---|---|---|---|---|
+| The Commander's Sword | Short Sword | 9 | 60 | 0 | 9 | Rare | 2 | *The Commander's Sword* (floor 1) |
+
 ### 11.8 Magic rings
 
 Rings weigh 0. Each grants a percentage bonus.
@@ -736,6 +744,8 @@ The balance simulation doesn't model crafting yet (`balance.md`).
 The spec lists *The Drowned Bell* twice. The two entries are merged above.
 
 **The vertical slice is floor 1** (Q-18), with *The Drowned Bell*, *The Missing Patrol* and *The Commander's Sword* in the modern versions above. The other quests don't have a floor yet, and many still use fantasy framing (chapel, curse, shrines, granary) that needs modern versions too.
+
+**Built 2026-12-03** (`data/quests.json`, `Quests`; details proposed, Q-111): the three floor-1 quests and Find a Way Out. The Old Man near the start gives *The Drowned Bell*: the pump-house key lies in the farthest room, the pump house is locked behind doors only that key opens, its 3 pilot flames light with a burning torch or an Occultist, and the flood bell offers the choice (an ending flag). A crackling police radio gives *The Missing Patrol*: 4 clues on the floor lead to a hidden maintenance door (a secret door) and the patrol's room; the reward is a large gold purse. *The Commander's Sword* starts with a Soldier in the party: The Commander waits in the farthest room and drops the sword (§11.7a). Quest NPCs and things stand on their tiles; face one and press Space. The quest list in the right column shows the tracked quest's steps, and a star on the map marks its next target.
 
 ## 13. Progression and Difficulty
 

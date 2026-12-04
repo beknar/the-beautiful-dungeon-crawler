@@ -5,7 +5,8 @@ extends RefCounted
 
 ## SHRINE: a safe room's shrine (DGN-09), which blocks movement but not sight.
 ## SECRET: a secret door, which looks and acts like wall until it's found (TIL-02).
-enum Tile { WALL, FLOOR, DOOR_CLOSED, DOOR_OPEN, STAIRS_DOWN, STAIRS_UP, SHRINE, SECRET }
+## OBJECT: a quest NPC or thing that stands on its tile, used by facing it (QST-01; FloorMap.objects).
+enum Tile { WALL, FLOOR, DOOR_CLOSED, DOOR_OPEN, STAIRS_DOWN, STAIRS_UP, SHRINE, SECRET, OBJECT }
 
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 const DIR_NAMES: Array[String] = ["North", "East", "South", "West"]
@@ -21,6 +22,9 @@ var spawns: Array[Dictionary] = []   # {monster: id in monsters.json, pos: Vecto
 var safe_rooms: Array[int] = []      # indexes into rooms: the safe rooms, each with a shrine (DGN-09)
 var door_state: Dictionary = {}      # door tile -> {lock: "", "locked" or "barred", bar_side, trap, found} (TIL-03)
 var traps: Dictionary = {}           # floor tile -> {found, armed} (TIL-02, TIL-04)
+var objects: Dictionary = {}         # tile -> quest object {id, quest, kind, name, key, ...} (QST-01, data/quests.json)
+var quest_rooms: Array[int] = []     # rooms quests use: no fights or safe rooms there
+var quest_items: Array[Dictionary] = []   # quest items lying on the floor: {id, quest, pos, key} (the world puts them in loot)
 var revision := 0                    # bumped on every tile change (a door opening), for views to notice
 
 
@@ -66,7 +70,7 @@ func set_tile(p: Vector2i, t: int) -> void:
 
 
 static func tile_blocks_move(t: int) -> bool:   # MOV-05, GDD §10.3
-	return t == Tile.WALL or t == Tile.DOOR_CLOSED or t == Tile.SHRINE or t == Tile.SECRET
+	return t == Tile.WALL or t == Tile.DOOR_CLOSED or t == Tile.SHRINE or t == Tile.SECRET or t == Tile.OBJECT
 
 
 static func tile_blocks_sight(t: int) -> bool:   # GDD §10.3
@@ -97,7 +101,7 @@ func reachable_from(from: Vector2i) -> Dictionary:
 		head += 1
 		for d in DIRS:
 			var q := p + d
-			if dist.has(q) or get_tile(q) == Tile.WALL or get_tile(q) == Tile.SHRINE or get_tile(q) == Tile.SECRET:
+			if dist.has(q) or get_tile(q) in [Tile.WALL, Tile.SHRINE, Tile.SECRET, Tile.OBJECT]:
 				continue
 			dist[q] = dist[p] + 1
 			queue.append(q)

@@ -50,6 +50,8 @@ func test_no_fight_is_cut_short() -> void:   # review fix: every fight gets all 
 			groups[int(sp["group"])] = g
 		var smallest := int(balance.row(1)["party"]) - 1   # floor 1: before its recruit
 		for g: Dictionary in groups.values():
+			if g["kind"] == "miniboss":
+				continue   # a quest miniboss stands alone
 			var budget := float(balance.c("SIM_FIGHT_BUDGET_T3")[g["kind"]]) * smallest
 			assert_true(float(g["hp"]) >= budget - 0.15 or int(g["n"]) >= Encounters.MAX_ENEMIES,
 				"seed %d: a %s fight holds %.2f of %.2f" % [s, g["kind"], g["hp"], budget])
@@ -110,9 +112,9 @@ func test_generated_hazards() -> void:   # TIL-02, TIL-03, TIL-04
 		var map := FloorGenerator.generate(1, 500 + s, dungeon, balance)
 		assert_eq(map.traps.size(), int(balance.c("TRAPS_PER_FLOOR")), "seed %d traps" % s)
 		var secrets := map.count_tiles(FloorMap.Tile.SECRET)
-		assert_lte(secrets, int(dungeon.c("SECRET_DOORS")))
-		for i in map.rooms.size():   # a secret door hides no room
-			assert_true(map.reachable_from(map.start).has(map.rooms[i].get_center()) \
+		assert_lte(secrets, int(dungeon.c("SECRET_DOORS")) + 1, "the loops' secret doors and a quest's hidden room")
+		for i in map.rooms.size():   # a secret door hides no room but a quest's
+			assert_true(map.reachable_from(map.start).has(map.rooms[i].get_center()) or i in map.quest_rooms \
 				or map.get_tile(map.rooms[i].get_center()) == FloorMap.Tile.SHRINE, "seed %d room %d reachable" % [s, i])
 		assert_true(map.reachable_from(map.start).has(map.stairs_down))
 		var again := FloorGenerator.generate(1, 500 + s, dungeon, balance)

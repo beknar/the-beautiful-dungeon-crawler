@@ -52,8 +52,9 @@ var fight_kind := ""                   # the toughest kind of fight the current 
 var party_moved := false               # forced movement moved the party; WorldSim checks the tile it's on
 var last_took := 0.0                   # the HP the last hero_spell took off its target, after its defences
 var patrol_goals: Array[Vector2i] = [] # where wanderers walk to (DGN-08): the floor's rooms but its safe rooms
+var spawn_monster: Callable            # (id, tile) -> FloorMonster: WorldSim.add_monster, for a called squad
 
-const FIGHT_RANK := {"wanderer": 1, "regular": 2, "elite": 3, "boss": 4}
+const FIGHT_RANK := {"wanderer": 1, "regular": 2, "elite": 3, "miniboss": 4, "boss": 5}
 
 
 ## The combat actions, made on first use (they read data/actions.json).
@@ -767,6 +768,16 @@ func _after_wound(m: FloorMonster) -> void:
 		m.stats.curl_used = true
 		m.stats.curl_left = float(ab["curl_up"]["duration_s"])
 		messages.append("The %s curls up." % m.name)
+	if ab.has("call_squad") and not m.stats.squad_called and m.stats.hp < float(ab["call_squad"]["below_hp"]) * m.stats.max_hp:
+		m.stats.squad_called = true   # The Commander: once, its squad crawls in behind the party (bestiary.md)
+		messages.append("The %s calls its squad!" % m.name)
+		var behind := (party.facing + 2) % 4
+		for k in int(ab["call_squad"]["count"]):
+			var spot := _free_near(party.pos + FloorMap.DIRS[behind] * 2)
+			if spot.x >= 0 and spawn_monster.is_valid():
+				var add: FloorMonster = spawn_monster.call(String(ab["call_squad"]["monster"]), spot)
+				add.fight = m.fight
+				alert(add)
 	if ab.has("flee_below") and m.stats.hp < float(ab["flee_below"]) * m.stats.max_hp:
 		m.stats.fled = true
 		m.alerted = false
@@ -785,6 +796,24 @@ func hero_spell(h: CombatSim.Hero, m: FloorMonster, power: float, melee := false
 		dmg *= float(balance.c("CRIT_MULT"))
 	last_took = damage_monster(m, dmg, melee)
 	return dmg
+
+
+## The free floor tile nearest p (not the party's, a monster's or someone else's), or (-1, -1).
+func _free_near(p: Vector2i) -> Vector2i:
+	var seen := {p: true}
+	var queue: Array[Vector2i] = [p]
+	var head := 0
+	while head < queue.size() and head < 200:
+		var q := queue[head]
+		head += 1
+		if not map.blocks_move(q) and q != party.pos and monster_at(q) == null and not blockers.has(q):
+			return q
+		for d in FloorMap.DIRS:
+			var r: Vector2i = q + d
+			if not seen.has(r) and map.in_bounds(r) and not FloorMap.tile_solid(map.get_tile(r)):
+				seen[r] = true
+				queue.append(r)
+	return Vector2i(-1, -1)
 
 
 ## Stuns m for `secs` (GDD §8.4), half as long on a boss (class-abilities.md); a longer stun already

@@ -6,6 +6,7 @@ extends RefCounted
 var constants: Dictionary = {}   # data/dungeon.json
 var monsters: Dictionary = {}    # data/monsters.json: id -> record
 var party: Dictionary = {}       # data/party.json: the Prototype's test party
+var quests: Dictionary = {}      # data/quests.json: quest id -> record (QST-01)
 
 
 static func load_from(dir: String = "res://data") -> DungeonData:
@@ -16,6 +17,7 @@ static func load_from(dir: String = "res://data") -> DungeonData:
 	if data.constants.is_empty() or data.monsters.is_empty() or data.party.is_empty():
 		return null
 	data.monsters.erase("_about")
+	data.quests = _load_json(dir.path_join("quests.json")).get("quests", {})
 	return data
 
 
