@@ -1641,6 +1641,20 @@
 				29
 			]
 		},
+		"small_speed_potion": {
+			"name": "Small Speed Potion",
+			"kind": "potion",
+			"slot": "",
+			"restores": "speed",
+			"points": -1,
+			"tier": 1,
+			"weight": 1.0,
+			"value": 1.0,
+			"floors": [
+				1,
+				29
+			]
+		},
 		"medium_healing_potion": {
 			"name": "Medium Healing Potion",
 			"kind": "potion",
@@ -1661,6 +1675,20 @@
 			"slot": "",
 			"restores": "pool",
 			"amount": 0.2,
+			"tier": 2,
+			"weight": 1.0,
+			"value": 2.0,
+			"floors": [
+				5,
+				29
+			]
+		},
+		"medium_speed_potion": {
+			"name": "Medium Speed Potion",
+			"kind": "potion",
+			"slot": "",
+			"restores": "speed",
+			"points": -2,
 			"tier": 2,
 			"weight": 1.0,
 			"value": 2.0,
@@ -1697,6 +1725,20 @@
 				29
 			]
 		},
+		"large_speed_potion": {
+			"name": "Large Speed Potion",
+			"kind": "potion",
+			"slot": "",
+			"restores": "speed",
+			"points": -3,
+			"tier": 3,
+			"weight": 1.0,
+			"value": 4.0,
+			"floors": [
+				9,
+				29
+			]
+		},
 		"uncommon_healing_potion": {
 			"name": "Uncommon Healing Potion",
 			"kind": "potion",
@@ -1717,6 +1759,20 @@
 			"slot": "",
 			"restores": "pool",
 			"amount": 0.4,
+			"tier": 4,
+			"weight": 1.0,
+			"value": 8.0,
+			"floors": [
+				13,
+				29
+			]
+		},
+		"uncommon_speed_potion": {
+			"name": "Uncommon Speed Potion",
+			"kind": "potion",
+			"slot": "",
+			"restores": "speed",
+			"points": -4,
 			"tier": 4,
 			"weight": 1.0,
 			"value": 8.0,
@@ -1753,6 +1809,20 @@
 				29
 			]
 		},
+		"wondrous_speed_potion": {
+			"name": "Wondrous Speed Potion",
+			"kind": "potion",
+			"slot": "",
+			"restores": "speed",
+			"points": -5,
+			"tier": 5,
+			"weight": 1.0,
+			"value": 16.0,
+			"floors": [
+				17,
+				29
+			]
+		},
 		"rare_healing_potion": {
 			"name": "Rare Healing Potion",
 			"kind": "potion",
@@ -1773,6 +1843,20 @@
 			"slot": "",
 			"restores": "pool",
 			"amount": 0.6,
+			"tier": 6,
+			"weight": 1.0,
+			"value": 32.0,
+			"floors": [
+				20,
+				29
+			]
+		},
+		"rare_speed_potion": {
+			"name": "Rare Speed Potion",
+			"kind": "potion",
+			"slot": "",
+			"restores": "speed",
+			"points": -6,
 			"tier": 6,
 			"weight": 1.0,
 			"value": 32.0,
@@ -1809,6 +1893,20 @@
 				29
 			]
 		},
+		"very_rare_speed_potion": {
+			"name": "Very Rare Speed Potion",
+			"kind": "potion",
+			"slot": "",
+			"restores": "speed",
+			"points": -7,
+			"tier": 7,
+			"weight": 1.0,
+			"value": 48.0,
+			"floors": [
+				24,
+				29
+			]
+		},
 		"legendary_healing_potion": {
 			"name": "Legendary Healing Potion",
 			"kind": "potion",
@@ -1829,6 +1927,20 @@
 			"slot": "",
 			"restores": "pool",
 			"amount": 0.8,
+			"tier": 8,
+			"weight": 1.0,
+			"value": 75.0,
+			"floors": [
+				28,
+				29
+			]
+		},
+		"legendary_speed_potion": {
+			"name": "Legendary Speed Potion",
+			"kind": "potion",
+			"slot": "",
+			"restores": "speed",
+			"points": -8,
 			"tier": 8,
 			"weight": 1.0,
 			"value": 75.0,

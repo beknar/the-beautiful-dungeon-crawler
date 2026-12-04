@@ -630,6 +630,7 @@ func _build_party_bar() -> void:
 			select_member(i)
 			open_screen("character"))
 		card.item_given.connect(func(from: Dictionary, i: int): world.give_item(from, i))
+		card.member_moved.connect(_on_member_moved)
 		add_child(card)
 		cards.append(card)
 	layout_party_bar()
@@ -701,7 +702,7 @@ func _build_full_map() -> void:
 	full_map.position = Vector2(PAD, PAD)
 	full_map.size = Vector2(1440 - PAD * 2, 900 - PAD * 2)
 	full_map.tooltip_text = "Click to close (M)"
-	full_map.clicked.connect(toggle_full_map)
+	full_map.tile_clicked.connect(_on_full_map_click)
 	full_map.visible = false
 	add_child(full_map)
 
@@ -710,6 +711,26 @@ func _build_full_map() -> void:
 func try_rest() -> void:
 	if not full_map.visible:
 		world.rest()
+
+
+## A click on the full map (MOV-10): on a tile the party has seen and can stand on, it walks there by
+## the shortest known way and the map closes; anywhere else, the map just closes.
+func _on_full_map_click(tile: Vector2i) -> void:
+	if world.map.in_bounds(tile) and world.automap.is_seen(tile) and not world.map.blocks_move(tile):
+		var why := world.walk_to(tile)
+		if why != "":
+			world.add_message(why + ".")
+	toggle_full_map()
+
+
+## A party card dropped on another (PTY-06): that member moves to its place, and the bar is rebuilt.
+func _on_member_moved(from: int, to: int) -> void:
+	var why := world.reorder(from, to)
+	if why != "":
+		world.add_message(why + ".")
+		return
+	set_world(world)
+	select_member(to)
 
 
 func _build_pause_banner() -> void:

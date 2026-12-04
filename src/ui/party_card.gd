@@ -8,6 +8,7 @@ extends PanelContainer
 signal selected(index: int)
 signal sheet_requested(index: int)   # right-click or long-press: this member's character sheet (Q-29)
 signal item_given(from: Dictionary, index: int)   # an item dropped on the card: into this member's pack (INV-04)
+signal member_moved(from: int, to: int)   # a card dropped on this one: that member moves to this place (PTY-06)
 
 const SIZE := Vector2(197.6, 97)   # two rows of five fill the 1052 × 210 party bar (Q-22)
 const PORTRAIT := Vector2(64, 79)
@@ -123,12 +124,25 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
-## An item dragged from a slot (ItemSlot) can be dropped here: it goes into this member's pack.
+## Dragging a card reorders the party (PTY-06): dropped on another card, this member takes its place
+## (and its row).
+func _get_drag_data(_at: Vector2) -> Variant:
+	_press_left = -1.0   # a drag isn't a long press
+	var preview := HudTheme.label(who(hero), 14, HudTheme.TEXT_BRIGHT)
+	set_drag_preview(preview)
+	return {"type": "member", "index": index}
+
+
+## An item dragged from a slot (ItemSlot) can be dropped here: it goes into this member's pack. A card
+## dropped here moves that member to this place.
 func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-	return data is Dictionary and data.get("type", "") == "item"
+	return data is Dictionary and (data.get("type", "") == "item" or data.get("type", "") == "member")
 
 
 func _drop_data(_at: Vector2, data: Variant) -> void:
+	if data.get("type", "") == "member":
+		member_moved.emit(int(data["index"]), index)
+		return
 	item_given.emit(data["place"], index)
 
 

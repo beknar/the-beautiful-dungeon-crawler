@@ -72,6 +72,7 @@ func apply(h: CombatSim.Hero, worn: Dictionary, base: Dictionary) -> void:
 		var it := db.item(body.id)
 		h.armor = float(it["taken"])
 		points += float(it.get("speed", 0))
+	h.cd_points = points
 	h.weapon_cd = Rules.gear_cooldown(float(balance.c("BASE_ACTION_CD_S")), points, float(balance.c("CD_POINT")),
 			balance.c("CD_SUM_CLAMP"))
 	if not h.attrs.is_empty():   # a Dexterity ring raises the DEX score: its modifier, AC and the Assassin's attacks

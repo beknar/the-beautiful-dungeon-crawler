@@ -713,6 +713,7 @@
    "second_wind_hp": 0.4,
    "prone_step_mult": 2.0
   },
+  "SPEED_POTION_S": 60.0,
   "HOLD_THE_LINE_SHIELDED": 0.25,
   "SHRINE_REVIVE_GOLD": 20,
   "DEFIB_OUT_OF_COMBAT_COST": 30,

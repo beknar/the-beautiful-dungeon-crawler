@@ -48,7 +48,7 @@ func test_items_match_the_gdd_tables() -> void:   # ITM-03: generated from GDD �
 	assert_eq(_count("unarmed"), 12, "§11.2a")
 	assert_eq(_count("armor"), 25, "§11.3")
 	assert_eq(_count("shield"), 15, "§11.4")
-	assert_eq(_count("potion"), 16, "8 tiers of healing and mana potions (§11.5)")
+	assert_eq(_count("potion"), 24, "8 tiers of healing, mana and speed potions (§11.5)")
 	assert_eq(_count("food"), 20, "§11.6")
 	assert_eq(_count("ammo"), 6, "§11.2b")
 	assert_eq(_count("ring"), 30, "3 types × 10 tiers (§11.8)")

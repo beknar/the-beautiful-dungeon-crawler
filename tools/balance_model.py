@@ -238,6 +238,7 @@ SHORT_REST_FATIGUE = 25         # a short rest (not enough food) only brings fat
 # set it (like Bleeding's), Second Wind's HP, and how much slower a Prone party walks.
 STATUS_DEFAULTS = {"curse_dealt": 0.15, "blessed_hit": 2, "hidden_hit": 5, "hidden_s": 2.0, "focused_regen": 1.5,
                    "burn_share": 0.05, "second_wind_hp": 0.4, "prone_step_mult": 2.0}
+SPEED_POTION_S = 60.0   # CMB-12: how long a speed potion's cooldown points last. A placeholder: Q-35 is open
 HOLD_THE_LINE_SHIELDED = 0.25   # Hold the Line III: the party is Shielded, -25% damage, for 8 s (class-abilities.md)
 SHRINE_REVIVE_GOLD = 20         # a shrine revive until floors have a gold budget (PTY-08, Q-19); the simulation revives for free at a rest
 DEFIB_OUT_OF_COMBAT_COST = 30   # Faith for Defibrillate out of combat (half the in-combat cost)

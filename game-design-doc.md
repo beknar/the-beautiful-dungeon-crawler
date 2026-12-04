@@ -570,7 +570,7 @@ All potions weigh 1. Healing and mana potions restore a percentage of the maximu
 | Very Rare | 70% | 70% | −7 | 48 | 24–29 |
 | Legendary | 80% | 80% | −8 | 75 | 28–29 (Legendary Speed Potion is listed as 24–29) |
 
-A **mana potion restores whichever of Mana, Faith or Ki the drinker uses** (Q-48). Stamina isn't covered, since it regenerates at all times. Speed potions need a duration (TBD).
+A **mana potion restores whichever of Mana, Faith or Ki the drinker uses** (Q-48). Stamina isn't covered, since it regenerates at all times. Speed potions need a duration (TBD). **Built 2026-12-03:** speed potions add their cooldown points to the drinker's gear points (inside the same clamp) for a placeholder 60 s (`SPEED_POTION_S`, Q-35 open), and are used only when tapped.
 
 ### 11.5a Scrolls (Q-99)
 

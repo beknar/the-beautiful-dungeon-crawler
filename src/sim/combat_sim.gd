@@ -72,6 +72,9 @@ class Hero:
 	var satiety := -1.0          # live game: 0-100 (SRV-01, Survival); -1 until set (the simulation keeps the party's)
 	var fatigue := 0.0           # live game: rises over time and with fights (SRV-01)
 	var fx: Dictionary = {}      # live game: status effects (Status, STS-01)
+	var cd_points := 0.0         # live game: the gear's cooldown points (Gear), for speed potions
+	var speed_left := 0.0        # live game: a speed potion's time left (CMB-12)
+	var speed_pts := 0.0         # its cooldown points (negative: faster)
 	var parry_left := 0.0        # simulation: Eye of the Storm's parry (every hit while it lasts)
 	var haste_left := 0.0        # simulation: Hasted (Eye of the Storm III): cooldowns run twice as fast
 
