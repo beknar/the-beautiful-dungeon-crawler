@@ -20,6 +20,7 @@ var window_control := false
 ## One line about a save slot (SaveGame.describe), set by the owning screen.
 var describe_slot: Callable = func(_slot: int) -> String: return "Empty"
 var settings: DisplaySettings
+var volume_sliders: Dictionary[String, HSlider] = {}
 var panel: PanelContainer
 var main_page: VBoxContainer
 var options_page: VBoxContainer
@@ -113,6 +114,27 @@ func _init() -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(WIDTH - 48, 0)
 	options_page.add_child(note)
+	for bus: String in ["Master", "Music", "SFX"]:   # AUD-02: volume per bus
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		var what := HudTheme.label({"Master": "Volume", "Music": "Music", "SFX": "Sound effects"}[bus], 14, HudTheme.TEXT_MUTED)
+		what.custom_minimum_size = Vector2(120, 0)
+		row.add_child(what)
+		var slider := HSlider.new()
+		slider.name = "Volume" + bus
+		slider.min_value = 0.0
+		slider.max_value = 1.0
+		slider.step = 0.05
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.custom_minimum_size = Vector2(0, 22)
+		row.add_child(slider)
+		slider.value_changed.connect(func(v: float) -> void:   # heard at once, saved when the drag ends
+			settings.volume[bus] = v
+			settings.apply_audio())
+		slider.drag_ended.connect(func(_changed: bool) -> void: _save_volume())
+		slider.focus_exited.connect(_save_volume)   # a keyboard or gamepad change
+		options_page.add_child(row)
+		volume_sliders[bus] = slider
 	back_button = _button(options_page, "Back", back)
 	options_page.visible = false
 	panel.resized.connect(_center_panel)
@@ -227,6 +249,8 @@ func _fill_options() -> void:
 		resolution_select.add_item(DisplaySettings.label(r))
 	resolution_select.select(_choices.find(settings.resolution))
 	mode_select.select(1 if settings.fullscreen else 0)
+	for bus: String in volume_sliders:
+		volume_sliders[bus].set_value_no_signal(float(settings.volume[bus]))
 	var resizable := window_control
 	mode_select.disabled = not resizable
 	resolution_select.disabled = not resizable or settings.fullscreen
@@ -247,6 +271,14 @@ func _on_resolution_selected(i: int) -> void:
 	if i >= 0 and i < _choices.size():
 		settings.resolution = _choices[i]
 		_store()
+
+
+func _save_volume() -> void:
+	if settings == null:
+		return
+	var err := settings.save(settings_path)
+	if err != OK:
+		push_warning("GameMenu: couldn't save the volume (error %d)" % err)
 
 
 func _store() -> void:

@@ -17,6 +17,7 @@ const RESOLUTIONS: Array[Vector2i] = [
 
 var fullscreen := false
 var resolution := BASE   # the window size in windowed mode; fullscreen uses the screen's own
+var volume := {"Master": 1.0, "Music": 0.8, "SFX": 1.0}   # 0-1 per bus (AUD-02, Options)
 
 
 ## Reads the saved settings. A missing, unreadable or hand-edited file gives the defaults for
@@ -31,6 +32,10 @@ static func load_from(path: String = PATH) -> DisplaySettings:
 	var r: Variant = cfg.get_value("display", "resolution", BASE)
 	if r is Vector2i and r.x >= 640 and r.y >= 400:
 		s.resolution = r
+	for bus: String in s.volume:
+		var v: Variant = cfg.get_value("audio", bus.to_lower(), s.volume[bus])
+		if v is float or v is int:
+			s.volume[bus] = clampf(float(v), 0.0, 1.0)
 	return s
 
 
@@ -39,7 +44,19 @@ func save(path: String = PATH) -> Error:
 	cfg.load(path)   # keep any other sections
 	cfg.set_value("display", "fullscreen", fullscreen)
 	cfg.set_value("display", "resolution", resolution)
+	for bus: String in volume:
+		cfg.set_value("audio", bus.to_lower(), volume[bus])
 	return cfg.save(path)
+
+
+## Sets the audio buses' volumes (0 mutes a bus).
+func apply_audio() -> void:
+	AudioDirector.ensure_buses()
+	for bus: String in volume:
+		var i := AudioServer.get_bus_index(bus)
+		if i >= 0:
+			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(float(volume[bus]), 0.0001)))
+			AudioServer.set_bus_mute(i, float(volume[bus]) <= 0.001)
 
 
 ## Window sizes that fit in `limit` pixels, plus `current` if it isn't one of them (a window the

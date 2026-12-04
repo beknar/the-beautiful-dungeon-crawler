@@ -896,6 +896,7 @@ Browsers keep some function keys for themselves (F5 reloads the page, F11 goes f
 
 - **Music.** 2–3 tracks per floor, general combat music, and boss combat music for each boss.
 - **Sound effects.** Footsteps, doors, drips, spells, hits.
+- **Built 2026-12-03** *(stand-ins, Q-113)*: the AudioDirector plays the cues the game raises (footsteps, doors, hits and misses, spells, a growl when a fight starts, pickups, drips while exploring) and crossfades exploring, combat and boss music. Options has Volume, Music and Sound-effects sliders. Every file and its licence is in `assets/MANIFEST.md`.
 
 ## 18. Technical Design Notes
 

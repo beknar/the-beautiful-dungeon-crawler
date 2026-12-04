@@ -19,6 +19,7 @@ var xp_label: Label
 var attr_labels: Dictionary[String, Label] = {}
 var attr_buttons: Dictionary[String, Button] = {}
 var _initial: Label
+var _bust_image: TextureRect
 
 
 func setup(p_world: WorldSim) -> void:
@@ -35,6 +36,12 @@ func setup(p_world: WorldSim) -> void:
 	_initial = HudTheme.label("", 48, HudTheme.BORDER_STRONG)
 	_initial.position = Vector2(30, 26)
 	bust.add_child(_initial)
+	_bust_image = TextureRect.new()   # ART-03: full size here, 96 × 118
+	_bust_image.name = "BustImage"
+	_bust_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_bust_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_bust_image.size = BUST
+	bust.add_child(_bust_image)
 	name_label = HudTheme.label("", 15, HudTheme.TEXT_BRIGHT)
 	left.add_child(name_label)
 	xp_label = HudTheme.label("", 12, HudTheme.TEXT_MUTED)
@@ -115,7 +122,8 @@ func refresh() -> void:
 	var h: CombatSim.Hero = world.combat.members[member]
 	var inv := world.inventory
 	var db := world.items
-	_initial.text = h.cls.substr(0, 1)
+	_bust_image.texture = PartyCard.bust_texture(h.cls)
+	_initial.text = h.cls.substr(0, 1) if _bust_image.texture == null else ""
 	var who := h.cls if h.name == "" else "%s, %s" % [h.name, h.cls]   # PTY-04
 	name_label.text = "%s\nLevel %d  ·  %s row" % [who, h.level, h.row.capitalize()]
 	var need := Progression.xp_to_next(world.balance, h.level)

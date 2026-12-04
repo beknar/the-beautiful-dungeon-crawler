@@ -29,6 +29,7 @@ var resting := 0.0   # seconds of rest left (SRV-03); 0 when not resting
 var trap_rng := RandomNumberGenerator.new()   # trap, door and search checks (TIL-02..04), kept with the floor
 var dialog: Dictionary = {}   # an open dialogue: {title, text, options: {key: label}, quest} (QST-01); {} when none
 var auto_path: Array[Vector2i] = []   # a walk the party is taking, next tile first (MOV-10)
+var sounds: Array[String] = []   # sound cues since the view last looked (AUD-02, AudioDirector): step, door_open, ...
 var _walk_seen := {}   # FloorMonster -> true: the monsters in sight when the walk began
 var _checked_traps := {}   # tile -> true: traps and secret doors already checked from where the party stands
 ## Where this floor's survivor waits to join (PTY-04), or (-1, -1). Walking into them sets
@@ -54,6 +55,7 @@ const LOOT_SALT := 0x2c1b3c6d
 const RECRUIT_SALT := 0x68e31da4
 const DROP_SALT := 0x1b873593
 const TRAP_SALT := 0x3c6ef372
+const SOUNDS_KEPT := 32
 const CHECK_S := 1.0   # seconds a search, a disarm or a bash takes (proposed, Q-110)
 const GOLD := "gold"   # a pile entry of gold coins: its count is the amount (ECO-01)
 const SURVIVOR := "survivor"
@@ -398,6 +400,8 @@ func _tick() -> void:
 	_tick_survival(clock.tick_s)
 	_tick_torch(clock.tick_s)
 	_tick_walk()
+	if sounds.size() > SOUNDS_KEPT:   # nothing is listening (a tool, a test): keep only the latest
+		sounds = sounds.slice(sounds.size() - SOUNDS_KEPT)
 	update_encumbrance()
 	_drain_events()
 
@@ -592,6 +596,7 @@ func interact() -> bool:
 	var ok := party.interact()
 	if ok:
 		automap.reveal(map, party.pos, light_radius)
+		sounds.append("door_open" if map.get_tile(ahead) == FloorMap.Tile.DOOR_OPEN else "door_close")
 	_drain_events()
 	return ok
 
@@ -974,6 +979,7 @@ func _after_move() -> void:
 		travel = 0   # a step buffered on the stairs took the party off them again
 	if party.pos != _checked_pos:
 		_checked_pos = party.pos
+		sounds.append("step")
 		for h in combat.alive_members():   # Bleeding: the damage doubles on a tile the bleeder moves onto (GDD §8.4)
 			if Status.has(h.fx, "bleeding"):
 				var extra := 0.0
@@ -1060,6 +1066,7 @@ func pick_up() -> void:
 	pile["items"] = left
 	loot_revision += 1
 	if not found.is_empty():
+		sounds.append("pickup")
 		add_message("Found: %s." % ", ".join(found))
 		_item_result("")
 	for id in collected:   # QST-01: a collect step
@@ -1165,6 +1172,8 @@ func _drain_events() -> void:
 	for text in combat.messages:
 		add_message(text)
 	combat.messages.clear()
+	sounds.append_array(combat.sounds)
+	combat.sounds.clear()
 	drop_pending()
 
 
