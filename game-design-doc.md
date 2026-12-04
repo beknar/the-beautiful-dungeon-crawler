@@ -892,6 +892,8 @@ Browsers keep some function keys for themselves (F5 reloads the page, F11 goes f
 - **Class art reference.** `I:\game assets\3d unity samples\the beautiful dungeon crawler` holds front, side and back turnarounds for all five classes: `soldier`, `doctor`, `assassin`, `occultist`, `martialartist` (`*-front.webp`, `*-side.webp`, `*-back.webp`).
 - **Asset sources** are listed in `AGENTS.md`. Licenses must be confirmed before anything ships.
 
+**Portraits, built 2026-12-03:** stand-in busts, the head and shoulders of each class's front turnaround (cleared to ship by the project lead, Q-113), tinted by the member's looks, with a breathing motion and a shake and red wash when hit. Real animated busts come later.
+
 ## 17. Audio
 
 - **Music.** 2–3 tracks per floor, general combat music, and boss combat music for each boss.
