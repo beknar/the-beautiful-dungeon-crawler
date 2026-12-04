@@ -701,7 +701,7 @@ func _build_full_map() -> void:
 	full_map.fit_whole_floor = true
 	full_map.position = Vector2(PAD, PAD)
 	full_map.size = Vector2(1440 - PAD * 2, 900 - PAD * 2)
-	full_map.tooltip_text = "Click to close (M)"
+	full_map.tooltip_text = "Click a tile to walk there, anywhere else to close (M)"
 	full_map.tile_clicked.connect(_on_full_map_click)
 	full_map.visible = false
 	add_child(full_map)
@@ -725,6 +725,8 @@ func _on_full_map_click(tile: Vector2i) -> void:
 
 ## A party card dropped on another (PTY-06): that member moves to its place, and the bar is rebuilt.
 func _on_member_moved(from: int, to: int) -> void:
+	if from == to:
+		return   # dropped back on its own card
 	var why := world.reorder(from, to)
 	if why != "":
 		world.add_message(why + ".")

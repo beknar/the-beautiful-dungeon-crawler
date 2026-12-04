@@ -567,8 +567,11 @@ func _use(h: CombatSim.Hero, i: int, slot: int) -> void:
 		combat.inventory.take_one(place)
 		return
 	if _kind_of(s.id) == "speed_potion":   # CMB-12: its cooldown points for SPEED_POTION_S (Q-35 open)
+		var pts := float(it["points"])
+		if h.speed_left > 0.0:   # a weaker one doesn't undo a stronger one: the stronger points, a fresh time
+			pts = minf(pts, h.speed_pts)
 		h.speed_left = float(combat.balance.c("SPEED_POTION_S"))
-		h.speed_pts = float(it["points"])
+		h.speed_pts = pts
 		combat.messages.append("The %s drinks a %s: faster for %d s." % [h.cls, name, roundi(h.speed_left)])
 		combat.inventory.take_one(place)
 		return

@@ -40,7 +40,7 @@ func _ready() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		update_layout()
-		tile_clicked.emit(Vector2i(((event as InputEventMouseButton).position - _origin) / _px))
+		tile_clicked.emit(Vector2i((((event as InputEventMouseButton).position - _origin) / _px).floor()))
 		clicked.emit()
 		accept_event()
 

@@ -45,7 +45,36 @@ func test_speed_potions() -> void:   # CMB-12
 		float(balance.c("CD_POINT")), balance.c("CD_SUM_CLAMP")), 0.001, "inside the gear's clamp")
 	_run(w, float(balance.c("SPEED_POTION_S")) + 0.5)
 	assert_almost_eq(w.combat.action_cd(h), cd, 0.001, "wears off")
-	assert_ne(w.combat.get_actions().item_slot(SOLDIER), slot, "never the smart pick")
+	for k in w.inventory.packs[SOLDIER].size():   # only a speed potion left to use
+		w.inventory.packs[SOLDIER][k] = null
+	w.inventory.add(SOLDIER, "small_speed_potion", 1)
+	h.hp = 1.0
+	assert_eq(w.combat.get_actions().item_slot(SOLDIER), -1, "never the smart pick")
+	assert_string_contains(w.items.describe("small_speed_potion"), "cooldown points")
+
+
+func test_a_weaker_speed_potion_keeps_the_stronger() -> void:   # review fix
+	var w := _world(["#####", "#.@.#", "#####"])
+	var h: CombatSim.Hero = w.combat.members[SOLDIER]
+	for id in ["legendary_speed_potion", "small_speed_potion"]:
+		w.inventory.add(SOLDIER, id, 1)
+		var slot := -1
+		for k in w.inventory.packs[SOLDIER].size():
+			var s: Inventory.Stack = w.inventory.packs[SOLDIER][k]
+			if s != null and s.id == id:
+				slot = k
+		w.combat.members[SOLDIER].cd = 0.0
+		assert_true(w.use_item_at(SOLDIER, slot))
+	assert_eq(h.speed_pts, -8.0)
+
+
+func test_a_walk_goes_around_found_traps() -> void:   # review fix
+	var w := _world(["#######", "#@....#", "#.###.#", "#.....#", "#######"])
+	for i in w.automap.seen.size():
+		w.automap.seen[i] = 1
+	w.map.traps[Vector2i(3, 1)] = {"found": true, "armed": true}
+	assert_eq(w.walk_to(Vector2i(5, 1)), "")
+	assert_false(w.auto_path.has(Vector2i(3, 1)), "the long way round")
 
 
 func test_click_to_walk() -> void:   # MOV-10

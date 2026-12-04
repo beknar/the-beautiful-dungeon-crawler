@@ -29,7 +29,7 @@ var resting := 0.0   # seconds of rest left (SRV-03); 0 when not resting
 var trap_rng := RandomNumberGenerator.new()   # trap, door and search checks (TIL-02..04), kept with the floor
 var dialog: Dictionary = {}   # an open dialogue: {title, text, options: {key: label}, quest} (QST-01); {} when none
 var auto_path: Array[Vector2i] = []   # a walk the party is taking, next tile first (MOV-10)
-var _walk_seen := 0   # monsters in sight when the walk began
+var _walk_seen := {}   # FloorMonster -> true: the monsters in sight when the walk began
 var _checked_traps := {}   # tile -> true: traps and secret doors already checked from where the party stands
 ## Where this floor's survivor waits to join (PTY-04), or (-1, -1). Walking into them sets
 ## `recruit_met`; the screen then asks who they are and calls recruit().
@@ -875,11 +875,14 @@ func walk_to(to: Vector2i) -> String:
 			while p != party.pos:
 				auto_path.push_front(p)
 				p = came[p]
-			_walk_seen = visible_monsters().size()
+			_walk_seen.clear()
+			for vm in visible_monsters():
+				_walk_seen[vm] = true
 			return ""
 		for d in FloorMap.DIRS:
 			var q: Vector2i = p + d
-			if came.has(q) or not automap.is_seen(q) or map.blocks_move(q) or party.occupied.has(q):
+			if came.has(q) or not automap.is_seen(q) or map.blocks_move(q) or party.occupied.has(q) \
+					or (map.traps.has(q) and bool(map.traps[q]["found"]) and bool(map.traps[q]["armed"])):   # around found traps
 				continue
 			came[q] = p
 			queue.append(q)
@@ -894,10 +897,11 @@ func _tick_walk() -> void:
 	if combat.active or resting > 0.0 or not dialog.is_empty():
 		auto_path.clear()
 		return
-	if visible_monsters().size() > _walk_seen:   # a threat appears
-		auto_path.clear()
-		add_message("You stop: something's out there.")
-		return
+	for vm in visible_monsters():   # a threat appears: any monster not in sight when the walk began
+		if not _walk_seen.has(vm):
+			auto_path.clear()
+			add_message("You stop: something's out there.")
+			return
 	if auto_path[0] == party.pos:
 		auto_path.pop_front()
 		if auto_path.is_empty():
@@ -926,13 +930,14 @@ func reorder(from: int, to: int) -> String:
 	var n := combat.members.size()
 	if from < 0 or to < 0 or from >= n or to >= n:
 		return "No one there"
+	if from == to:
+		return ""   # nothing moves
 	if combat.members[to].row != combat.members[from].row:
 		combat.members[from].row = combat.members[to].row
-	if from != to:
-		for list: Array in [campaign.members, campaign.orders, campaign.base, inventory.packs, inventory.worn, inventory.classes]:
-			var v: Variant = list[from]
-			list.remove_at(from)
-			list.insert(to, v)
+	for list: Array in [campaign.members, campaign.orders, campaign.base, inventory.packs, inventory.worn, inventory.classes]:
+		var v: Variant = list[from]
+		list.remove_at(from)
+		list.insert(to, v)
 	combat.queued.clear()
 	combat.get_actions().item_choice.clear()
 	combat.get_actions().cd_total.clear()
