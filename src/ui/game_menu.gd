@@ -128,10 +128,11 @@ func _init() -> void:
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slider.custom_minimum_size = Vector2(0, 22)
 		row.add_child(slider)
-		slider.value_changed.connect(func(v: float) -> void:
+		slider.value_changed.connect(func(v: float) -> void:   # heard at once, saved when the drag ends
 			settings.volume[bus] = v
-			settings.apply_audio()
-			settings.save(settings_path))
+			settings.apply_audio())
+		slider.drag_ended.connect(func(_changed: bool) -> void: _save_volume())
+		slider.focus_exited.connect(_save_volume)   # a keyboard or gamepad change
 		options_page.add_child(row)
 		volume_sliders[bus] = slider
 	back_button = _button(options_page, "Back", back)
@@ -270,6 +271,14 @@ func _on_resolution_selected(i: int) -> void:
 	if i >= 0 and i < _choices.size():
 		settings.resolution = _choices[i]
 		_store()
+
+
+func _save_volume() -> void:
+	if settings == null:
+		return
+	var err := settings.save(settings_path)
+	if err != OK:
+		push_warning("GameMenu: couldn't save the volume (error %d)" % err)
 
 
 func _store() -> void:

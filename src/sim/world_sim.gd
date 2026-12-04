@@ -55,6 +55,7 @@ const LOOT_SALT := 0x2c1b3c6d
 const RECRUIT_SALT := 0x68e31da4
 const DROP_SALT := 0x1b873593
 const TRAP_SALT := 0x3c6ef372
+const SOUNDS_KEPT := 32
 const CHECK_S := 1.0   # seconds a search, a disarm or a bash takes (proposed, Q-110)
 const GOLD := "gold"   # a pile entry of gold coins: its count is the amount (ECO-01)
 const SURVIVOR := "survivor"
@@ -399,6 +400,8 @@ func _tick() -> void:
 	_tick_survival(clock.tick_s)
 	_tick_torch(clock.tick_s)
 	_tick_walk()
+	if sounds.size() > SOUNDS_KEPT:   # nothing is listening (a tool, a test): keep only the latest
+		sounds = sounds.slice(sounds.size() - SOUNDS_KEPT)
 	update_encumbrance()
 	_drain_events()
 

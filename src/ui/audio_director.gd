@@ -35,6 +35,8 @@ var _playing := ""   # the track playing now
 var _fade := 0.0
 var _drip_in := 6.0
 var _streams := {}
+var _next_voice := 0
+var _out_from := MUSIC_DB
 
 
 func _ready() -> void:
@@ -96,11 +98,14 @@ func play(cue: String, volume_db := 0.0) -> void:
 	var stream := _stream(SFX_DIR + String(files[rng.randi() % files.size()]))
 	if stream == null:
 		return
-	var voice: AudioStreamPlayer = _voices[0]
+	var voice: AudioStreamPlayer = null
 	for v in _voices:
 		if not v.playing:
 			voice = v
 			break
+	if voice == null:   # all busy: the next in turn, so the oldest sound gives way
+		voice = _voices[_next_voice]
+		_next_voice = (_next_voice + 1) % _voices.size()
 	voice.stream = stream
 	voice.volume_db = volume_db
 	voice.pitch_scale = rng.randf_range(0.94, 1.06)
@@ -114,6 +119,7 @@ func _update_music(delta: float) -> void:
 		var stream := _stream(MUSIC_DIR + String(MUSIC[want]))
 		if stream != null:
 			_music.reverse()   # the new track goes on the other player and fades in
+			_out_from = _music[1].volume_db   # the old one fades from wherever it is (it may be mid-fade)
 			_music[0].stream = stream
 			if stream is AudioStreamOggVorbis:
 				(stream as AudioStreamOggVorbis).loop = true
@@ -124,7 +130,7 @@ func _update_music(delta: float) -> void:
 		_fade = maxf(0.0, _fade - delta)
 		var t := 1.0 - _fade / FADE_S
 		_music[0].volume_db = lerpf(-40.0, MUSIC_DB, t)
-		_music[1].volume_db = lerpf(MUSIC_DB, -60.0, t)
+		_music[1].volume_db = lerpf(_out_from, -60.0, t)
 		if _fade <= 0.0:
 			_music[1].stop()
 

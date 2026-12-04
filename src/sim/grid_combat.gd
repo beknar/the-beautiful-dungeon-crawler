@@ -441,6 +441,7 @@ func _monster_attack(m: FloorMonster, world_dir: int, shot := false) -> void:
 	if target == null:
 		return
 	if Status.has(m.fx, "blinded") and rng.randf() < Status.amt(m.fx, "blinded"):
+		sounds.append("swing")
 		messages.append("The %s swings blindly and misses." % m.name)
 		return
 	var r: int
@@ -450,6 +451,7 @@ func _monster_attack(m: FloorMonster, world_dir: int, shot := false) -> void:
 	else:
 		r = Rules.roll_hit(rng, m.stats.atk, roundi(target.ac), float(balance.c("CRIT_CHANCE")))
 	if r == Rules.Roll.MISS:
+		sounds.append("swing")
 		messages.append("The %s misses the %s." % [m.name, target.cls])
 		return
 	var crit := float(balance.c("CRIT_MULT")) if r == Rules.Roll.CRIT else 1.0
@@ -488,7 +490,8 @@ func hit_member(h: CombatSim.Hero, raw: float, crit_mult: float, rel: int, from:
 		Status.apply(h.fx, "wounded", 6.0, float(balance.c("WOUNDED_HEALING_CUT")))
 	dmg = Status.absorb(h.fx, dmg)
 	damage_member(h, dmg)
-	sounds.append("hit")
+	if sounds.is_empty() or sounds[sounds.size() - 1] != "hit":   # an area attack makes one sound, not one per member
+		sounds.append("hit")
 	return dmg
 
 
@@ -564,6 +567,7 @@ func _land_timed(m: FloorMonster, t: Dictionary) -> void:
 		var target: CombatSim.Hero = pool[rng.randi() % pool.size()]
 		var r := Rules.roll_hit(rng, m.stats.atk, roundi(target.ac), float(balance.c("CRIT_CHANCE")))
 		if r == Rules.Roll.MISS:
+			sounds.append("swing")
 			messages.append("The %s misses the %s." % [m.name, target.cls])
 			return
 		if hit_member(target, raw, float(balance.c("CRIT_MULT")) if r == Rules.Roll.CRIT else 1.0, rel, m, "melee") >= 0.0:

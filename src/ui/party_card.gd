@@ -243,7 +243,6 @@ func _resource_name() -> String:   # CLS-03; short forms fit the card's narrow c
 	return "STA"
 
 
-## Applies the border for the current state; does nothing unless the state changed.
 ## The bust's animation (ART-03, UI-07; placeholder until animated busts arrive): a slow breath while
 ## well; when hit, a grimace: a shake and a red wash for as long as the card flashes; still when down.
 func _animate_bust(dt: float) -> void:
@@ -262,6 +261,7 @@ func _animate_bust(dt: float) -> void:
 	_bust.modulate = tint
 
 
+## Applies the border for the current state; does nothing unless the state changed.
 func _style() -> void:
 	if _styles.is_empty():
 		_styles["normal"] = HudTheme.box(HudTheme.PANEL, HudTheme.BORDER, HudTheme.PANEL_RADIUS, 1)

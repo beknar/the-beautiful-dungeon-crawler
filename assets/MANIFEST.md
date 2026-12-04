@@ -38,7 +38,7 @@ Ninja Adventure's music is a retro chiptune style, used until music in the game'
 
 ## Portraits (ART-03; added 2026-12-03)
 
-Stand-in busts: the head and shoulders of each class's front turnaround, 96 × 118. Real animated busts replace them later (Q-113).
+Stand-in busts: the head and shoulders of each class's front turnaround, 96 × 118. Real animated busts replace them later (Q-113). **Not committed:** the turnarounds have no licence text, so the busts are made locally by `tools/make_portraits.gd` (git-ignored) until the project lead confirms they may ship. Without them the cards show the class's initial.
 
 | File | Source | Pack | Licence | Author |
 |---|---|---|---|---|
