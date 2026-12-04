@@ -80,6 +80,8 @@ func apply(h: CombatSim.Hero, worn: Dictionary, base: Dictionary) -> void:
 		Progression.derive(balance, h, ring_bonus(worn, "dex"))
 		h.hp = hp_now
 		h.res = res_now
+		if main != null:   # a weapon's own bonus to hit (The Commander's Sword, GDD §11.7a)
+			h.atk += int(db.item(main.id).get("hit_bonus", 0))
 	var hp_bonus := ring_bonus(worn, "hp")
 	var magic_bonus := ring_bonus(worn, "magic")
 	h.max_hp = float(base["max_hp"]) * (1.0 + hp_bonus)

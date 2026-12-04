@@ -18,6 +18,8 @@ const SURVIVOR := Color("#bfe3ef")
 const SHRINE := Color("#8fd19e")   # a safe room's shrine (DGN-09)
 const LOCKED := Color("#8a8f99")   # a locked or barred door (TIL-03)
 const TRAP := Color("#e0503a")     # a found trap (TIL-04)
+const QUEST_THING := Color("#e0b85a")   # a quest NPC or thing (QST-01)
+const STAR := Color("#ffe27a")     # the tracked quest's next target (UI-08 quest marker)
 const TITLE_H := 40.0   # full map only
 
 var world: WorldSim
@@ -44,10 +46,19 @@ func _process(_delta: float) -> void:
 	if world == null or not is_visible_in_tree():
 		return
 	var key := [world.party.pos, world.party.facing, world.automap.seen_count(), world.map.revision,
-		world.loot_revision, world.recruit_pos, size]
+		world.loot_revision, world.recruit_pos, size, str(world.campaign.quests.state) + world.campaign.quests.tracked if world.campaign != null else ""]
 	if key != _drawn_key:
 		_drawn_key = key
 		queue_redraw()
+
+
+## A five-pointed star centred on c (a quest marker).
+func _star(c: Vector2, r: float) -> void:
+	var pts := PackedVector2Array()
+	for k in 10:
+		var a := -PI / 2.0 + k * PI / 5.0
+		pts.append(c + Vector2(cos(a), sin(a)) * (r if k % 2 == 0 else r * 0.45))
+	draw_colored_polygon(pts, STAR)
 
 
 ## Works out where tile (0, 0) goes and how big a tile is, for this size and party position.
@@ -103,6 +114,19 @@ func _draw() -> void:
 			var r := Rect2(_origin + Vector2(p) * _px, Vector2(_px, _px)).grow(-_px * 0.2)
 			draw_line(r.position, r.end, TRAP, maxf(1.0, _px * 0.15))
 			draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), TRAP, maxf(1.0, _px * 0.15))
+	var targets := world.campaign.quests.tracked_targets() if world.campaign != null else []
+	for p: Vector2i in map.objects:   # quest NPCs and things (QST-01), and the tracked quest's stars
+		if not auto.is_seen(p):
+			continue
+		var o: Dictionary = map.objects[p]
+		var c := _origin + (Vector2(p) + Vector2(0.5, 0.5)) * _px
+		if String(o["kind"]) != "mark":
+			draw_circle(c, maxf(1.5, _px * 0.32), QUEST_THING)
+		if String(o["id"]) in targets and not bool(o.get("done", false)):
+			_star(c, maxf(3.0, _px * 0.55))
+	for pile in world.loot:   # the tracked quest's item, if it's been seen
+		if auto.is_seen(pile["pos"]) and (pile["items"] as Array).any(func(e): return String(e["id"]) in targets):
+			_star(_origin + (Vector2(pile["pos"]) + Vector2(0.5, 0.5)) * _px, maxf(3.0, _px * 0.55))
 	for pile in world.loot:   # a dot on each seen tile that still holds loot
 		var p: Vector2i = pile["pos"]
 		if auto.is_seen(p) and not (pile["items"] as Array).is_empty():

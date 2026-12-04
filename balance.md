@@ -326,7 +326,7 @@ HP grows in a straight line. Every floor is in `data/balance.json`.
 | 15 | 5 | 5737 | 26.9 |
 | 20 | 5 | 6462 | 63.7 |
 | 25 | 5 | 7792 | 96.1 |
-| 30 | 5 | 10541 | 173.7 |
+| 30 | 5 | 10541 | 182.4 |
 
 ---
 

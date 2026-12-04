@@ -1,0 +1,62 @@
+{
+  "_about": "Quests (QST-01, QST-08; GDD §12). Each quest has a type (main, main_choice, side, class, bounty), a giver, steps and a reward. A step's type says how it advances (AGENTS.md principle 5): 'talk' (talk to an NPC object), 'collect' (an item reaches a pack), 'use' (Space on N objects of a kind, maybe needing something), 'inspect' (walk onto N marks), 'reach' (stand on or next to an object), 'defeat' (a monster of a type dies), 'choice' (Space on an object offers the choices, each with its effect). 'objects' are what the floor generator places for the quest: npc and interactable objects block their tile like a shrine; marks lie on the floor; items are loot piles; a monster is a spawn; 'room' picks where: near_start, far, locked (behind a door its key opens), hidden (a dead-end room behind a secret door). Quest XP: each quest on a floor gives every conscious member an equal share of the 20% of a level that quests give (balance.md §3). The floor-1 designs fill gaps in GDD §12 and are proposed (Q-111).",
+  "quests": {
+    "find_a_way_out": {
+      "name": "Find a Way Out", "type": "main", "giver": "old_man", "floor": 0,
+      "summary": "The Old Man says the only way out is down, through all thirty floors.",
+      "steps": [{"type": "reach", "object": "exit", "text": "Leave the dungeon"}],
+      "reward": {"xp": false, "text": "You get to live"}
+    },
+    "drowned_bell": {
+      "name": "The Drowned Bell", "type": "main_choice", "giver": "old_man", "floor": 1,
+      "summary": "In 1952 a storm-drain flood drowned the pump-station workers. Their ghosts haunt the sewer, and the old flood bell still hangs in the pump house.",
+      "steps": [
+        {"type": "collect", "item": "pump_house_key", "text": "Find the pump-house key"},
+        {"type": "use", "object": "pilot_flame", "count": 3, "needs": "fire", "text": "Relight the gas pilot flames"},
+        {"type": "choice", "object": "flood_bell", "text": "Ring the flood bell, or free the ghosts",
+         "choices": {
+           "ring": {"label": "Ring the flood bell", "text": "The bell's toll opens the floodgates. Water roars through the pipes and the drowned workers' ghosts are swept away. The curse lifts.", "flag": "bell_rung"},
+           "free": {"label": "Free the ghosts", "text": "You let the bell hang silent. The ghosts drift out of the pump house, free, and the curse goes with them into the deep.", "flag": "ghosts_freed"}
+         }}
+      ],
+      "reward": {"xp": true, "text": "Ending branch"},
+      "objects": [
+        {"id": "old_man", "kind": "npc", "name": "The Old Man", "room": "near_start",
+         "talk": "Lost down here too? The only way out is down. And listen: the old flood bell in the pump house. The drowned workers still wait by it. Find the pump-house key, light the boilers' pilot flames, and you'll know what to do."},
+        {"id": "pump_house_key", "kind": "item", "room": "far"},
+        {"id": "pilot_flame", "kind": "interactable", "name": "a cold pilot flame", "room": "locked", "count": 3, "key": "pump_house_key"},
+        {"id": "flood_bell", "kind": "interactable", "name": "the flood bell", "room": "locked"}
+      ]
+    },
+    "missing_patrol": {
+      "name": "The Missing Patrol", "type": "side", "giver": "police_radio", "floor": 1,
+      "summary": "A police patrol went down after reports of things in the sewers. Its radio still crackles.",
+      "steps": [
+        {"type": "talk", "object": "police_radio", "text": "Listen to the police radio"},
+        {"type": "inspect", "object": "clue", "count": 4, "text": "Follow the patrol's trail"},
+        {"type": "reach", "object": "patrol", "text": "Find the patrol"}
+      ],
+      "reward": {"xp": true, "gold": "large", "text": "Gold"},
+      "objects": [
+        {"id": "police_radio", "kind": "npc", "name": "a crackling police radio", "room": "any",
+         "talk": "…unit seven, do you copy? …tracks heading east… maintenance hatch… *static*"},
+        {"id": "clue", "kind": "mark", "count": 4, "trail": "patrol",
+         "texts": ["A dropped flashlight, still on. Its beam points onward.", "A body-cam, its housing cracked. The last frames show a narrow passage.", "Deep scratch marks along the wall.", "A blood trail leads to a bare stretch of wall."]},
+        {"id": "patrol", "kind": "interactable", "name": "the missing patrol", "room": "hidden",
+         "talk": "The patrol didn't make it. Their gear is still here, and the station's reward is in a sealed envelope on the sergeant's vest."}
+      ]
+    },
+    "commanders_sword": {
+      "name": "The Commander's Sword", "type": "class", "class": "Soldier", "floor": 1,
+      "summary": "A National Guard unit came down here and never came out. Its commander has turned into something else, and he still carries his dress sabre.",
+      "steps": [
+        {"type": "defeat", "monster": "the_commander", "text": "Defeat The Commander"},
+        {"type": "collect", "item": "the_commanders_sword", "text": "Take the sabre"}
+      ],
+      "reward": {"xp": true, "text": "The Commander's Sword"},
+      "objects": [
+        {"id": "the_commander", "kind": "monster", "room": "far", "drops": "the_commanders_sword"}
+      ]
+    }
+  }
+}

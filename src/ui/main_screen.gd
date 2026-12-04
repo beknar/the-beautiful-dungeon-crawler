@@ -50,6 +50,9 @@ var cards: Array[PartyCard] = []
 var selected := 0
 var _shown_messages := 0
 var pause_banner: PanelContainer
+var quest_panel: QuestPanel
+var dialog_screen: DialogScreen
+var _paused_before_dialog := false
 var rest_banner: PanelContainer
 var _rest_label: Label
 var menu: GameMenu
@@ -156,6 +159,10 @@ func _process(delta: float) -> void:
 	if world.recruit_met:   # the party walked into a survivor (PTY-04)
 		world.recruit_met = false
 		open_recruit()
+	if not world.dialog.is_empty() and not dialog_screen.visible and not menu.visible:   # QST-01: a quest dialogue
+		_paused_before_dialog = world.clock.paused
+		world.clock.set_paused(true)
+		dialog_screen.open(world.dialog)
 	_repeat_held_move()
 	_refresh(delta)
 
@@ -224,6 +231,12 @@ func _on_recruit_declined() -> void:
 	world.add_message("The survivor waits here for now.")
 
 
+func _on_dialog_answered(choice: String) -> void:
+	dialog_screen.close()
+	world.answer_dialog(choice)
+	world.clock.set_paused(_paused_before_dialog)
+
+
 func new_game() -> void:
 	var rng := RandomNumberGenerator.new()   # only the new campaign's seed is random
 	rng.randomize()
@@ -234,6 +247,9 @@ func new_game() -> void:
 ## list (GDD §15) is a single press too. The stick sends a stream of motion events, so it isn't
 ## handled here: _repeat_held_move reads it as a held direction instead.
 func _unhandled_input(event: InputEvent) -> void:
+	if dialog_screen.visible:   # a dialogue takes every key it doesn't use itself (QST-01)
+		get_viewport().set_input_as_handled()
+		return
 	if recruit_screen.visible:   # the recruitment screen takes every key; Esc, Start or B is "Not now"
 		if event.is_action_pressed("menu") or event.is_action_pressed("ui_cancel"):
 			_on_recruit_declined()
@@ -653,7 +669,9 @@ func _build_right_column() -> void:
 	minimap.tooltip_text = "Click to open the full map (M)"
 	minimap.clicked.connect(toggle_full_map)
 	v.add_child(minimap)
-	add_child(_placeholder("Quests", QUEST_RECT, "QUESTS", "No quests yet."))
+	quest_panel = QuestPanel.new()   # UI-09
+	add_child(quest_panel)
+	quest_panel.setup(world, QUEST_RECT)
 	inventory_panel = InventoryPanel.new()
 	inventory_panel.name = "Inventory"
 	inventory_panel.position = INVENTORY_RECT.position
@@ -766,6 +784,9 @@ func _build_menu() -> void:
 	recruit_screen.joined.connect(_on_recruit_joined)
 	recruit_screen.declined.connect(_on_recruit_declined)
 	add_child(recruit_screen)
+	dialog_screen = DialogScreen.new()
+	dialog_screen.answered.connect(_on_dialog_answered)
+	add_child(dialog_screen)
 	menu = GameMenu.new()
 	menu.closed.connect(_on_menu_closed)
 	menu.describe_slot = func(slot: int) -> String: return SaveGame.describe(saves_dir, slot)
@@ -781,7 +802,7 @@ func _refresh(delta: float) -> void:
 	var dir := FloorMap.DIR_NAMES[world.party.facing]
 	compass.text = "%s  ·  %s" % [dir, world.dungeon.floor_name(world.floor_num)]
 	facing_label.text = "Facing %s" % dir.substr(0, 1)
-	pause_banner.visible = world.clock.paused and not menu.visible and not recruit_screen.visible
+	pause_banner.visible = world.clock.paused and not menu.visible and not recruit_screen.visible and not dialog_screen.visible
 	rest_banner.visible = world.resting > 0.0 and not pause_banner.visible
 	if rest_banner.visible:
 		_rest_label.text = "RESTING  ·  %d s" % ceili(world.resting)

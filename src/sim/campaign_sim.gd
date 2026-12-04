@@ -282,6 +282,11 @@ func _modifiers(ctx: CombatSim.Context) -> void:
 func _make_monsters(f: int, kind: String, alive_n: int) -> Array:
 	var row := data.row(f)
 	var list: Array = []
+	if kind == "miniboss":   # a floor's quest miniboss (SIM_MINIBOSSES, QST-08)
+		var mb := CombatSim.make_typed(data, row, String(c("SIM_MINIBOSSES")[str(f)]))
+		mb.dir = 0
+		list.append(mb)
+		return list
 	if kind == "boss":
 		var b := CombatSim.Monster.new()
 		b.tier = 5
@@ -412,7 +417,7 @@ func _fight_once(f: int, kind: String, st: Dictionary, first: bool) -> Dictionar
 
 func _new_stats(f: int) -> Dictionary:
 	var fights := {}
-	for kind in ["regular", "elite", "wanderer", "boss"]:
+	for kind in ["regular", "elite", "wanderer", "boss", "miniboss"]:
 		fights[kind] = {"n": 0, "dur": 0.0, "gross_pct": 0.0, "net_pct": 0.0, "fallen_fights": 0, "won": 0}
 	return {"floor": f, "fights": fights, "wipes": 0, "rests": 0, "short_rests": 0, "rest_blocked": 0,
 		"shrine_revives": 0, "potions_used": 0, "food_found": 0.0, "food_eaten": 0.0, "trap_hp": 0.0,
@@ -430,6 +435,8 @@ func _play_floor(f: int) -> Dictionary:
 		var tmp = kinds[i]
 		kinds[i] = kinds[j]
 		kinds[j] = tmp
+	if (c("SIM_MINIBOSSES") as Dictionary).has(str(f)):   # its quest miniboss, in the floor's second half
+		kinds.insert(rng.randi_range(kinds.size() / 2, kinds.size()), "miniboss")
 	var n := kinds.size()
 	var minutes := LootBudget.floor_minutes(data, boss_floor)
 	var walk_s := maxf(30.0, (minutes * 60.0 - n * float(c("SIM_EST_FIGHT_S")) - (180.0 if boss_floor else 0.0)) / n)

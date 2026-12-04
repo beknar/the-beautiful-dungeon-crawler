@@ -118,6 +118,7 @@ class Monster:
 	var timed_cd := 0.0       # time to its timed ability
 	var timed_windup := 0.0
 	var heal_cd := 0.0        # a medic's time to its next heal
+	var squad_called := false # a miniboss's Call the Squad is spent (The Commander, bestiary.md)
 
 	func alive() -> bool:
 		return hp > 0.0 and not fled
@@ -181,6 +182,11 @@ static func make_typed(data: BalanceData, row: Dictionary, id: String) -> Monste
 	m.ai = String(rec.get("ai", ""))
 	m.ab = (rec.get("abilities", {}) as Dictionary).duplicate(true)   # its own copy, not the shared data
 	m.move_cd = float(rec.get("move_cd_s", 0.6))
+	if bool(rec.get("miniboss", false)):   # a quest miniboss's own tuning (MINIBOSS_HP_MULT, MINIBOSS_DMG_MULT)
+		var f := str(int(row["floor"]))
+		m.max_hp *= float((data.c("MINIBOSS_HP_MULT") as Dictionary).get(f, 1.0))
+		m.hp = m.max_hp
+		m.dmg *= float((data.c("MINIBOSS_DMG_MULT") as Dictionary).get(f, 1.0))
 	if m.ab.has("timed"):
 		m.timed_cd = float(m.ab["timed"]["every_s"])
 	if m.ab.has("medic"):
@@ -363,7 +369,7 @@ func _ult_ready(h: Hero) -> bool:
 			return true
 		"big":
 			return ctx.kind == "elite" or ctx.kind == "boss"
-	if ctx.kind == "elite" or ctx.kind == "boss":
+	if ctx.kind == "elite" or ctx.kind == "boss" or ctx.kind == "miniboss":
 		return true
 	return _alive_heroes().any(func(x): return x.hp < 0.3 * x.max_hp)
 
@@ -466,6 +472,14 @@ func _after_wound(m: Monster) -> void:
 			m.curl_used = true
 			m.curl_left = float(curl["duration_s"])
 			m.cd = maxf(m.cd, m.curl_left)   # no attacks while curled up
+	if m.ab.has("call_squad") and not m.squad_called and m.hp < float(m.ab["call_squad"]["below_hp"]) * m.max_hp:
+		m.squad_called = true   # its squad crawls in from the rear
+		for k in int(m.ab["call_squad"]["count"]):
+			var add := make_typed(ctx.data, ctx.row, String(m.ab["call_squad"]["monster"]))
+			add.dir = (facing + 2) % 4
+			add.cd = ctx.rng.randf_range(0.2, add.attack_cd)
+			add.summoned = true
+			monsters.append(add)
 	if m.ab.has("flee_below") and m.hp < float(m.ab["flee_below"]) * m.max_hp:
 		m.fled = true   # gone: no kill, so no kill food
 

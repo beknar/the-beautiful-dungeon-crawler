@@ -169,7 +169,7 @@ static func aggregate(runs: Array) -> Array:
 			rest_total += float(run[f]["rests"])
 			fatigue_total += float(run[f]["fatigue_at_rest"])
 		a["fatigue_at_rest"] = fatigue_total / maxf(1.0, rest_total)
-		for kind in ["regular", "elite", "wanderer", "boss"]:
+		for kind in ["regular", "elite", "wanderer", "boss", "miniboss"]:
 			var n := 0.0
 			var dur := 0.0
 			var gross := 0.0
@@ -177,7 +177,7 @@ static func aggregate(runs: Array) -> Array:
 			var fallen := 0.0
 			var won := 0.0
 			for run in runs:
-				var k: Dictionary = run[f]["fights"][kind]
+				var k: Dictionary = run[f]["fights"].get(kind, {"n": 0, "dur": 0.0, "gross_pct": 0.0, "net_pct": 0.0, "fallen_fights": 0, "won": 0})
 				n += k["n"]
 				dur += k["dur"]
 				gross += k["gross_pct"]
@@ -219,6 +219,9 @@ static func table(rows: Array) -> String:
 		var boss: Dictionary = a["boss"]
 		var fights: float = reg["n"] + eli["n"] + a["wanderer"]["n"]
 		var boss_s := "%.0f (%s)" % [boss["dur"], _pct(boss["won"])] if boss["n"] > 0.0 else "–"
+		var mini: Dictionary = a["miniboss"]
+		if mini["n"] > 0.0:   # a floor's quest miniboss (QST-08): its fight's length and first-attempt wins
+			boss_s = "%.0f (%s) mini" % [mini["dur"], _pct(mini["won"])]
 		var per_rest := "%.1f" % (fights / a["rests"]) if a["rests"] > 0.0 else "–"
 		if a["short_rests"] >= 0.05:
 			per_rest += ", %.1f short" % a["short_rests"]

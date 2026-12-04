@@ -58,6 +58,7 @@ func _build(floor_num: int) -> FloorMap:
 	_place_doors(m)
 	_place_start_and_stairs(m, floor_num)
 	if balance != null:
+		_place_quests(m, floor_num)
 		_place_fights(m, floor_num)
 	else:
 		_place_encounters(m)
@@ -86,7 +87,8 @@ func _place_fights(m: FloorMap, floor_num: int) -> void:
 	var rooms: Array[int] = []
 	for i in m.rooms.size():
 		var c := _center(m.rooms[i])
-		if not m.rooms[i].has_point(m.start) and not m.rooms[i].has_point(m.stairs_down) and dist.has(c):
+		if not m.rooms[i].has_point(m.start) and not m.rooms[i].has_point(m.stairs_down) and dist.has(c) \
+				and not i in m.quest_rooms:
 			rooms.append(i)
 	rooms.sort_custom(func(a: int, b: int) -> bool:
 		return int(dist[_center(m.rooms[a])]) < int(dist[_center(m.rooms[b])]))
@@ -180,6 +182,224 @@ func _line_from(m: FloorMap, p: Vector2i, taken: Dictionary) -> Array[Vector2i]:
 	return out
 
 
+## The floor's quest objects (QST-08, data/quests.json `objects`; proposed placement, Q-111), in rooms kept
+## for them: an NPC near the start ("near_start") or anywhere ("any"), an item or monster in the room
+## farthest from the start ("far"), things in a room whose doorways are locked doors its quest's key
+## opens ("locked"), and things in a dead-end room behind a secret door ("hidden"); a trail of marks
+## leads from the quest's giver to the hidden room. NPCs and things stand on OBJECT tiles; marks lie on
+## the floor; items and monsters become spawns and loot the world places (`items`, `spawns`).
+func _place_quests(m: FloorMap, floor_num: int) -> void:
+	var by_room := {}   # "far" / "locked" / ... -> the room chosen for it on this floor
+	for qid: String in data.quests:
+		var q: Dictionary = data.quests[qid]
+		if int(q.get("floor", 0)) != floor_num:
+			continue
+		for o: Dictionary in q.get("objects", []):
+			var where := String(o.get("room", "any"))
+			if String(o["kind"]) == "mark":
+				continue   # trails come last, once the rooms are known
+			var r: int = by_room.get(where, -1)
+			if r < 0:
+				r = _quest_room(m, where, String(o.get("key", "")), _needs_tiles(floor_num, where))
+				if r < 0:
+					push_warning("FloorGenerator: no room for quest %s's %s" % [qid, o["id"]])
+					continue
+				by_room[where] = r
+				if not r in m.quest_rooms:
+					m.quest_rooms.append(r)
+			for k in int(o.get("count", 1)):
+				var spot := _free_inner_tile(m, m.rooms[r])
+				if spot.x < 0:
+					push_warning("FloorGenerator: no tile for quest %s's %s" % [qid, o["id"]])
+					break
+				var obj := {"id": String(o["id"]), "quest": qid, "kind": String(o["kind"]), "name": String(o.get("name", "")),
+					"key": "%s#%d" % [o["id"], k], "talk": String(o.get("talk", ""))}
+				match String(o["kind"]):
+					"npc", "interactable":
+						m.set_tile(spot, FloorMap.Tile.OBJECT)
+						m.objects[spot] = obj
+					"item":
+						obj["pos"] = spot
+						m.quest_items.append(obj)
+					"monster":
+						m.spawns.append({"monster": String(o["id"]), "pos": spot, "fight": "miniboss", "group": m.spawns.size(),
+							"wander": false, "quest": qid, "drops": String(o.get("drops", ""))})
+	for qid: String in data.quests:   # trails of marks: from the giver's tile to the hidden room's door
+		var q: Dictionary = data.quests[qid]
+		if int(q.get("floor", 0)) != floor_num:
+			continue
+		for o: Dictionary in q.get("objects", []):
+			if String(o["kind"]) == "mark":
+				_place_trail(m, qid, o, by_room)
+
+
+## A room for quest objects: "near_start", "far", "any", "locked" (its doorways become doors only `key`
+## opens) or "hidden" (a dead end whose way in becomes a secret door). The floor stays passable from the
+## start to the stairs without going in. -1 if there's none.
+## How many objects floor f's quests put in rooms of kind `where` (so the room picked has the tiles).
+func _needs_tiles(f: int, where: String) -> int:
+	var n := 0
+	for qid: String in data.quests:
+		var q: Dictionary = data.quests[qid]
+		if int(q.get("floor", 0)) != f:
+			continue
+		for o: Dictionary in q.get("objects", []):
+			if String(o.get("room", "any")) == where and String(o["kind"]) != "mark":
+				n += int(o.get("count", 1))
+	return n
+
+
+## The free inner tiles of room r (off its edge row, not its centre).
+func _inner_count(r: Rect2i) -> int:
+	var inner := r.grow(-1)
+	return maxi(0, inner.size.x * inner.size.y - (1 if inner.has_point(_center(r)) else 0))
+
+
+func _quest_room(m: FloorMap, where: String, key: String, need := 1) -> int:
+	var dist := m.reachable_from(m.start)
+	var order: Array[int] = []
+	for i in m.rooms.size():
+		if i in m.quest_rooms or m.rooms[i].has_point(m.start) or m.rooms[i].has_point(m.stairs_down) \
+				or not dist.has(_center(m.rooms[i])) or _inner_count(m.rooms[i]) < need:   # room for its objects
+			continue
+		order.append(i)
+	order.sort_custom(func(a: int, b: int) -> bool:
+		return int(dist[_center(m.rooms[a])]) < int(dist[_center(m.rooms[b])]))
+	if order.is_empty():
+		return -1
+	match where:
+		"near_start":
+			return order[0]
+		"far":
+			return order[order.size() - 1]
+		"any":
+			return order[rng.randi_range(0, order.size() - 1)]
+		"locked", "hidden":
+			var candidates := order.duplicate()
+			candidates.reverse()   # the far ones first
+			for i in candidates:
+				var ways := _room_openings(m, m.rooms[i])
+				if where == "hidden" and ways.size() != 1:
+					continue
+				if not _closing_keeps_floor(m, ways, i):
+					continue
+				for w in ways:
+					if where == "hidden":
+						m.set_tile(w, FloorMap.Tile.SECRET)
+					else:
+						m.set_tile(w, FloorMap.Tile.DOOR_CLOSED)
+						m.door_state[w] = {"lock": "locked", "key": key, "trap": false, "found": false}
+				return i
+	return -1
+
+
+## The tiles on the ring around room r that lead out of it (corridor openings and doors).
+func _room_openings(m: FloorMap, r: Rect2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for x in range(r.position.x, r.end.x):
+		for y in [r.position.y - 1, r.end.y]:
+			if not FloorMap.tile_solid(m.get_tile(Vector2i(x, y))):
+				out.append(Vector2i(x, y))
+	for y in range(r.position.y, r.end.y):
+		for x in [r.position.x - 1, r.end.x]:
+			if not FloorMap.tile_solid(m.get_tile(Vector2i(x, y))):
+				out.append(Vector2i(x, y))
+	return out
+
+
+## Whether closing `ways` (room i's doorways) still lets the party reach the stairs and every other room.
+func _closing_keeps_floor(m: FloorMap, ways: Array[Vector2i], i: int) -> bool:
+	if ways.is_empty():
+		return false
+	var saved: Array[int] = []
+	for w in ways:
+		saved.append(m.get_tile(w))
+		m.tiles[w.y * m.width + w.x] = FloorMap.Tile.WALL
+	var dist := m.reachable_from(m.start)
+	for k in ways.size():
+		m.tiles[ways[k].y * m.width + ways[k].x] = saved[k]
+	if not dist.has(m.stairs_down):
+		return false
+	for j in m.rooms.size():
+		if j != i and not dist.has(_center(m.rooms[j])) and m.get_tile(_center(m.rooms[j])) != FloorMap.Tile.SHRINE:
+			return false
+	return true
+
+
+## A free floor tile inside room r, off its edge row (so it blocks no doorway), not its centre.
+func _free_inner_tile(m: FloorMap, r: Rect2i) -> Vector2i:
+	var inner := r.grow(-1)
+	var spots: Array[Vector2i] = []
+	for y in range(inner.position.y, inner.end.y):
+		for x in range(inner.position.x, inner.end.x):
+			var p := Vector2i(x, y)
+			if m.get_tile(p) == FloorMap.Tile.FLOOR and not m.objects.has(p) and p != _center(r) \
+					and not m.spawns.any(func(s): return s["pos"] == p) and not m.quest_items.any(func(o): return o["pos"] == p):
+				spots.append(p)
+	if spots.is_empty():
+		return Vector2i(-1, -1)
+	return spots[rng.randi_range(0, spots.size() - 1)]
+
+
+## A trail of `count` marks along the way from the quest giver to the tile outside its hidden room's
+## secret door, evenly spaced (The Missing Patrol's clues).
+func _place_trail(m: FloorMap, qid: String, o: Dictionary, by_room: Dictionary) -> void:
+	var giver := Vector2i(-1, -1)
+	for p: Vector2i in m.objects:
+		if m.objects[p]["quest"] == qid and m.objects[p]["kind"] == "npc":
+			giver = p
+	var hidden: int = by_room.get("hidden", -1)
+	if giver.x < 0 or hidden < 0:
+		return
+	var door := Vector2i(-1, -1)
+	var r: Rect2i = m.rooms[hidden]
+	for y in range(r.position.y - 1, r.end.y + 1):   # the secret door on the room's ring
+		for x in range(r.position.x - 1, r.end.x + 1):
+			if m.get_tile(Vector2i(x, y)) == FloorMap.Tile.SECRET and not r.has_point(Vector2i(x, y)):
+				door = Vector2i(x, y)
+	if door.x < 0:
+		return
+	var outside := Vector2i(-1, -1)
+	for d in FloorMap.DIRS:
+		var q: Vector2i = door + d
+		if not m.rooms[hidden].has_point(q) and m.get_tile(q) == FloorMap.Tile.FLOOR:
+			outside = q
+	var path := _path(m, giver, outside)
+	var n := int(o.get("count", 1))
+	var texts: Array = o.get("texts", [])
+	for k in n:
+		if path.size() < n + 2:
+			return
+		var p: Vector2i = path[int(float(k + 1) / float(n) * (path.size() - 1))]
+		m.objects[p] = {"id": String(o["id"]), "quest": qid, "kind": "mark", "name": "",
+			"key": "%s#%d" % [o["id"], k], "talk": String(texts[k]) if k < texts.size() else ""}
+
+
+## A shortest walk from a to b (tiles, a's neighbour first, b last), around anything solid. [] if none.
+func _path(m: FloorMap, a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+	var came := {a: a}
+	var queue: Array[Vector2i] = [a]
+	var head := 0
+	while head < queue.size():
+		var p := queue[head]
+		head += 1
+		if p == b:
+			var out: Array[Vector2i] = []
+			while p != a:
+				out.push_front(p)
+				p = came[p]
+			return out
+		for d in FloorMap.DIRS:
+			var q: Vector2i = p + d
+			if came.has(q) or FloorMap.tile_solid(m.get_tile(q)) or m.get_tile(q) == FloorMap.Tile.SHRINE \
+					or (m.get_tile(q) == FloorMap.Tile.OBJECT and q != b) \
+					or String(m.door_state.get(q, {}).get("key", "")) != "":   # not through a quest's locked door
+				continue
+			came[q] = p
+			queue.append(q)
+	return []
+
+
 ## Locked, barred and trapped doors (TIL-03; DOORS in data/dungeon.json, proposed, Q-110). A barred door
 ## has its bar on one side, which can lift it; from the other side it has to be bashed.
 func _place_doors_states(m: FloorMap) -> void:
@@ -187,7 +407,7 @@ func _place_doors_states(m: FloorMap) -> void:
 	for y in m.height:
 		for x in m.width:
 			var p := Vector2i(x, y)
-			if m.get_tile(p) != FloorMap.Tile.DOOR_CLOSED:
+			if m.get_tile(p) != FloorMap.Tile.DOOR_CLOSED or m.door_state.has(p):   # a quest's keyed door stays as it is
 				continue
 			var roll := rng.randf()
 			var state := {"lock": "", "trap": false, "found": false}
@@ -266,7 +486,7 @@ func _place_safe_rooms(m: FloorMap, kind: String) -> void:
 	var free: Array[int] = []
 	for i in m.rooms.size():
 		var c := _center(m.rooms[i])
-		if taken.has(i) or m.rooms[i].has_point(m.start) or m.rooms[i].has_point(m.stairs_down) \
+		if taken.has(i) or i in m.quest_rooms or m.rooms[i].has_point(m.start) or m.rooms[i].has_point(m.stairs_down) \
 				or not dist.has(c) or m.get_tile(c) != FloorMap.Tile.FLOOR:
 			continue
 		free.append(i)

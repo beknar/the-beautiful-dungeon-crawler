@@ -163,7 +163,13 @@ REST_MEAL_SATIETY = 20          # every rest, each member eats a meal of 20 sati
 REST_HP_BASE, REST_HP_PER_CON_MOD = 0.60, 0.05  # rest restores 60% + 5% per CON mod of max HP
 REST_DURATION_S = 20
 FATIGUE_PER_MIN = 3.0
-FATIGUE_PER_FIGHT = {"regular": 2.0, "wanderer": 1.0, "elite": 5.0, "boss": 15.0}
+FATIGUE_PER_FIGHT = {"regular": 2.0, "wanderer": 1.0, "elite": 5.0, "miniboss": 5.0, "boss": 15.0}   # miniboss: as an elite (proposed, Q-111)
+# A floor's quest miniboss, fought once there (QST-08): floor -> monster type (data/monsters.json). The Commander
+# is a tier 5 (TIERS) with its own abilities. Proposed, Q-111.
+SIM_MINIBOSSES = {"1": "the_commander"}
+# Miniboss tuning by floor, on top of its tier's (as BOSS_HP_MULT and BOSS_DMG_MULT are for floor bosses).
+MINIBOSS_HP_MULT = {"1": 0.6}
+MINIBOSS_DMG_MULT = {"1": 0.9}
 TIRED_AT, EXHAUSTED_AT, COLLAPSE_AT = 50, 75, 100
 FATIGUE_COOLDOWN_PENALTY = {"tired": 0.10, "exhausted": 0.25, "collapsing": 0.50}
 EXHAUSTED_HIT_PENALTY = -2      # Exhausted and Collapsing: -2 to hit; Collapsing: no special moves or ultimates

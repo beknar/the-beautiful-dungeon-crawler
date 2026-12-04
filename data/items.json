@@ -2270,6 +2270,26 @@
 			"floor": 27,
 			"purpose": "Points the party to Mr Johnson"
 		},
+		"the_commanders_sword": {
+			"name": "The Commander's Sword",
+			"kind": "weapon",
+			"slot": "main_hand",
+			"type": "Short Sword",
+			"weight": 9.0,
+			"value": 60.0,
+			"speed": 0,
+			"die": 9,
+			"floors": [
+				0,
+				0
+			],
+			"quest_reward": true,
+			"rarity": 2,
+			"hit_bonus": 2,
+			"hands": 1,
+			"ranged": false,
+			"ammo": ""
+		},
 		"hp_ring_1": {
 			"name": "HP Potency Ring I",
 			"kind": "ring",

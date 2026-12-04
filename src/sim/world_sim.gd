@@ -27,6 +27,7 @@ var loot_revision := 0   # goes up whenever a pile changes, for views
 var travel := 0
 var resting := 0.0   # seconds of rest left (SRV-03); 0 when not resting
 var trap_rng := RandomNumberGenerator.new()   # trap, door and search checks (TIL-02..04), kept with the floor
+var dialog: Dictionary = {}   # an open dialogue: {title, text, options: {key: label}, quest} (QST-01); {} when none
 var _checked_traps := {}   # tile -> true: traps and secret doors already checked from where the party stands
 ## Where this floor's survivor waits to join (PTY-04), or (-1, -1). Walking into them sets
 ## `recruit_met`; the screen then asks who they are and calls recruit().
@@ -96,11 +97,17 @@ static func enter(c: Campaign, f: int, arrive := "start", resume := false) -> Wo
 					drops += float(e["chance"])
 		w.loot = LootGenerator.generate(w.map, f, c.dungeon.is_boss_floor(f), w.combat.members, w.inventory,
 				w.items, c.balance, loot_rng, drops, w.equipment_reserve)
+		for qi: Dictionary in w.map.quest_items:   # a quest's item lies where the floor put it (QST-08)
+			if not c.quests.is_done(String(qi["quest"])):
+				w.loot.append({"pos": qi["pos"], "items": [{"id": String(qi["id"]), "count": 1, "rarity": 0}]})
 		w._start_drops()
 	else:
 		w.apply_floor_state(state, resume)
 	if c.has_recruit(f):
 		w._place_recruit()
+	if not resume:   # QST-04: class quests start when the party arrives with the class
+		c.quests.arrive(f, c.members.map(func(h): return h.cls))
+		w._quest_news()
 	if arrive == "stairs_down":
 		w._arrive_at(w.map.stairs_down)
 	if not resume:
@@ -147,6 +154,7 @@ func _setup(combat_seed: int) -> void:
 	inventory = campaign.inventory
 	combat.inventory = inventory
 	gear = Gear.new(items, balance, combat.get_actions().data)
+	combat.spawn_monster = add_monster   # a miniboss's called squad (QST-08)
 	refresh_gear()
 
 
@@ -191,7 +199,7 @@ func _place_recruit() -> void:
 	var best_gap := INF
 	for r in map.rooms:
 		if r.has_point(map.start) or r.has_point(map.stairs_down) \
-				or map.spawns.any(func(s): return r.has_point(s["pos"])):
+				or map.spawns.any(func(s): return r.has_point(s["pos"])) or map.quest_rooms.has(map.rooms.find(r)):
 			continue
 		var inner := r.grow(-1)   # a rectangle of 3 × 3 or more stays connected without one inner tile
 		for y in range(inner.position.y, inner.end.y):
@@ -324,7 +332,7 @@ func monster_level() -> int:
 func _patrol_goals() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for i in map.rooms.size():
-		if not i in map.safe_rooms:
+		if not i in map.safe_rooms and not i in map.quest_rooms:   # quest rooms are locked or hidden
 			out.append(map.rooms[i].get_center())
 	return out
 
@@ -561,6 +569,9 @@ func interact() -> bool:
 	if map.get_tile(ahead) == FloorMap.Tile.SHRINE:
 		use_shrine()
 		return true
+	if map.get_tile(ahead) == FloorMap.Tile.OBJECT and map.objects.has(ahead):
+		_use_object(map.objects[ahead])
+		return true
 	if map.traps.has(ahead) and map.traps[ahead]["found"] and map.traps[ahead]["armed"]:
 		_disarm_trap(ahead)
 		return true
@@ -574,6 +585,99 @@ func interact() -> bool:
 		automap.reveal(map, party.pos, light_radius)
 	_drain_events()
 	return ok
+
+
+## A quest object the party faces and uses (QST-01): an NPC talks, and starts the quests it gives; a
+## thing advances the step that's about it ("use" lights a pilot flame, which needs fire: a torch burning
+## or an Occultist; "choice" offers the step's choices in a dialogue; "reach" finds it).
+func _use_object(obj: Dictionary) -> void:
+	var q := campaign.quests
+	var id := String(obj["id"])
+	var name := String(obj["name"]) if String(obj["name"]) != "" else id
+	if String(obj["kind"]) == "npc":
+		for qid in q.offered_by(id):
+			q.start(qid)
+		q.event("talk", id)
+		dialog = {"title": name.capitalize(), "text": String(obj["talk"]), "options": {}, "quest": ""}
+		_quest_news()
+		return
+	for qid: String in q.state:
+		var s := q.step(qid)
+		if s.is_empty() or String(s.get("object", "")) != id:
+			continue
+		match String(s["type"]):
+			"use":
+				if bool(obj.get("done", false)):
+					add_message("That's done already.")
+					return
+				if String(s.get("needs", "")) == "fire" and campaign.torch_left <= 0.0 \
+						and not combat.alive_members().any(func(h): return h.cls == "Occultist"):
+					add_message("It needs fire: a burning torch, or an Occultist's spell.")
+					return
+				obj["done"] = true
+				loot_revision += 1   # views redraw it lit
+				add_message("You light %s." % name)
+				q.event("use", id, String(obj["key"]))
+			"choice":
+				var opts := {}
+				for k: String in s["choices"]:
+					opts[k] = String(s["choices"][k]["label"])
+				dialog = {"title": name.capitalize(), "text": String(s["text"]) + ".", "options": opts, "quest": qid}
+			"reach":
+				q.event("reach", id)
+				dialog = {"title": name.capitalize(), "text": String(obj["talk"]), "options": {}, "quest": ""}
+		_quest_news()
+		return
+	add_message("%s." % name.capitalize() if not bool(obj.get("done", false)) else "%s, burning again." % name.capitalize())
+
+
+## The answer to the open dialogue (MainScreen's DialogScreen): a choice key, or "" to close it.
+func answer_dialog(choice: String) -> void:
+	if choice != "" and String(dialog.get("quest", "")) != "":
+		campaign.quests.choose(String(dialog["quest"]), choice)
+	dialog = {}
+	_quest_news()
+
+
+## A quest mark on the party's tile (a clue): read once, and counted for its quest (QST-01 "inspect").
+func _inspect_mark() -> void:
+	var obj: Dictionary = map.objects.get(party.pos, {})
+	if obj.is_empty() or String(obj["kind"]) != "mark" or bool(obj.get("done", false)):
+		return
+	add_message(String(obj["talk"]))
+	if campaign.quests.event("inspect", String(obj["id"]), String(obj["key"])):
+		obj["done"] = true   # counted only once its quest is on that step: earlier, it's just read
+	_quest_news()
+
+
+## Copies the quest log's news into the world's log and pays finished quests' rewards: each conscious
+## member's share of the floor's quest XP (20% of a level over its XP quests, balance.md §3, proposed
+## split Q-111), and gold.
+func _quest_news() -> void:
+	var q := campaign.quests
+	var again := true
+	while again:   # a collect step for an item already in a pack is done at once
+		again = false
+		for id: String in q.state.keys():
+			var s := q.step(id)
+			if not s.is_empty() and String(s["type"]) == "collect" and not inventory.find_first(String(s["item"])).is_empty():
+				again = q.event("collect", String(s["item"])) or again
+	for text in q.messages:
+		add_message(text)
+	q.messages.clear()
+	while not q.rewards.is_empty():
+		var r: Dictionary = q.rewards.pop_front()
+		if bool(r["xp"]):
+			var n := maxi(1, q.xp_quests_on(floor_num, campaign.members.map(func(h): return h.cls)))
+			var xp := (1.0 - float(balance.c("XP_FROM_FIGHTS"))) * float(balance.c("XP_LEVEL_BASE")) * floor_num * floor_num / n
+			for h in combat.alive_members():
+				if Progression.gain_xp(balance, h, xp) > 0:
+					rederive(combat.members.find(h))
+					add_message("%s reaches level %d." % [_who(h), h.level])
+		if String(r["gold"]) != "":
+			var gold := LootBudget.gold_purse(balance, String(r["gold"]), floor_num)
+			inventory.gold += gold
+			add_message("Reward: %d gold." % gold)
 
 
 ## Searches the wall ahead for a secret door (TIL-02): d20 + the party's best WIS modifier against
@@ -601,6 +705,14 @@ func _door_opens(p: Vector2i) -> bool:
 		add_message("A trap on the door goes off!")
 		Traps.spring(balance, trap_rng, combat.members)
 		st["trap"] = false
+	if String(st.get("key", "")) != "" and String(st["lock"]) == "locked":   # a quest's door: only its key opens it
+		var key := String(st["key"])
+		if inventory.find_first(key).is_empty():
+			add_message("The door is locked fast. It needs the %s." % items.display_name(key))
+			return false
+		add_message("You unlock it with the %s." % items.display_name(key))
+		st["lock"] = ""
+		return true
 	match String(st["lock"]):
 		"barred":
 			if party.pos - p == Vector2i(st.get("bar_side", Vector2i.ZERO)):
@@ -770,6 +882,7 @@ func _after_move() -> void:
 					extra += float(s[1]) * 0.5
 				combat.damage_member(h, Status.absorb(h.fx, extra))
 		_check_traps()
+		_inspect_mark()
 		pick_up()
 
 
@@ -799,6 +912,7 @@ func pick_up() -> void:
 	if pile.is_empty():
 		return
 	var found: Array[String] = []
+	var collected: Array[String] = []
 	var left_names: Array[String] = []
 	var left: Array = []
 	var limit := inventory.weight_limit()
@@ -840,6 +954,7 @@ func pick_up() -> void:
 		var got := int(e["count"]) - rest
 		if got > 0:
 			found.append(_count_name(id, rarity, got))
+			collected.append(id)
 		if rest > 0:
 			left.append({"id": id, "count": rest, "rarity": rarity})
 			left_names.append(_count_name(id, rarity, rest))
@@ -848,6 +963,9 @@ func pick_up() -> void:
 	if not found.is_empty():
 		add_message("Found: %s." % ", ".join(found))
 		_item_result("")
+	for id in collected:   # QST-01: a collect step
+		campaign.quests.event("collect", id)
+	_quest_news()
 	if not left_names.is_empty():
 		add_message("Left behind (packs full): %s." % ", ".join(left_names))
 
@@ -871,7 +989,7 @@ func floor_state() -> Dictionary:
 		"reserve": equipment_reserve.duplicate(true), "food_owed": food_owed, "kill_rate": kill_rate,
 		"drop_rng": [drop_rng.seed, drop_rng.state], "ammo_rates": ammo_rates.duplicate(),
 		"ammo_owed": ammo_owed.duplicate(), "doors": map.door_state.duplicate(true), "traps": map.traps.duplicate(true),
-		"trap_rng": [trap_rng.seed, trap_rng.state]}
+		"trap_rng": [trap_rng.seed, trap_rng.state], "objects": map.objects.duplicate(true)}
 
 
 ## Puts a floor's kept changes back on the freshly generated floor (floor_state()). Monsters that were
@@ -881,6 +999,8 @@ func apply_floor_state(state: Dictionary, keep_alert := false) -> void:
 		var i := int(t[0])
 		@warning_ignore("integer_division")
 		map.set_tile(Vector2i(i % map.width, i / map.width), int(t[1]))
+	if state.has("objects"):   # quest objects used (flames lit, clues seen)
+		map.objects = (state["objects"] as Dictionary).duplicate(true)
 	if state.has("doors"):   # TIL-02..04: locks broken, traps found or spent
 		map.door_state = (state["doors"] as Dictionary).duplicate(true)
 		map.traps = (state["traps"] as Dictionary).duplicate(true)
@@ -956,6 +1076,8 @@ func drop_pending() -> void:
 		var m: FloorMonster = combat.deaths.pop_front()
 		_award_xp(m)
 		_drop_for(m)
+		campaign.quests.event("defeat", m.id)   # QST-01
+		_quest_news()
 
 
 ## A kill's XP (PRG-01): the monster's (Progression.kill_xp), split among the conscious members. Each one
@@ -1018,6 +1140,9 @@ func _who(h: CombatSim.Hero) -> String:
 func _drop_for(m: FloorMonster) -> void:
 	var rec: Dictionary = dungeon.monsters.get(m.id, {})
 	var entries: Array = []
+	if m.spawn >= 0 and String(map.spawns[m.spawn].get("drops", "")) != "":   # a quest monster's prize (QST-08)
+		var prize := String(map.spawns[m.spawn]["drops"])
+		entries.append({"id": prize, "count": 1, "rarity": int(items.item(prize).get("rarity", 0))})
 	food_owed += float(balance.tier(m.stats.tier)["hp"]) * kill_rate
 	var foods := LootGenerator.found_foods(items, balance, floor_num)
 	while true:

@@ -25,6 +25,9 @@ const TIER_COLORS := [Color(0.50, 0.45, 0.30), Color(0.55, 0.35, 0.20), Color(0.
 const LOCKED_COLOR := Color(0.30, 0.30, 0.34)   # TIL-03: a locked door, iron-bound
 const BARRED_COLOR := Color(0.50, 0.20, 0.10)   # a barred door
 const TRAP_COLOR := Color(0.85, 0.20, 0.15)     # TIL-04: a trap the party has found
+const NPC_COLOR := Color(0.75, 0.70, 0.55)      # QST-01: a quest NPC (the Old Man, the radio)
+const THING_COLOR := Color(0.45, 0.42, 0.40)    # a quest thing not yet used (a cold pilot flame, the bell)
+const LIT_COLOR := Color(0.95, 0.65, 0.20)      # one that's been used (a lit flame)
 const SURVIVOR_COLOR := Color(0.72, 0.78, 0.80)
 
 var world: WorldSim
@@ -38,6 +41,7 @@ var _light_applied := -1   # the light radius the materials were last given
 var _secrets := -1         # secret doors still hidden when the geometry was built (TIL-02)
 var _map_rev := -1         # the map's revision last checked for found secret doors
 var _traps: Dictionary[Vector2i, MeshInstance3D] = {}
+var _objects: Dictionary[Vector2i, MeshInstance3D] = {}
 
 
 func setup(p_world: WorldSim) -> void:
@@ -47,6 +51,7 @@ func setup(p_world: WorldSim) -> void:
 		c.queue_free()
 	_doors.clear()
 	_traps.clear()
+	_objects.clear()
 	_secrets = world.map.count_tiles(FloorMap.Tile.SECRET)
 	_monsters.clear()
 	_loot.clear()
@@ -56,6 +61,7 @@ func setup(p_world: WorldSim) -> void:
 	_build_static()
 	_build_doors()
 	_build_loot()
+	_build_objects()
 	camera = Camera3D.new()
 	camera.fov = 70.0
 	camera.near = 0.05
@@ -94,6 +100,7 @@ func sync() -> void:
 	if world.loot_revision != _loot_applied:
 		_sync_loot()
 		_sync_traps()
+		_sync_objects()
 	_sync_monsters()
 	_sync_survivor()
 
@@ -262,6 +269,42 @@ func _sync_traps() -> void:
 				_doors[p].material_override = _material("door_barred", BARRED_COLOR, false)
 			_:
 				_doors[p].material_override = _material("door", DOOR_COLOR, false)
+
+
+# --- Quest objects ------------------------------------------------------------------------------
+
+## Quest NPCs and things (QST-01): placeholder shapes until art arrives. An NPC is a figure, a thing a
+## pillar (lit once it's been used); clues on the floor are left to the log.
+func _build_objects() -> void:
+	for p: Vector2i in world.map.objects:
+		var o: Dictionary = world.map.objects[p]
+		if String(o["kind"]) == "mark":
+			continue
+		var mi := MeshInstance3D.new()
+		mi.name = "Quest_%s_%d_%d" % [o["id"], p.x, p.y]
+		if String(o["kind"]) == "npc":
+			var capsule := CapsuleMesh.new()
+			capsule.radius = TILE * 0.18
+			capsule.height = HEIGHT * 0.72
+			mi.mesh = capsule
+			mi.material_override = _material("npc", NPC_COLOR, false)
+			mi.position = tile_center(p) + Vector3(0, HEIGHT * 0.36, 0)
+		else:
+			var box := BoxMesh.new()
+			box.size = Vector3(TILE * 0.4, HEIGHT * 0.5, TILE * 0.4)
+			mi.mesh = box
+			mi.position = tile_center(p) + Vector3(0, HEIGHT * 0.25, 0)
+		add_child(mi)
+		_objects[p] = mi
+	_sync_objects()
+
+
+func _sync_objects() -> void:
+	for p: Vector2i in _objects:
+		var o: Dictionary = world.map.objects.get(p, {})
+		if String(o.get("kind", "")) == "interactable":
+			_objects[p].material_override = _material("lit", LIT_COLOR, false) if bool(o.get("done", false)) \
+				else _material("thing", THING_COLOR, false)
 
 
 # --- Loot -------------------------------------------------------------------------------------

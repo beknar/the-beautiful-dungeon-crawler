@@ -44,7 +44,7 @@ func _count(kind: String) -> int:
 # ---- data ---------------------------------------------------------------------
 
 func test_items_match_the_gdd_tables() -> void:   # ITM-03: generated from GDD §11
-	assert_eq(_count("weapon"), 41, "29 medieval + 12 modern weapons (§11.2)")
+	assert_eq(_count("weapon"), 42, "29 medieval + 12 modern weapons (§11.2) + The Commander's Sword (§11.7a)")
 	assert_eq(_count("unarmed"), 12, "§11.2a")
 	assert_eq(_count("armor"), 25, "§11.3")
 	assert_eq(_count("shield"), 15, "§11.4")
