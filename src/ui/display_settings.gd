@@ -79,9 +79,15 @@ static func label(r: Vector2i) -> String:
 
 
 ## True where the game can size its own window (desktop). On the Web the page sizes the canvas,
-## and on Android the game is always fullscreen.
+## and on Android the game is always fullscreen. Played inside the editor's Game tab, the editor owns
+## the window and ignores the game's mode and size, so it can't either (embedded()).
 static func can_resize_window() -> bool:
-	return OS.has_feature("pc") and DisplayServer.get_name() != "headless"
+	return OS.has_feature("pc") and DisplayServer.get_name() != "headless" and not embedded()
+
+
+## True when the game is running inside the Godot editor's Game tab.
+static func embedded() -> bool:
+	return Engine.is_embedded_in_editor()
 
 
 ## The largest window that fits on the window's screen with its title bar and borders, clear of

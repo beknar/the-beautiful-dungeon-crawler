@@ -254,7 +254,11 @@ func _fill_options() -> void:
 	var resizable := window_control
 	mode_select.disabled = not resizable
 	resolution_select.disabled = not resizable or settings.fullscreen
-	if not resizable:
+	for sel: OptionButton in [mode_select, resolution_select]:   # a control that's off looks off
+		sel.modulate.a = 0.45 if sel.disabled else 1.0
+	if not resizable and DisplaySettings.embedded():
+		note.text = "Playing inside the editor's Game tab, the editor sets the window. To change it here, turn off \"Embed Game on Next Play\" in the Game tab's menu, or run the game on its own."
+	elif not resizable:
 		note.text = "The window size is set by the browser or device here."
 	elif settings.fullscreen:
 		note.text = "Fullscreen uses your screen's resolution. The game scales to fit it."
