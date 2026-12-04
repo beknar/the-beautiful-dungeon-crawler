@@ -145,6 +145,10 @@ def build() -> dict:
             add({"name": f"{row['Tier']} {word} Potion", "kind": "potion", "slot": "", "restores": kind,
                  "amount": round(num(row[col]) / 100.0, 2), "tier": tier, "weight": 1.0,
                  "value": num(row["Value"]), "floors": floors(row["Floors"])})
+        # CMB-12: a speed potion takes cooldown points off for a while (duration: SPEED_POTION_S, Q-35 open)
+        add({"name": f"{row['Tier']} Speed Potion", "kind": "potion", "slot": "", "restores": "speed",
+             "points": int(num(row["Speed (cooldown)"])), "tier": tier, "weight": 1.0,
+             "value": num(row["Value"]), "floors": floors(row["Floors"])})
 
     for row in tables(text, "11.5a Scrolls")[0]:   # Q-99
         add({"name": row["Item"], "kind": "scroll", "slot": "", "revive_hp": round(num(row["Revive HP"]) / 100.0, 2),

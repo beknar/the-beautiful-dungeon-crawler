@@ -130,7 +130,10 @@ func describe(id: String, rarity: int = 0) -> String:
 		"shield":
 			parts.append("%s shield, blocks %d%% while Defending" % [String(it["material"]).capitalize(), roundi(float(it["block"]) * 100.0)])
 		"potion":
-			parts.append("restores %d%% of %s" % [roundi(float(it["amount"]) * 100.0), "HP" if it["restores"] == "hp" else "Mana, Faith or Ki"])
+			if it["restores"] == "speed":   # CMB-12
+				parts.append("%d cooldown points for a while" % int(it["points"]))
+			else:
+				parts.append("restores %d%% of %s" % [roundi(float(it["amount"]) * 100.0), "HP" if it["restores"] == "hp" else "Mana, Faith or Ki"])
 		"food":
 			parts.append("heals %d%% of HP over %d s" % [roundi(float(it["heal"]) * 100.0), roundi(float(it["heal_s"]))])
 		"scroll":

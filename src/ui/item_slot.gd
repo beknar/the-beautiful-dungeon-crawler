@@ -120,7 +120,7 @@ func _drop_data(_at: Vector2, data: Variant) -> void:
 static func initials(db: ItemDB, id: String) -> String:
 	var it := db.item(id)
 	if db.kind(id) == "potion":
-		return "%s%d" % ["H" if it["restores"] == "hp" else "M", int(it["tier"])]
+		return "%s%d" % [{"hp": "H", "speed": "S"}.get(String(it["restores"]), "M"), int(it["tier"])]
 	var words := String(it.get("name", id)).split(" ", false)
 	if words.size() >= 2:
 		return words[0].substr(0, 1) + words[1].substr(0, 1)

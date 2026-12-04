@@ -471,7 +471,12 @@ func _kind_of(id: String) -> String:
 	var db := combat.inventory.db
 	match db.kind(id):
 		"potion":
-			return "hp_potion" if String(db.item(id)["restores"]) == "hp" else "pool_potion"
+			match String(db.item(id)["restores"]):
+				"hp":
+					return "hp_potion"
+				"speed":
+					return "speed_potion"   # CMB-12; never the smart pick
+			return "pool_potion"
 		"food":
 			return "food"
 		"scroll":
@@ -526,6 +531,8 @@ func _use_block(i: int) -> String:
 			"revive":
 				if _revive_target() < 0:
 					return "No one is down"
+			"speed_potion":
+				pass   # always drinkable; a second one starts the time again
 			"food":   # eaten for its satiety too (SRV-01)
 				if h.hp >= h.max_hp and h.satiety >= float(combat.balance.c("SATIETY_MAX")):
 					return "Not hungry"
@@ -536,7 +543,7 @@ func _use_block(i: int) -> String:
 	if item_slot(i) >= 0:
 		return ""
 	for s: Inventory.Stack in combat.inventory.packs[i]:   # a scroll is never the smart pick
-		if s != null and not _kind_of(s.id) in ["", "revive"]:
+		if s != null and not _kind_of(s.id) in ["", "revive", "speed_potion"]:
 			return "HP and %s are full" % _pool_name(h, "pool") if h.uses_pool() else "HP is full"
 	return "Nothing to use"
 
@@ -557,6 +564,15 @@ func _use(h: CombatSim.Hero, i: int, slot: int) -> void:
 		var target: CombatSim.Hero = combat.members[t]
 		CombatSim.revive_hero(target, float(it["revive_hp"]))
 		combat.messages.append("The %s reads a %s: the %s gets up (%d HP)." % [h.cls, name, target.cls, roundi(target.hp)])
+		combat.inventory.take_one(place)
+		return
+	if _kind_of(s.id) == "speed_potion":   # CMB-12: its cooldown points for SPEED_POTION_S (Q-35 open)
+		var pts := float(it["points"])
+		if h.speed_left > 0.0:   # a weaker one doesn't undo a stronger one: the stronger points, a fresh time
+			pts = minf(pts, h.speed_pts)
+		h.speed_left = float(combat.balance.c("SPEED_POTION_S"))
+		h.speed_pts = pts
+		combat.messages.append("The %s drinks a %s: faster for %d s." % [h.cls, name, roundi(h.speed_left)])
 		combat.inventory.take_one(place)
 		return
 	var amt := _restores(h, s.id)

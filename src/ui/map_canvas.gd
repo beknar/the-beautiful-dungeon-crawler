@@ -6,6 +6,7 @@ extends Control
 ## the auto-map grows, or a tile changes. Quest stars arrive with quests (Vertical Slice).
 
 signal clicked
+signal tile_clicked(tile: Vector2i)   # the full map: where on the floor the click was (MOV-10)
 
 const FLOOR := Color("#5a4e40")
 const WALL := Color("#2a231c")
@@ -38,6 +39,8 @@ func _ready() -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		update_layout()
+		tile_clicked.emit(Vector2i((((event as InputEventMouseButton).position - _origin) / _px).floor()))
 		clicked.emit()
 		accept_event()
 

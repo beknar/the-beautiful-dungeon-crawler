@@ -327,7 +327,7 @@ func test_minimap_opens_the_full_map() -> void:   # UI-08
 	assert_false(screen.full_map.visible)
 	screen.minimap.clicked.emit()
 	assert_true(screen.full_map.visible)
-	screen.full_map.clicked.emit()
+	screen.full_map.tile_clicked.emit(Vector2i(-1, -1))   # off the floor: it just closes (MOV-10)
 	assert_false(screen.full_map.visible)
 
 

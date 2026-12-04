@@ -152,6 +152,7 @@ func _tick_member(h: CombatSim.Hero, dt: float) -> void:
 		if not String(k).ends_with("_taken"):
 			h.abil[k] = maxf(0.0, float(h.abil[k]) - dt)
 	h.defending = maxf(0.0, h.defending - dt)
+	h.speed_left = maxf(0.0, h.speed_left - dt)
 	if active:
 		h.ult_cd = maxf(0.0, h.ult_cd - dt)
 	if h.down:
@@ -231,7 +232,11 @@ func mods(h: CombatSim.Hero) -> Dictionary:
 
 ## Member h's action cooldown from their gear, with fatigue's penalty (balance.md §1, SRV-07).
 func action_cd(h: CombatSim.Hero) -> float:
-	return Rules.action_cooldown(h.weapon_cd, float(mods(h)["cd_mult"]), float(balance.c("MIN_ACTION_CD_S")))
+	var base := h.weapon_cd
+	if h.speed_left > 0.0:   # CMB-12: a speed potion's points join the gear's, inside the same clamp (Q-13)
+		base = Rules.gear_cooldown(float(balance.c("BASE_ACTION_CD_S")), h.cd_points + h.speed_pts, float(balance.c("CD_POINT")),
+			balance.c("CD_SUM_CLAMP"))
+	return Rules.action_cooldown(base, float(mods(h)["cd_mult"]), float(balance.c("MIN_ACTION_CD_S")))
 
 
 ## Starts combat with m, if it isn't already in it, and alerts the monsters near it (CMB-02).

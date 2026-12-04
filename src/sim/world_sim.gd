@@ -28,6 +28,8 @@ var travel := 0
 var resting := 0.0   # seconds of rest left (SRV-03); 0 when not resting
 var trap_rng := RandomNumberGenerator.new()   # trap, door and search checks (TIL-02..04), kept with the floor
 var dialog: Dictionary = {}   # an open dialogue: {title, text, options: {key: label}, quest} (QST-01); {} when none
+var auto_path: Array[Vector2i] = []   # a walk the party is taking, next tile first (MOV-10)
+var _walk_seen := {}   # FloorMonster -> true: the monsters in sight when the walk began
 var _checked_traps := {}   # tile -> true: traps and secret doors already checked from where the party stands
 ## Where this floor's survivor waits to join (PTY-04), or (-1, -1). Walking into them sets
 ## `recruit_met`; the screen then asks who they are and calls recruit().
@@ -395,6 +397,7 @@ func _tick() -> void:
 		pick_up()
 	_tick_survival(clock.tick_s)
 	_tick_torch(clock.tick_s)
+	_tick_walk()
 	update_encumbrance()
 	_drain_events()
 
@@ -546,6 +549,12 @@ func _shrine_revive(i: int) -> String:
 ## A movement command (PartyMover.Move). Ignored while paused: the party doesn't move during a
 ## pause, though orders and menus still work (TIM-02). Returns true if it was taken.
 func move(m: int) -> bool:
+	if not auto_path.is_empty():   # the player takes over from a walk (MOV-10)
+		auto_path.clear()
+	return _move(m)
+
+
+func _move(m: int) -> bool:
 	if clock.paused or combat.game_over or resting > 0.0:   # a resting party stays put (SRV-03)
 		return false
 	if m in [PartyMover.Move.FORWARD, PartyMover.Move.BACK, PartyMover.Move.STRAFE_LEFT, PartyMover.Move.STRAFE_RIGHT]:
@@ -796,6 +805,7 @@ func _check_traps() -> void:
 		if hidden_trap or hidden_door:
 			_checked_traps[key] = true
 			if Traps.check(trap_rng, int(balance.c("TRAP_SPOT_DC")), Traps.best_dex(combat.members)):
+				auto_path.clear()   # a walk stops at a spotted trap (MOV-10)
 				if hidden_trap:
 					map.traps[q]["found"] = true
 				else:
@@ -844,6 +854,95 @@ func light_torch() -> String:
 	campaign.torch_left = float(items.item("torch")["burn_s"])
 	set_light_radius(int(items.item("torch")["radius"]))
 	add_message("You light a torch.")
+	return ""
+
+
+## Walks the party to tile `to` by the shortest path over tiles it has seen (MOV-10): open floor and
+## open doors, never a wall, a closed door or someone's tile. Returns why it can't, or "".
+func walk_to(to: Vector2i) -> String:
+	if combat.active:
+		return "Not during a fight"
+	if not automap.is_seen(to) or map.blocks_move(to):
+		return "You can't walk there"
+	var came := {party.pos: party.pos}
+	var queue: Array[Vector2i] = [party.pos]
+	var head := 0
+	while head < queue.size():
+		var p := queue[head]
+		head += 1
+		if p == to:
+			auto_path.clear()
+			while p != party.pos:
+				auto_path.push_front(p)
+				p = came[p]
+			_walk_seen.clear()
+			for vm in visible_monsters():
+				_walk_seen[vm] = true
+			return ""
+		for d in FloorMap.DIRS:
+			var q: Vector2i = p + d
+			if came.has(q) or not automap.is_seen(q) or map.blocks_move(q) or party.occupied.has(q) \
+					or (map.traps.has(q) and bool(map.traps[q]["found"]) and bool(map.traps[q]["armed"])):   # around found traps
+				continue
+			came[q] = p
+			queue.append(q)
+	return "No known way there"
+
+
+## A walk's next step or turn, when the party is ready (MOV-10). It stops when a fight starts, when a
+## monster comes into sight, at a trap the party spots, or when the way is blocked.
+func _tick_walk() -> void:
+	if auto_path.is_empty() or party.busy > 0.0:
+		return
+	if combat.active or resting > 0.0 or not dialog.is_empty():
+		auto_path.clear()
+		return
+	for vm in visible_monsters():   # a threat appears: any monster not in sight when the walk began
+		if not _walk_seen.has(vm):
+			auto_path.clear()
+			add_message("You stop: something's out there.")
+			return
+	if auto_path[0] == party.pos:
+		auto_path.pop_front()
+		if auto_path.is_empty():
+			return
+	var next: Vector2i = auto_path[0]
+	var d := FloorMap.DIRS.find(next - party.pos)
+	if d < 0:
+		auto_path.clear()
+		return
+	var m := PartyMover.Move.FORWARD
+	if d == (party.facing + 1) % 4:
+		m = PartyMover.Move.TURN_RIGHT
+	elif d != party.facing:
+		m = PartyMover.Move.TURN_LEFT
+	if not _move(m):
+		auto_path.clear()
+		add_message("The way is blocked.")
+
+
+## Moves member `from` to place `to` in the party (PTY-06): their card, keys 1–5, pack and gear go with
+## them. Dropped on a member of the other row, they join that row. Not during a fight. Returns why not,
+## or "".
+func reorder(from: int, to: int) -> String:
+	if combat.active:
+		return "Not during a fight"
+	var n := combat.members.size()
+	if from < 0 or to < 0 or from >= n or to >= n:
+		return "No one there"
+	if from == to:
+		return ""   # nothing moves
+	if combat.members[to].row != combat.members[from].row:
+		combat.members[from].row = combat.members[to].row
+	for list: Array in [campaign.members, campaign.orders, campaign.base, inventory.packs, inventory.worn, inventory.classes]:
+		var v: Variant = list[from]
+		list.remove_at(from)
+		list.insert(to, v)
+	combat.queued.clear()
+	combat.get_actions().item_choice.clear()
+	combat.get_actions().cd_total.clear()
+	combat.out_of_ammo.clear()
+	refresh_gear()
 	return ""
 
 
